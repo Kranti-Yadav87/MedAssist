@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+    <title>
+        REC MedAssist - Dashboard
+    </title>
+
+    <link
+        rel="stylesheet"
+        href="style.css">
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
+
+</head>
+
+
+<body>
+
+
+<header class="topbar">
+
+    <div class="brand">
+
+        <div class="brand-logo">
+
+            <svg class="icon">
+                <use href="#icon-heart"></use>
+            </svg>
+
+        </div>
+
+        REC MedAssist
+
+    </div>
+
+
+    <div class="user-area">
+
+        <div>
+
+            <strong id="userName">
+                User
+            </strong>
+
+            <small id="userRole">
+                Student
+            </small>
+
+        </div>
+
+
+        <button
+            class="logout-btn"
+            onclick="logoutUser()"
+            aria-label="Logout">
+
+            <svg class="icon">
+                <use href="#icon-logout"></use>
+            </svg>
+
+        </button>
+
+    </div>
+
+</header>
+
+
+
+<!-- HERO -->
+<section class="hero">
+
+    <div>
+
+        <span class="hero-label">
+            CAMPUS MEDICAL ASSISTANCE
+        </span>
+
+
+        <h1>
+            How can we help you today?
+        </h1>
+
+
+        <p>
+            Request medical assistance or quickly
+            access emergency resources.
+        </p>
+
+
+        <button
+            class="emergency-main-btn"
+            onclick="openEmergency()">
+
+            <svg class="icon">
+                <use href="#icon-alert"></use>
+            </svg>
+
+            Emergency Help
+
+        </button>
+
+    </div>
+
+</section>
+
+
+
+<main class="main-container">
+
+
+<!-- MEDICAL SERVICES -->
+<section>
+
+    <div class="section-title">
+
+        <h2>
+            Medical Services
+        </h2>
+
+        <p>
+            Assistance for common campus medical needs.
+        </p>
+
+    </div>
+
+
+    <div class="service-grid">
+
+
+        <div class="service-card">
+
+            <div class="service-icon">
+                <svg class="icon">
+                    <use href="#icon-medical"></use>
+                </svg>
+            </div>
+
+            <h3>
+                First Aid
+            </h3>
+
+            <p>
+                Basic assistance for minor injuries
+                and immediate first-aid needs.
+            </p>
+
+            <button
+                onclick="openRequest('First Aid')">
+
+                Request
+
+            </button>
+
+        </div>
+
+
+
+        <div class="service-card">
+
+            <div class="service-icon">
+                <svg class="icon">
+                    <use href="#icon-bandage"></use>
+                </svg>
+            </div>
+
+            <h3>
+                Wound Dressing
+            </h3>
+
+            <p>
+                Assistance for minor cuts,
+                wounds and dressing.
+            </p>
+
+            <button
+                onclick="openRequest('Wound Dressing')">
+
+                Request
+
+            </button>
+
+        </div>
+
+
+
+        <div class="service-card">
+
+            <div class="service-icon">
+                <svg class="icon">
+                    <use href="#icon-stethoscope"></use>
+                </svg>
+            </div>
+
+            <h3>
+                Doctor Consultation
+            </h3>
+
+            <p>
+                Request assistance for
+                professional medical consultation.
+            </p>
+
+            <button
+                onclick="openRequest('Doctor Consultation')">
+
+                Request
+
+            </button>
+
+        </div>
+
+
+
+        <div class="service-card">
+
+            <div class="service-icon">
+                <svg class="icon">
+                    <use href="#icon-thermometer"></use>
+                </svg>
+            </div>
+
+            <h3>
+                Fever / Minor Illness
+            </h3>
+
+            <p>
+                Assistance for fever and
+                other minor health issues.
+            </p>
+
+            <button
+                onclick="openRequest('Fever / Minor Illness')">
+
+                Request
+
+            </button>
+
+        </div>
+
+
+
+        <div class="service-card">
+
+            <div class="service-icon">
+                <svg class="icon">
+                    <use href="#icon-medical"></use>
+                </svg>
+            </div>
+
+            <h3>
+                Vomiting / Nausea
+            </h3>
+
+            <p>
+                Request assistance for
+                vomiting, nausea or weakness.
+            </p>
+
+            <button
+                onclick="openRequest('Vomiting / Nausea')">
+
+                Request
+
+            </button>
+
+        </div>
+
+
+
+        <div class="service-card">
+
+            <div class="service-icon">
+                <svg class="icon">
+                    <use href="#icon-bandage"></use>
+                </svg>
+            </div>
+
+            <h3>
+                Minor Injury
+            </h3>
+
+            <p>
+                Assistance for minor campus
+                injuries and discomfort.
+            </p>
+
+            <button
+                onclick="openRequest('Minor Injury')">
+
+                Request
+
+            </button>
+
+        </div>
+
+
+    </div>
+
+</section>
+
+
+
+<!-- MOBILITY -->
+<section class="section-space">
+
+    <div class="section-title">
+
+        <h2>
+            Mobility & Emergency Support
+        </h2>
+
+        <p>
+            Request assistance when movement
+            or transportation support is required.
+        </p>
+
+    </div>
+
+
+    <div class="service-grid">
+
+
+        <div class="service-card compact-card">
+
+            <div class="service-icon">
+                <svg class="icon">
+                    <use href="#icon-ambulance"></use>
+                </svg>
+            </div>
+
+            <h3>
+                Ambulance
+            </h3>
+
+            <p>
+                Request ambulance assistance.
+            </p>
+
+            <button
+                onclick="openRequest('Ambulance')">
+
+                Request
+
+            </button>
+
+        </div>
+
+
+
+        <div class="service-card compact-card">
+
+            <div class="service-icon">
+                <svg class="icon">
+                    <use href="#icon-wheelchair"></use>
+                </svg>
+            </div>
+
+            <h3>
+                Wheelchair
+            </h3>
+
+            <p>
+                Request wheelchair assistance.
+            </p>
+
+            <button
+                onclick="openRequest('Wheelchair')">
+
+                Request
+
+            </button>
+
+        </div>
+
+
+
+        <div class="service-card compact-card">
+
+            <div class="service-icon">
+                <svg class="icon">
+                    <use href="#icon-bed"></use>
+                </svg>
+            </div>
+
+            <h3>
+                Stretcher
+            </h3>
+
+            <p>
+                Request stretcher assistance.
+            </p>
+
+            <button
+                onclick="openRequest('Stretcher')">
+
+                Request
+
+            </button>
+
+        </div>
+
+
+    </div>
+
+</section>
+
+
+
+<!-- EMERGENCY NUMBERS -->
+<section class="section-space">
+
+    <div class="section-title">
+
+        <h2>
+            Emergency Numbers
+        </h2>
+
+    </div>
+
+
+    <div class="emergency-grid">
+
+
+        <a
+            href="tel:112"
+            class="emergency-card">
+
+            <div class="emergency-number">
+                112
+            </div>
+
+            <h3>
+                Emergency
+            </h3>
+
+            <p>
+                For urgent emergency assistance.
+            </p>
+
+            <span>
+                Call 112
+            </span>
+
+        </a>
+
+
+
+        <a
+            href="tel:108"
+            class="emergency-card">
+
+            <div class="emergency-number">
+                108
+            </div>
+
+            <h3>
+                Ambulance
+            </h3>
+
+            <p>
+                Emergency ambulance assistance.
+            </p>
+
+            <span>
+                Call 108
+            </span>
+
+        </a>
+
+
+
+        <a
+            href="tel:102"
+            class="emergency-card">
+
+            <div class="emergency-number">
+                102
+            </div>
+
+            <h3>
+                Ambulance
+            </h3>
+
+            <p>
+                Government ambulance service.
+            </p>
+
+            <span>
+                Call 102
+            </span>
+
+        </a>
+
+
+    </div>
+
+</section>
+
+
+
+<!-- HOSPITAL -->
+<section class="section-space">
+
+    <div class="section-title">
+
+        <h2>
+            Nearby Government Hospital
+        </h2>
+
+    </div>
+
+
+    <div class="hospital-card">
+
+        <div class="hospital-icon">
+
+            <svg class="icon">
+                <use href="#icon-hospital"></use>
+            </svg>
+
+        </div>
+
+
+        <div>
+
+            <h3>
+                Government Hospital
+            </h3>
+
+            <p>
+                For medical conditions requiring
+                professional healthcare assistance.
+            </p>
+
+        </div>
+
+
+        <a
+            href="https://maps.google.com/?cid=4933744434683470570&entry=gps"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="map-btn">
+
+            <svg class="icon">
+                <use href="#icon-map"></use>
+            </svg>
+
+            Open Maps
+
+        </a>
+
+    </div>
+
+</section>
+
+
+
+<!-- HELP DESK -->
+<section class="section-space">
+
+    <div class="section-title">
+
+        <h2>
+            REC MedAssist Help Desk
+        </h2>
+
+        <p>
+            Student coordinators for guidance and assistance.
+        </p>
+
+    </div>
+
+
+    <div class="help-grid">
+
+
+        <div class="help-card">
+
+            <div class="avatar">
+
+                <svg class="icon">
+                    <use href="#icon-user"></use>
+                </svg>
+
+            </div>
+
+
+            <div>
+
+                <h3>
+                    Kranti Yadav
+                </h3>
+
+                <p>
+                    Student Coordinator
+                </p>
+
+                <a href="tel:8787260787">
+                    8787260787
+                </a>
+
+            </div>
+
+        </div>
+
+
+
+        <div class="help-card">
+
+            <div class="avatar">
+
+                <svg class="icon">
+                    <use href="#icon-user"></use>
+                </svg>
+
+            </div>
+
+
+            <div>
+
+                <h3>
+                    Vinay Kumar
+                </h3>
+
+                <p>
+                    Student Coordinator
+                </p>
+
+                <a href="tel:9453310413">
+                    9453310413
+                </a>
+
+            </div>
+
+        </div>
+
+
+    </div>
+
+</section>
+
+
+</main>
+
+
+
+<!-- REQUEST MODAL -->
+<div
+    id="requestModal"
+    class="modal">
+
+    <div class="modal-box">
+
+
+        <button
+            class="modal-close"
+            onclick="closeRequest()">
+
+            ×
+
+        </button>
+
+
+        <span class="hero-label">
+            MEDICAL REQUEST
+        </span>
+
+
+        <h2>
+            Request Assistance
+        </h2>
+
+
+        <p class="muted">
+            Selected service:
+            <strong id="selectedService">
+                Medical Assistance
+            </strong>
+        </p>
+
+
+        <label for="requestLocation">
+            Campus Location
+        </label>
+
+
+        <select id="requestLocation">
+
+            <option value="">
+                Select Location
+            </option>
+
+            <option>
+                Academic Block
+            </option>
+
+            <option>
+                Administrative Block
+            </option>
+
+            <option>
+                Boys Hostel
+            </option>
+
+            <option>
+                Girls Hostel
+            </option>
+
+            <option>
+                Library
+            </option>
+
+            <option>
+                Workshop
+            </option>
+
+            <option>
+                Sports Ground
+            </option>
+
+            <option>
+                Other
+            </option>
+
+        </select>
+
+
+        <label for="requestRoom">
+            Room / Exact Area
+        </label>
+
+
+        <input
+            id="requestRoom"
+            type="text"
+            placeholder="Example: Room 204 / Hostel Block A">
+
+
+        <label for="requestDescription">
+            Describe the Situation
+        </label>
+
+
+        <textarea
+            id="requestDescription"
+            rows="4"
+            placeholder="Briefly describe your situation...">
+        </textarea>
+
+
+        <button
+            class="primary-btn"
+            onclick="submitMedicalRequest()">
+
+            Submit Request
+
+        </button>
+
+
+    </div>
+
+</div>
+
+
+
+<footer class="footer">
+
+    <p>
+        REC MedAssist
+    </p>
+
+    <span>
+        Campus Medical Assistance Portal
+    </span>
+
+</footer>
+
+
+
+<!-- SVG ICONS -->
+<svg width="0" height="0">
+
+    <symbol id="icon-heart" viewBox="0 0 24 24">
+        <path d="M20.8 8.9c0 5-8.8 10.1-8.8 10.1S3.2 13.9 3.2 8.9A5 5 0 0 1 12 6.1a5 5 0 0 1 8.8 2.8z"/>
+    </symbol>
+
+    <symbol id="icon-user" viewBox="0 0 24 24">
+        <circle cx="12" cy="8" r="4"/>
+        <path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/>
+    </symbol>
+
+    <symbol id="icon-medical" viewBox="0 0 24 24">
+        <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6V3z"/>
+    </symbol>
+
+    <symbol id="icon-bandage" viewBox="0 0 24 24">
+        <path d="M7 4l13 13-4 4L3 8l4-4z"/>
+        <path d="M7 17L3 13l4-4 4 4-4 4z"/>
+    </symbol>
+
+    <symbol id="icon-stethoscope" viewBox="0 0 24 24">
+        <path d="M6 3v6a4 4 0 0 0 8 0V3"/>
+        <path d="M10 3v6"/>
+        <path d="M14 13v2a5 5 0 0 0 10 0v-2"/>
+        <circle cx="19" cy="11" r="2"/>
+    </symbol>
+
+    <symbol id="icon-thermometer" viewBox="0 0 24 24">
+        <path d="M14 14.8V5a3 3 0 0 0-6 0v9.8a5 5 0 1 0 6 0z"/>
+        <path d="M11 7v9"/>
+    </symbol>
+
+    <symbol id="icon-ambulance" viewBox="0 0 24 24">
+        <path d="M3 6h11v11H3z"/>
+        <path d="M14 10h4l3 3v4h-7z"/>
+        <circle cx="7" cy="18" r="2"/>
+        <circle cx="18" cy="18" r="2"/>
+        <path d="M8 9h4M10 7v4"/>
+    </symbol>
+
+    <symbol id="icon-wheelchair" viewBox="0 0 24 24">
+        <circle cx="9" cy="5" r="2"/>
+        <path d="M10 8l3 5h5"/>
+        <path d="M8 8l-2 7a5 5 0 1 0 8 4"/>
+        <path d="M13 13l2 5"/>
+    </symbol>
+
+    <symbol id="icon-bed" viewBox="0 0 24 24">
+        <path d="M3 18V7"/>
+        <path d="M3 14h18v4"/>
+        <path d="M7 14V9h5a3 3 0 0 1 3 3v2"/>
+        <path d="M21 18v2M3 18v2"/>
+    </symbol>
+
+    <symbol id="icon-alert" viewBox="0 0 24 24">
+        <path d="M12 3l10 18H2L12 3z"/>
+        <path d="M12 9v5M12 17h.01"/>
+    </symbol>
+
+    <symbol id="icon-map" viewBox="0 0 24 24">
+        <path d="M9 18l-6 3V6l6-3 6 3 6-3v15l-6 3-6-3z"/>
+        <path d="M9 3v15M15 6v15"/>
+    </symbol>
+
+    <symbol id="icon-hospital" viewBox="0 0 24 24">
+        <path d="M4 21V5h16v16"/>
+        <path d="M8 21v-5h8v5"/>
+        <path d="M12 7v6M9 10h6"/>
+    </symbol>
+
+    <symbol id="icon-logout" viewBox="0 0 24 24">
+        <path d="M10 4H5v16h5"/>
+        <path d="M14 8l4 4-4 4"/>
+        <path d="M18 12H9"/>
+    </symbol>
+
+</svg>
+
+
+
+<script src="firebase-config.js"></script>
+<script src="dashboard.js"></script>
+
+</body>
+</html>

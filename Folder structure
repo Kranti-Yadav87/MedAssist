@@ -1,0 +1,16 @@
+REC-MedAssist/
+│
+├── index.html
+├── register.html
+├── dashboard.html
+├── admin.html
+│
+├── css/
+│   └── style.css
+│
+└── js/
+    ├── firebase-config.js
+    ├── auth.js
+    ├── register.js
+    ├── dashboard.js
+    └── admin.js

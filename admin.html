@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+    <title>
+        REC MedAssist - Admin
+    </title>
+
+    <link
+        rel="stylesheet"
+        href="style.css">
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
+
+</head>
+
+
+<body>
+
+
+<header class="topbar">
+
+    <div class="brand">
+
+        <div class="brand-logo">
+
+            <svg class="icon">
+                <use href="#icon-shield"></use>
+            </svg>
+
+        </div>
+
+        REC MedAssist Admin
+
+    </div>
+
+
+    <div class="user-area">
+
+        <div>
+            <strong>
+                Administrator
+            </strong>
+
+            <small>
+                Admin Panel
+            </small>
+        </div>
+
+
+        <button
+            class="logout-btn"
+            onclick="logoutAdmin()">
+
+            <svg class="icon">
+                <use href="#icon-logout"></use>
+            </svg>
+
+        </button>
+
+    </div>
+
+</header>
+
+
+
+<main class="admin-container">
+
+
+    <div class="admin-heading">
+
+        <div>
+
+            <span class="hero-label">
+                ADMINISTRATION
+            </span>
+
+            <h1>
+                Medical Assistance Dashboard
+            </h1>
+
+            <p>
+                Manage medical requests and approve registered users.
+            </p>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- STATISTICS -->
+    <section class="admin-stats">
+
+
+        <div class="stat-card">
+
+            <span>
+                Pending Requests
+            </span>
+
+            <strong id="pendingCount">
+                0
+            </strong>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <span>
+                Active Requests
+            </span>
+
+            <strong id="activeCount">
+                0
+            </strong>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <span>
+                Resolved
+            </span>
+
+            <strong id="resolvedCount">
+                0
+            </strong>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <span>
+                Pending Approvals
+            </span>
+
+            <strong id="userCount">
+                0
+            </strong>
+
+        </div>
+
+
+    </section>
+
+
+
+    <!-- REQUESTS -->
+    <section class="admin-section">
+
+        <div class="section-title">
+
+            <h2>
+                Medical Requests
+            </h2>
+
+            <p>
+                Monitor and manage student and staff medical requests.
+            </p>
+
+        </div>
+
+
+        <div id="requestsContainer">
+
+            <div class="empty-state">
+
+                <strong>
+                    Loading requests...
+                </strong>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+
+    <!-- USERS -->
+    <section class="admin-section">
+
+        <div class="section-title">
+
+            <h2>
+                Pending User Approvals
+            </h2>
+
+            <p>
+                Review new Student and Staff registrations.
+            </p>
+
+        </div>
+
+
+        <div id="usersContainer">
+
+            <div class="empty-state">
+
+                <strong>
+                    Loading users...
+                </strong>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+</main>
+
+
+
+<footer class="footer">
+
+    <p>
+        REC MedAssist
+    </p>
+
+    <span>
+        Admin Management Panel
+    </span>
+
+</footer>
+
+
+
+<svg width="0" height="0">
+
+    <symbol id="icon-shield" viewBox="0 0 24 24">
+        <path d="M12 3l8 3v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-3z"/>
+        <path d="M9 12l2 2 4-4"/>
+    </symbol>
+
+
+    <symbol id="icon-logout" viewBox="0 0 24 24">
+        <path d="M10 4H5v16h5"/>
+        <path d="M14 8l4 4-4 4"/>
+        <path d="M18 12H9"/>
+    </symbol>
+
+</svg>
+
+
+
+<script src="firebase-config.js"></script>
+<script src="admin.js"></script>
+
+</body>
+</html>
