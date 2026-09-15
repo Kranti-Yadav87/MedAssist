@@ -5,24 +5,36 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
     function isAdmin() {
-      return signedIn() && request.auth.token.admin == true;
+      return signedIn() && profile().data.role == 'Admin' &&
+        profile().data.approvalStatus == 'approved';
+    }
+
+    function isApprovedMember() {
+      return signedIn() && profile().data.approvalStatus == 'approved' &&
+        (profile().data.role == 'Student' || profile().data.role == 'Staff');
     }
 
     match /users/{userId} {
       allow get: if signedIn() && (request.auth.uid == userId || isAdmin());
       allow list: if isAdmin();
-      allow create, update, delete: if false;
+      allow create: if signedIn() && request.auth.uid == userId &&
+        request.resource.data.role in ['Student', 'Staff'] &&
+        request.resource.data.approvalStatus == 'pending';
+      allow update, delete: if isAdmin();
     }
 
     match /medical_requests/{requestId} {
       allow get, list: if isAdmin() ||
         (signedIn() && resource.data.userId == request.auth.uid);
-      allow create, update, delete: if false;
-    }
-
-    match /user_ids/{id} {
-      allow read, write: if false;
+      allow create: if isApprovedMember() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.status == 'pending';
+      allow update, delete: if isAdmin();
     }
   }
 }

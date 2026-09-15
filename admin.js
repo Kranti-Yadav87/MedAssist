@@ -416,10 +416,11 @@ async function updateRequest(
 
     try {
 
-        const updateMedicalRequest = functions.httpsCallable(
-            "updateMedicalRequest"
-        );
-        await updateMedicalRequest({ requestId, status });
+        await db.collection("medical_requests").doc(requestId).update({
+            status,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            updatedBy: currentAdmin.uid
+        });
 
 
     } catch (error) {
@@ -564,6 +565,14 @@ function createUserCard(
                 </p>
 
                 <p>
+                    <strong>Email:</strong>
+                    ${escapeHTML(
+                        data.email ||
+                        "-"
+                    )}
+                </p>
+
+                <p>
                     <strong>Phone:</strong>
                     ${escapeHTML(
                         data.phone ||
@@ -608,8 +617,11 @@ async function approveUser(
 
     try {
 
-        const reviewUser = functions.httpsCallable("reviewUser");
-        await reviewUser({ userId, decision: "approved" });
+        await db.collection("users").doc(userId).update({
+            approvalStatus: "approved",
+            approvedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            approvedBy: currentAdmin.uid
+        });
 
 
         alert(
@@ -652,8 +664,11 @@ async function rejectUser(
 
     try {
 
-        const reviewUser = functions.httpsCallable("reviewUser");
-        await reviewUser({ userId, decision: "rejected" });
+        await db.collection("users").doc(userId).update({
+            approvalStatus: "rejected",
+            rejectedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            rejectedBy: currentAdmin.uid
+        });
 
 
         alert(

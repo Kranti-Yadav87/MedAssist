@@ -1,26 +1,53 @@
-# REC MedAssist
+# REC MedAssist — free demo mode
 
-REC MedAssist is a Firebase Hosting application for verified phone-number sign-in, approved student/staff access, medical requests, and administrator review.
+This version deploys only Firebase Hosting and Firestore. It does **not** deploy Cloud Functions, so it works on Firebase's Spark (no-card) plan.
 
-## Production deployment
+## What this mode is for
 
-1. Install the Firebase CLI and log in: `npm install -g firebase-tools && firebase login`.
-2. Install the Cloud Functions dependencies: `npm --prefix functions install`.
-3. In Firebase Console, enable **Phone** in Authentication, add every production Hosting domain to **Authorized domains**, and configure the billing account required for Cloud Functions.
-4. Deploy the backend and access rules: `firebase deploy`.
-5. Create or select the initial Firebase Authentication user for the administrator. Grant that user's UID the `admin` custom claim and set their profile through `node functions/set-admin.mjs <uid> <service-account.json>`. The service-account JSON must stay outside this repository and must never be committed.
-6. Ask the administrator to sign out and sign in again, then test registration, approval, a normal request, and an emergency request.
+- A college demonstration, project review, or testing workflow.
+- Login with fixed **demo phone numbers and access codes**; no SMS is sent.
+- Student/staff registration, manual admin approval, and medical-request handling.
 
-## Security model
+It does not send real SMS messages. The mobile-number interface is a demo UI; Firebase Email/Password provides the underlying free authentication. College-ID uniqueness and server-side administrator claims are not available in this no-cost mode, so do not use it for a public production launch.
 
-- Browser clients cannot write `users`, `user_ids`, or `medical_requests` directly.
-- Profile creation, unique college-ID reservation, request creation, user review, and request status transitions run only in Cloud Functions.
-- Administrator privileges are Firebase Auth custom claims; a `role` field in Firestore alone cannot grant admin access.
-- Firestore data is readable only by its owner or a user with the administrator claim.
+## Deploy free of cost
 
-## Before go-live
+1. In Firebase Console → **Authentication** → **Sign-in method**, enable **Email/Password**. Do not enable “Email link”.
+2. In Firebase Console → **Firestore Database**, create a database in **Production mode** and select the closest available region.
+3. In Firebase Console → **Authentication** → **Settings**, add the Hosting domains after the first deploy.
+5. From this project folder, install and log in to the Firebase CLI:
 
-- Configure Firebase App Check for the web app, then change each callable function's `enforceAppCheck` option to `true` and deploy again. This requires an App Check provider key configured for the final Hosting domain.
-- Restrict the Firebase web API key to the production site in Google Cloud Console. A Firebase web config key is public by design; it is not a secret and must be protected by Firebase rules, Auth, App Check, and API restrictions.
-- Store any service-account JSON only in a managed secret store or a secure local path; do not place it in the project.
-- Set up Firebase/Google Cloud alerts for Auth SMS quota, Functions errors, and billing.
+   ```bash
+   npm install -g firebase-tools
+   firebase login
+   firebase use rec-medassist
+   firebase deploy --only hosting,firestore
+   ```
+
+6. Firebase will print a `web.app` URL. Open it and use either built-in demo credential: `+918787260787` / `112233`.
+
+## Create the demo administrator
+
+1. Register your own test number once as a Student.
+2. Firebase Console → **Firestore Database** → `users` collection → open the document whose ID is your Firebase Auth UID.
+3. Edit only these fields:
+
+   ```text
+   role: "Admin"
+   approvalStatus: "approved"
+   ```
+
+4. Sign out of the app, then sign in again and select **Admin**.
+
+Firestore Console changes bypass the deployed rules, which is why this one-time setup works.
+
+## Security boundaries
+
+- A signed-in member can create only their own pending Student/Staff profile.
+- A member can submit requests only after approval.
+- A normal member cannot read other users or edit any request.
+- The demo administrator's Firestore profile controls admin access. This is suitable for a closed demo, not a public production system.
+
+## Upgrade later for real OTP
+
+The `functions/` directory contains the hardened production backend. When real SMS and public use are required, move to Firebase Blaze, restore Functions deployment in `firebase.json`, and use the production server-side admin setup.

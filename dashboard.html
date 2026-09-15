@@ -20,7 +20,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 
 </head>
 
@@ -535,30 +534,45 @@
         <div>
 
             <h3>
-                Government Hospital
+                Babu Ishwar Sharan Chikitsalaya
             </h3>
 
             <p>
-                For medical conditions requiring
-                professional healthcare assistance.
+                Government District Hospital, Akbarpur. For emergencies & professional healthcare.
             </p>
 
         </div>
 
 
-        <a
-            href="https://maps.google.com/?cid=4933744434683470570&entry=gps"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="map-btn">
+        <div class="hospital-actions">
 
-            <svg class="icon">
-                <use href="#icon-map"></use>
-            </svg>
+            <a
+                href="https://www.google.com/maps/search/?api=1&query=Babu+Ishwar+Sharan+District+Hospital+Akbarpur"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="map-btn"
+                title="Open in Google Maps">
 
-            Open Maps
+                <svg class="icon">
+                    <use href="#icon-map"></use>
+                </svg>
 
-        </a>
+                Google Maps
+
+            </a>
+
+            <a
+                href="https://maps.apple.com/?ll=27.13986,81.96702&q=Babu+Ishwar+Sharan+Chikitsalaya"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="map-btn secondary"
+                title="Open in Apple Maps">
+
+                Apple Maps
+
+            </a>
+
+        </div>
 
     </div>
 
@@ -869,8 +883,8 @@
 
 
 
-<script src="firebase-config.js"></script>
-<script src="dashboard.js"></script>
+<script src="firebase-config.js?v=email-auth-1"></script>
+<script src="dashboard.js?v=email-auth-1"></script>
 
 </body>
 </html>

@@ -3,14 +3,8 @@
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   },
-  "functions": [
-    {
-      "source": "functions",
-      "codebase": "default",
-      "ignore": ["node_modules", ".git", "firebase-debug.log", "firebase-debug.*.log"]
-    }
-  ],
   "hosting": {
+    "site": "rec-medassist",
     "public": ".",
     "ignore": ["firebase.json", "firestore.rules", "firestore.indexes.json", "functions/**", "node_modules/**", ".git/**", ".firebaserc", ".gitignore", "README.md", "firebase.js", "Folder structure", "scripts/**", "package*.json"],
     "headers": [

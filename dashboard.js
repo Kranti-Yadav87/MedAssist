@@ -242,15 +242,20 @@ async function submitMedicalRequest() {
             selectedService === "Emergency Assistance";
 
 
-        const createMedicalRequest = functions.httpsCallable(
-            "createMedicalRequest"
-        );
-
-        await createMedicalRequest({
+        await db.collection("medical_requests").add({
+            userId: currentUser.uid,
+            userName: currentUserData.name || "Unknown User",
+            collegeId: currentUserData.collegeId || "",
+            phone: currentUserData.phone || currentUser.phoneNumber || "",
+            role: currentUserData.role || "Student",
             requestType: selectedService,
             location,
             room,
-            description
+            description,
+            priority: isEmergency ? "urgent" : "normal",
+            status: "pending",
+            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         });
 
 

@@ -426,6 +426,108 @@ select {
     padding-left: 42px;
 }
 
+.input-icon.has-toggle input {
+
+    padding-right: 44px;
+}
+
+.input-icon.has-prefix input {
+
+    padding-left: 82px;
+}
+
+.input-icon .phone-code {
+
+    position: absolute;
+
+    left: 40px;
+
+    top: 50%;
+
+    transform: translateY(-50%);
+
+    font-size: 14px;
+
+    font-weight: 700;
+
+    color: var(--text);
+
+    pointer-events: none;
+
+    user-select: none;
+
+    padding-right: 8px;
+
+    border-right: 1px solid var(--border);
+
+    line-height: 1.2;
+}
+
+.input-icon .toggle-pwd {
+
+    position: absolute;
+
+    right: 10px;
+
+    top: 50%;
+
+    transform: translateY(-50%);
+
+    background: transparent;
+
+    border: none;
+
+    padding: 6px;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    color: var(--muted);
+
+    cursor: pointer;
+
+    border-radius: 6px;
+}
+
+.input-icon .toggle-pwd:hover {
+
+    color: var(--primary);
+}
+
+.auth-sub-actions {
+
+    display: flex;
+
+    justify-content: flex-end;
+
+    margin: 8px 0 4px;
+}
+
+.auth-sub-link {
+
+    font-size: 13px;
+
+    color: var(--primary);
+
+    font-weight: 600;
+
+    background: none;
+
+    border: none;
+
+    padding: 0;
+
+    cursor: pointer;
+}
+
+.auth-sub-link:hover {
+
+    text-decoration: underline;
+}
+
 
 textarea {
 
@@ -1110,6 +1212,40 @@ textarea:focus {
     font-weight: 700;
 
     font-size: 13px;
+
+    transition: 0.2s ease;
+}
+
+.map-btn:hover {
+
+    background: var(--primary-dark);
+}
+
+.hospital-actions {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 8px;
+
+    flex-wrap: wrap;
+}
+
+.map-btn.secondary {
+
+    background: #eaf4f9;
+
+    color: var(--primary);
+
+    border: 1px solid var(--border);
+}
+
+.map-btn.secondary:hover {
+
+    background: #d8edf7;
+
+    border-color: var(--primary);
 }
 
 
@@ -1893,11 +2029,12 @@ textarea:focus {
     }
 
 
-    .map-btn {
+    .map-btn,
+    .hospital-actions {
 
         grid-column: 1 / -1;
 
-        justify-content: center;
+        justify-content: flex-start;
     }
 
 
