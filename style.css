@@ -574,14 +574,23 @@ textarea:focus {
     margin-top: 18px;
 
     transition: 0.2s ease;
+
+    cursor: pointer;
 }
 
 
 .primary-btn:hover {
 
-    background: var(--primary-dark);
+    background: #0f8c5a;
+
+    box-shadow: 0 8px 18px rgba(15, 140, 90, 0.22);
 
     transform: translateY(-1px);
+}
+
+.primary-btn:active {
+    background: #0a7349;
+    transform: translateY(0);
 }
 
 
@@ -1421,6 +1430,16 @@ textarea:focus {
     font-size: 23px;
 
     line-height: 1;
+
+    cursor: pointer;
+
+    transition: all 0.2s ease;
+}
+
+.modal-close:hover {
+    background: #fdeaea;
+    color: var(--danger);
+    transform: scale(1.05);
 }
 
 
