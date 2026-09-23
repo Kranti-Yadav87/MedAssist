@@ -1817,7 +1817,7 @@ textarea:focus {
 
     background: var(--danger);
 
-    color: white;
+    color: rgb(200, 102, 102);
 }
 
 
@@ -2145,4 +2145,243 @@ textarea:focus {
         grid-template-columns: 1fr;
     }
 
+}
+
+/* =====================================================
+   PREMIUM DARK MODE
+   ===================================================== */
+
+:root {
+    --dark-background: #0b1220;
+    --dark-surface: #111a2b;
+    --dark-surface-2: #162238;
+    --dark-surface-3: #1b2942;
+    --dark-border: #263752;
+    --dark-text: #edf4fb;
+    --dark-muted: #9aabc0;
+    --dark-shadow: 0 18px 45px rgba(0, 0, 0, 0.28);
+}
+
+body.dark-mode {
+    color-scheme: dark;
+    background: var(--dark-background);
+    color: var(--dark-text);
+    transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+body.dark-mode .topbar,
+body.dark-mode .auth-card,
+body.dark-mode .service-card,
+body.dark-mode .emergency-card,
+body.dark-mode .hospital-card,
+body.dark-mode .help-card,
+body.dark-mode .modal-box,
+body.dark-mode .stat-card,
+body.dark-mode .admin-request-card,
+body.dark-mode .admin-user-card,
+body.dark-mode .footer {
+    background: var(--dark-surface);
+    border-color: var(--dark-border);
+    color: var(--dark-text);
+    box-shadow: var(--dark-shadow);
+}
+
+body.dark-mode .hero {
+    background:
+        radial-gradient(circle at 15% 10%, rgba(11, 110, 168, 0.20), transparent 32%),
+        linear-gradient(135deg, #101c30, #0b1220);
+    border-color: var(--dark-border);
+}
+
+body.dark-mode .auth-body {
+    background:
+        radial-gradient(circle at top left, rgba(11, 110, 168, 0.20), transparent 35%),
+        var(--dark-background);
+}
+
+body.dark-mode .muted,
+body.dark-mode .hero p,
+body.dark-mode .auth-intro > p,
+body.dark-mode .intro-feature span,
+body.dark-mode .service-card p,
+body.dark-mode .emergency-card p,
+body.dark-mode .hospital-card p,
+body.dark-mode .help-card p,
+body.dark-mode .request-description p,
+body.dark-mode .admin-heading p,
+body.dark-mode .stat-card span,
+body.dark-mode .request-details strong,
+body.dark-mode .user-approval-details strong {
+    color: var(--dark-muted);
+}
+
+body.dark-mode input,
+body.dark-mode select,
+body.dark-mode textarea {
+    background: #0d1728;
+    color: var(--dark-text);
+    border-color: var(--dark-border);
+}
+
+body.dark-mode input::placeholder,
+body.dark-mode textarea::placeholder {
+    color: #6f8198;
+}
+
+body.dark-mode input:focus,
+body.dark-mode select:focus,
+body.dark-mode textarea:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(11, 110, 168, 0.18);
+}
+
+body.dark-mode .role-btn,
+body.dark-mode .secondary-btn,
+body.dark-mode .logout-btn {
+    background: var(--dark-surface-2);
+    color: var(--dark-muted);
+    border-color: var(--dark-border);
+}
+
+body.dark-mode .role-btn:hover,
+body.dark-mode .role-btn.active {
+    background: rgba(11, 110, 168, 0.16);
+    color: #5fc2f5;
+    border-color: var(--primary);
+}
+
+body.dark-mode .secondary-btn:hover,
+body.dark-mode .logout-btn:hover {
+    background: var(--dark-surface-3);
+    border-color: var(--primary);
+}
+
+body.dark-mode .feature-icon,
+body.dark-mode .service-icon,
+body.dark-mode .avatar,
+body.dark-mode .approval-avatar {
+    background: rgba(11, 110, 168, 0.15);
+    color: #5fc2f5;
+}
+
+body.dark-mode .hospital-icon {
+    background: rgba(22, 132, 91, 0.15);
+    color: #55d6a1;
+}
+
+body.dark-mode .service-card button {
+    background: rgba(11, 110, 168, 0.14);
+    color: #5fc2f5;
+}
+
+body.dark-mode .service-card button:hover {
+    background: var(--primary);
+    color: white;
+}
+
+body.dark-mode .map-btn.secondary {
+    background: rgba(11, 110, 168, 0.14);
+    color: #5fc2f5;
+    border-color: var(--dark-border);
+}
+
+body.dark-mode .map-btn.secondary:hover {
+    background: rgba(11, 110, 168, 0.24);
+    border-color: var(--primary);
+}
+
+body.dark-mode .modal {
+    background: rgba(2, 7, 15, 0.76);
+}
+
+body.dark-mode .modal-close {
+    background: var(--dark-surface-2);
+    color: var(--dark-muted);
+}
+
+body.dark-mode .modal-close:hover {
+    background: rgba(217, 45, 58, 0.16);
+    color: #ff7b84;
+}
+
+body.dark-mode .auth-divider::before,
+body.dark-mode .auth-divider::after,
+body.dark-mode .request-details,
+body.dark-mode .user-approval-details {
+    border-color: var(--dark-border);
+}
+
+body.dark-mode .status-badge.pending {
+    background: rgba(148, 101, 0, 0.18);
+    color: #f4c65d;
+}
+
+body.dark-mode .status-badge.in_progress {
+    background: rgba(11, 110, 168, 0.18);
+    color: #70c9f3;
+}
+
+body.dark-mode .status-badge.resolved {
+    background: rgba(22, 132, 91, 0.18);
+    color: #5ee0a9;
+}
+
+body.dark-mode .priority-badge {
+    background: rgba(217, 45, 58, 0.16);
+    color: #ff7b84;
+}
+
+body.dark-mode .empty-state {
+    border-color: var(--dark-border);
+    color: var(--dark-muted);
+}
+
+body.dark-mode .empty-state strong {
+    color: var(--dark-text);
+}
+
+body.dark-mode .footer p {
+    color: var(--dark-text);
+}
+
+/* Premium theme-toggle support */
+body.dark-mode .theme-toggle {
+    background: var(--dark-surface-2);
+    color: var(--dark-text);
+    border-color: var(--dark-border);
+}
+
+body.dark-mode .theme-toggle:hover {
+    background: var(--dark-surface-3);
+    border-color: var(--primary);
+}
+
+/* Smooth theme transition without changing layout */
+body,
+.topbar,
+.hero,
+.auth-card,
+.service-card,
+.emergency-card,
+.hospital-card,
+.help-card,
+.modal-box,
+.stat-card,
+.admin-request-card,
+.admin-user-card,
+.footer,
+input,
+select,
+textarea,
+.role-btn,
+.secondary-btn,
+.logout-btn,
+.service-card button,
+.map-btn.secondary,
+.modal-close {
+    transition:
+        background-color 0.25s ease,
+        border-color 0.25s ease,
+        color 0.25s ease,
+        box-shadow 0.25s ease;
 }
