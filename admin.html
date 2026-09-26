@@ -2,91 +2,94 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0F6E6A">
+    <link rel="manifest" href="manifest.json">
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0">
+    <title>REC MedAssist - Admin Command Center</title>
 
-    <title>
-        REC MedAssist - Admin
-    </title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <link
-        rel="stylesheet"
-        href="style.css">
+    <script>
+        (function () {
+            var saved = localStorage.getItem("medassist-theme");
+            if (saved === "dark" || saved === "light") {
+                document.documentElement.setAttribute("data-theme", saved);
+            }
+        })();
+    </script>
+
+    <link rel="stylesheet" href="style.css?v=admin-exec-v1">
 
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-
 </head>
-
 
 <body>
 
+<!-- TOAST CONTAINER -->
+<div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
 <header class="topbar">
 
-    <button id="darkModeBtn" class="theme-toggle" aria-label="Toggle theme">
-        <span class="theme-icon">☀️</span>
-        <span class="theme-text">Light</span>
-        <span class="theme-switch">
-            <span class="switch-dot"></span>
-        </span>
-    </button>
-</button>
-
     <div class="brand">
-
         <div class="brand-logo">
-
             <svg class="icon">
                 <use href="#icon-shield"></use>
             </svg>
-
-        REC MedAssist Admin
-
-    </div>
-    <div class="user-area">
-
+        </div>
         <div>
-            <strong>
-                Administrator
-            </strong>
+            <strong id="adminBrandTitle">REC MedAssist Command</strong>
+            <div class="radar-live-badge"><span class="radar-dot"></span> LIVE INCIDENT RADAR</div>
+        </div>
+    </div>
 
-            <small>
-                Admin Panel
-            </small>
+    <div class="user-area">
+        <a href="dashboard.html" class="nav-switch-link" id="navToDispensaryBtn" title="Switch to Dispensary & Services Portal">
+            🏥 Dispensary & Services
+        </a>
+
+        <div class="user-profile-badge">
+            <strong id="adminRoleDisplay">Administrator</strong>
+            <small id="adminRoleSubtitle">Medical Command Center</small>
         </div>
 
+        <button
+            class="theme-toggle"
+            onclick="toggleTheme()"
+            aria-label="Toggle dark mode"
+            title="Toggle dark mode">
+            <svg class="icon icon-sun">
+                <use href="#icon-sun"></use>
+            </svg>
+            <svg class="icon icon-moon">
+                <use href="#icon-moon"></use>
+            </svg>
+        </button>
 
         <button
             class="logout-btn"
-            onclick="logoutAdmin()">
-
+            onclick="logoutAdmin()"
+            aria-label="Logout">
             <svg class="icon">
                 <use href="#icon-logout"></use>
             </svg>
-
+            <span>Logout</span>
         </button>
-
     </div>
 
 </header>
 
-
-
 <main class="admin-container">
 
-
     <div class="admin-heading">
-
         <div>
-
             <span class="hero-label">
-                ADMINISTRATION
+                ADMINISTRATION & INCIDENT COMMAND
             </span>
 
             <h1>
@@ -94,133 +97,137 @@
             </h1>
 
             <p>
-                Manage medical requests and approve registered users.
+                Real-time incident response, student coordinator dispatch, and college member approvals.
             </p>
-
         </div>
-
     </div>
 
+    <!-- COMMAND CENTER TOOLBAR -->
+    <div class="admin-toolbar">
+        <div class="admin-search-box">
+            <svg aria-hidden="true" style="width: 18px; height: 18px;"><use href="#icon-search"></use></svg>
+            <input
+                type="text"
+                id="adminSearchInput"
+                placeholder="Search by student, roll no, location, or service... (Press / to search)"
+                oninput="handleAdminSearch(this.value)"
+            >
+        </div>
 
+        <div class="admin-actions-group">
+            <button
+                type="button"
+                id="audioAlarmToggle"
+                class="audio-toggle-btn active"
+                onclick="toggleAudioAlarm()"
+                title="Toggle sound alert for emergency requests"
+            >
+                🔔 Audio Alert: ON
+            </button>
+
+            <button
+                type="button"
+                class="btn-export"
+                onclick="exportRequestsToCSV()"
+                title="Export requests to CSV file"
+            >
+                📥 Export CSV
+            </button>
+
+            <button
+                type="button"
+                class="btn-export"
+                onclick="window.print()"
+                title="Print official incident report"
+            >
+                🖨️ Print Report
+            </button>
+        </div>
+    </div>
 
     <!-- STATISTICS -->
     <section class="admin-stats">
 
-
-        <div class="stat-card">
-
-            <span>
-                Pending Requests
-            </span>
-
-            <strong id="pendingCount">
-                0
-            </strong>
-
+        <div class="stat-card stat-pending">
+            <div class="stat-card-header">
+                <span>Pending Requests</span>
+                <div class="stat-icon"><svg class="icon"><use href="#icon-alert"></use></svg></div>
+            </div>
+            <strong id="pendingCount">0</strong>
+            <small class="stat-meta">Needs Responder Dispatch</small>
         </div>
 
-
-        <div class="stat-card">
-
-            <span>
-                Active Requests
-            </span>
-
-            <strong id="activeCount">
-                0
-            </strong>
-
+        <div class="stat-card stat-active">
+            <div class="stat-card-header">
+                <span>Active Incidents</span>
+                <div class="stat-icon"><svg class="icon"><use href="#icon-shield"></use></svg></div>
+            </div>
+            <strong id="activeCount">0</strong>
+            <small class="stat-meta">Responders En Route</small>
         </div>
 
-
-        <div class="stat-card">
-
-            <span>
-                Resolved
-            </span>
-
-            <strong id="resolvedCount">
-                0
-            </strong>
-
+        <div class="stat-card stat-resolved">
+            <div class="stat-card-header">
+                <span>Resolved Cases</span>
+                <div class="stat-icon"><svg class="icon"><use href="#icon-check"></use></svg></div>
+            </div>
+            <strong id="resolvedCount">0</strong>
+            <small class="stat-meta">Safely Closed</small>
         </div>
 
-
-        <div class="stat-card">
-
-            <span>
-                Pending Approvals
-            </span>
-
-            <strong id="userCount">
-                0
-            </strong>
-
+        <div class="stat-card stat-approvals">
+            <div class="stat-card-header">
+                <span>Pending Approvals</span>
+                <div class="stat-icon"><svg class="icon"><use href="#icon-users"></use></svg></div>
+            </div>
+            <strong id="userCount">0</strong>
+            <small class="stat-meta">Student & Staff Accounts</small>
         </div>
-
 
     </section>
-
-
 
     <!-- REQUESTS -->
-    <section class="admin-section">
+    <section class="admin-section" id="requestsSection">
 
         <div class="section-title">
-
-            <h2>
-                Medical Requests
-            </h2>
-
-            <p>
-                Monitor and manage student and staff medical requests.
-            </p>
-
+            <h2>Medical Requests</h2>
+            <p>Live campus medical requests with responder dispatch actions.</p>
         </div>
 
+        <div class="request-filter-tabs">
+            <button type="button" class="filter-tab active" data-filter="all" onclick="filterAdminRequests('all', this)">All</button>
+            <button type="button" class="filter-tab" data-filter="urgent" onclick="filterAdminRequests('urgent', this)">🚨 Urgent Only</button>
+            <button type="button" class="filter-tab" data-filter="pending" onclick="filterAdminRequests('pending', this)">Pending</button>
+            <button type="button" class="filter-tab" data-filter="active" onclick="filterAdminRequests('active', this)">In Progress</button>
+            <button type="button" class="filter-tab" data-filter="resolved" onclick="filterAdminRequests('resolved', this)">Resolved</button>
+        </div>
 
         <div id="requestsContainer">
-
             <div class="empty-state">
-
-                <strong>
-                    Loading requests...
-                </strong>
-
+                <strong>Loading requests...</strong>
             </div>
-
         </div>
 
     </section>
 
-
-
     <!-- USERS -->
-    <section class="admin-section">
+    <section class="admin-section" id="usersSection">
 
         <div class="section-title">
-
-            <h2>
-                Pending User Approvals
-            </h2>
-
-            <p>
-                Review new Student and Staff registrations.
-            </p>
-
+            <h2>Pending User Approvals</h2>
+            <p>Review new Student and Staff registrations.</p>
         </div>
 
+        <div class="request-filter-tabs">
+            <button type="button" class="filter-tab active" data-filter="all" onclick="filterAdminUsers('all', this)">All Users</button>
+            <button type="button" class="filter-tab" data-filter="Student" onclick="filterAdminUsers('Student', this)">Students</button>
+            <button type="button" class="filter-tab" data-filter="Staff" onclick="filterAdminUsers('Staff', this)">Staff</button>
+        </div>
 
         <div id="usersContainer">
-
             <div class="empty-state">
-
-                <strong>
-                    Loading users...
-                </strong>
-
+                <strong>Loading users...</strong>
             </div>
-
         </div>
 
     </section>
@@ -251,6 +258,15 @@
         <path d="M9 12l2 2 4-4"/>
     </symbol>
 
+    <symbol id="icon-alert" viewBox="0 0 24 24">
+        <path d="M12 3l10 18H2L12 3z"/>
+        <path d="M12 9v5M12 17h.01"/>
+    </symbol>
+
+    <symbol id="icon-check" viewBox="0 0 24 24">
+        <path d="M20 6L9 17l-5-5"/>
+    </symbol>
+
 
     <symbol id="icon-logout" viewBox="0 0 24 24">
         <path d="M10 4H5v16h5"/>
@@ -258,12 +274,70 @@
         <path d="M18 12H9"/>
     </symbol>
 
+
+    <symbol id="icon-sun" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" />
+    </symbol>
+
+
+    <symbol id="icon-moon" viewBox="0 0 24 24">
+        <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" />
+    </symbol>
+
+
+    <symbol id="icon-list" viewBox="0 0 24 24">
+        <path d="M8 6h12M8 12h12M8 18h12" />
+        <circle cx="4" cy="6" r="1" />
+        <circle cx="4" cy="12" r="1" />
+        <circle cx="4" cy="18" r="1" />
+    </symbol>
+
+
+    <symbol id="icon-users" viewBox="0 0 24 24">
+        <circle cx="9" cy="8" r="3"/>
+        <path d="M2 20c0-3.5 3-6 7-6"/>
+        <circle cx="17" cy="9" r="3"/>
+        <path d="M14 14c4 0 7 2.5 7 6"/>
+    </symbol>
+
+    <symbol id="icon-search" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+    </symbol>
+
+    <symbol id="icon-phone" viewBox="0 0 24 24">
+        <path d="M6 3h3l2 5-2 2a15 15 0 0 0 5 5l2-2 5 2v3c0 1-1 2-2 2C10 19 5 14 4 5c0-1 1-2 2-2Z"/>
+    </symbol>
+
 </svg>
 
 
+<!-- ======================================
+     MOBILE BOTTOM NAVIGATION
+======================================= -->
+<nav class="bottom-nav" aria-label="Quick navigation">
+
+    <a href="#requestsSection" class="bottom-nav-item active" data-nav="requests">
+        <svg aria-hidden="true"><use href="#icon-list"></use></svg>
+        <span>Requests</span>
+    </a>
+
+    <a href="#usersSection" class="bottom-nav-item" data-nav="users">
+        <svg aria-hidden="true"><use href="#icon-users"></use></svg>
+        <span>Users</span>
+    </a>
+
+    <button type="button" class="bottom-nav-item" onclick="logoutAdmin()" data-nav="logout">
+        <svg aria-hidden="true"><use href="#icon-logout"></use></svg>
+        <span>Logout</span>
+    </button>
+
+</nav>
+
 
 <script src="firebase-config.js?v=demo-otp-2"></script>
-<script src="admin.js?v=demo-otp-2"></script>
+<script src="admin.js?v=demo-otp-3"></script>
 
 </body>
 </html>

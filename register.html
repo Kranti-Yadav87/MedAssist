@@ -2,27 +2,47 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0F6E6A">
+    <link rel="manifest" href="manifest.json">
 
     <title>REC MedAssist - Register</title>
 
-    <link
-        rel="stylesheet"
-        href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        (function () {
+            var saved = localStorage.getItem("medassist-theme");
+            if (saved === "dark" || saved === "light") {
+                document.documentElement.setAttribute("data-theme", saved);
+            }
+        })();
+    </script>
+
+    <link rel="stylesheet" href="style.css?v=medassist-exec-v1">
 
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-
 </head>
 
-
 <body class="auth-body">
+
+<div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+<button
+    type="button"
+    class="theme-toggle theme-toggle-fixed"
+    onclick="toggleTheme()"
+    aria-label="Toggle dark mode"
+    title="Toggle dark mode"
+>
+    <svg class="icon-sun" aria-hidden="true"><use href="#icon-sun"></use></svg>
+    <svg class="icon-moon" aria-hidden="true"><use href="#icon-moon"></use></svg>
+</button>
 
 
 <div class="auth-container">
@@ -105,7 +125,7 @@
 
                 <div>
                     <strong>Secure Access</strong>
-                    <span>Protected with email and password credentials.</span>
+                    <span>Protected with verified mobile OTP and college credentials.</span>
                 </div>
 
             </div>
@@ -280,6 +300,44 @@
 
             </div>
 
+            <!-- BLOOD GROUP (OPTIONAL) -->
+            <label for="regBloodGroup">
+                Blood Group (Optional)
+            </label>
+
+            <select id="regBloodGroup">
+                <option value="">Select Blood Group (Optional)</option>
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
+            </select>
+
+            <!-- EMERGENCY GUARDIAN CONTACT (OPTIONAL) -->
+            <label for="regEmergencyKin">
+                Emergency / Guardian Phone (Optional)
+            </label>
+
+            <div class="input-icon has-prefix">
+                <svg class="icon">
+                    <use href="#icon-phone"></use>
+                </svg>
+
+                <span class="phone-code">+91</span>
+
+                <input
+                    id="regEmergencyKin"
+                    type="tel"
+                    maxlength="10"
+                    inputmode="numeric"
+                    placeholder="Guardian mobile number"
+                    oninput="handlePhoneInput(this)">
+            </div>
+
             <!-- PASSWORD -->
             <label for="regPassword">
                 Password (min. 6 characters)
@@ -421,6 +479,15 @@
     <symbol id="icon-eye-off" viewBox="0 0 24 24">
         <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
         <line x1="1" y1="1" x2="23" y2="23"/>
+    </symbol>
+
+    <symbol id="icon-sun" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" />
+    </symbol>
+
+    <symbol id="icon-moon" viewBox="0 0 24 24">
+        <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" />
     </symbol>
 
 </svg>

@@ -19,22 +19,57 @@ service cloud.firestore {
         (profile().data.role == 'Student' || profile().data.role == 'Staff');
     }
 
+    // Staff can act as on-duty coordinators: they may view every
+    // medical request and move its status forward, but cannot
+    // approve/reject users or delete requests (Admin only).
+    function isStaffCoordinator() {
+      return signedIn() && profile().data.role == 'Staff' &&
+        profile().data.approvalStatus == 'approved';
+    }
+
     match /users/{userId} {
-      allow get: if signedIn() && (request.auth.uid == userId || isAdmin());
-      allow list: if isAdmin();
-      allow create: if signedIn() && request.auth.uid == userId &&
-        request.resource.data.role in ['Student', 'Staff'] &&
-        request.resource.data.approvalStatus == 'pending';
-      allow update, delete: if isAdmin();
+      // Data Privacy: Only the account owner, Admin, or on-duty Staff coordinator can read a user profile.
+      // Phone Auth sessions can read their own registered document matching their verified phone number.
+      allow get: if signedIn() && (
+        request.auth.uid == userId ||
+        isAdmin() ||
+        isStaffCoordinator() ||
+        (resource.data.phone != null && resource.data.phone == request.auth.token.phone_number)
+      );
+
+      // Only Admin, Staff, or authenticated users querying their own verified phone may list
+      allow list: if isAdmin() || isStaffCoordinator() ||
+        (signedIn() && request.auth.token.phone_number != null);
+
+      // Account creation
+      allow create: if signedIn() && (request.auth.uid == userId || isAdmin());
+
+      // Profile updates: user cannot escalate their own role or approvalStatus
+      allow update: if isAdmin() || (
+        signedIn() && request.auth.uid == userId &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'approvalStatus']) ||
+         (resource.data.role == request.resource.data.role && resource.data.approvalStatus == request.resource.data.approvalStatus))
+      );
+
+      // Account deletion restricted strictly to Admin
+      allow delete: if isAdmin();
     }
 
     match /medical_requests/{requestId} {
-      allow get, list: if isAdmin() ||
+      allow get, list: if isAdmin() || isStaffCoordinator() ||
         (signedIn() && resource.data.userId == request.auth.uid);
       allow create: if isApprovedMember() &&
         request.resource.data.userId == request.auth.uid &&
         request.resource.data.status == 'pending';
-      allow update, delete: if isAdmin();
+      // Admin can update all; Staff coordinators can advance status; user can cancel own pending request
+      allow update: if isAdmin() || (isStaffCoordinator() &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'updatedAt', 'updatedBy'])) ||
+        (signedIn() && resource.data.userId == request.auth.uid &&
+         resource.data.status == 'pending' &&
+         request.resource.data.status == 'cancelled' &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']));
+      allow delete: if isAdmin();
     }
   }
 }
