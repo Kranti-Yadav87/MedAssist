@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return signedIn() && profile().data.role == 'Admin' &&
+        profile().data.approvalStatus == 'approved';
+    }
+
+    function isApprovedMember() {
+      return signedIn() && profile().data.approvalStatus == 'approved' &&
+        (profile().data.role == 'Student' || profile().data.role == 'Staff');
+    }
+
+    // Staff can act as on-duty coordinators: they may view every
+    // medical request and move its status forward, but cannot
+    // approve/reject users or delete requests (Admin only).
+    function isStaffCoordinator() {
+      return signedIn() && profile().data.role == 'Staff' &&
+        profile().data.approvalStatus == 'approved';
+    }
+
+    match /users/{userId} {
+      // Data Privacy: Only the account owner, Admin, or on-duty Staff coordinator can read a user profile.
+      // Phone Auth sessions can read their own registered document matching their verified phone number.
+      allow get: if signedIn() && (
+        request.auth.uid == userId ||
+        isAdmin() ||
+        isStaffCoordinator() ||
+        (resource.data.phone != null && resource.data.phone == request.auth.token.phone_number)
+      );
+
+      // Only Admin or Staff can list users collection (prevents student privacy leaks)
+      allow list: if isAdmin() || isStaffCoordinator();
+
+      // Account creation: non-admins can only register as pending Student/Staff
+      allow create: if isAdmin() || (
+        signedIn() && request.auth.uid == userId &&
+        request.resource.data.role in ['Student', 'Staff'] &&
+        request.resource.data.approvalStatus == 'pending'
+      );
+
+      // Profile updates: user cannot escalate their own role or approvalStatus
+      allow update: if isAdmin() || (
+        signedIn() && request.auth.uid == userId &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'approvalStatus']) ||
+         (resource.data.role == request.resource.data.role && resource.data.approvalStatus == request.resource.data.approvalStatus))
+      );
+
+      // Account deletion restricted strictly to Admin
+      allow delete: if isAdmin();
+    }
+
+    match /phone_index/{phoneNumber} {
+      // Secure 1-to-1 phone lookup: only the verified phone owner, Admin, or Staff can read
+      allow get: if signedIn() && (
+        isAdmin() || isStaffCoordinator() ||
+        (request.auth.token.phone_number != null &&
+         (request.auth.token.phone_number == phoneNumber || request.auth.token.phone_number == ('+91' + phoneNumber)))
+      );
+      allow create: if signedIn();
+      allow update, delete: if isAdmin();
+      allow list: if isAdmin() || isStaffCoordinator();
+    }
+
+    match /medical_requests/{requestId} {
+      function isValidRequestType(type) {
+        return type in [
+          'Emergency Assistance', 'First Aid', 'Wound Dressing',
+          'Doctor Consultation', 'Fever / Minor Illness', 'Vomiting / Nausea',
+          'Minor Injury', 'Ambulance', 'Wheelchair', 'Stretcher'
+        ];
+      }
+
+      function expectedPriority(type) {
+        return (type == 'Emergency Assistance' || type == 'Ambulance') ? 'urgent' : 'normal';
+      }
+
+      allow get, list: if isAdmin() || isStaffCoordinator() ||
+        (signedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if (isAdmin() || isApprovedMember()) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.status == 'pending' &&
+        isValidRequestType(request.resource.data.requestType) &&
+        request.resource.data.priority == expectedPriority(request.resource.data.requestType);
+      // Admin can update all; Staff coordinators can advance status; user can cancel own pending request
+      allow update: if isAdmin() || (isStaffCoordinator() &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'updatedAt', 'updatedBy'])) ||
+        (signedIn() && resource.data.userId == request.auth.uid &&
+         resource.data.status == 'pending' &&
+         request.resource.data.status == 'cancelled' &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']));
+      allow delete: if isAdmin();
+    }
+  }
+}

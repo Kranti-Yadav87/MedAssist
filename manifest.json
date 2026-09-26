@@ -1,0 +1,30 @@
+{
+  "name": "REC MedAssist - Campus Medical Assistance",
+  "short_name": "REC MedAssist",
+  "description": "Digital Campus Medical Assistance, First Aid & Emergency Support",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0F6E6A",
+  "theme_color": "#0F6E6A",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "assets/rec-medassist-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/rec-medassist-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/rec-medassist-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

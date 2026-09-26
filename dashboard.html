@@ -1,0 +1,1662 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0F6E6A">
+    <link rel="icon" type="image/svg+xml" href="assets/rec-medassist-icon.svg">
+    <link rel="alternate icon" type="image/x-icon" href="favicon.ico">
+    <link rel="apple-touch-icon" href="assets/rec-medassist-icon-192.png">
+    <link rel="manifest" href="manifest.json">
+
+    <title>REC MedAssist - Dashboard</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        (function () {
+            var saved = localStorage.getItem("medassist-theme");
+            if (saved === "dark" || saved === "light") {
+                document.documentElement.setAttribute("data-theme", saved);
+            }
+        })();
+    </script>
+
+    <link rel="stylesheet" href="style.css?v=medassist-exec-v1">
+</head>
+
+<body>
+
+    <!-- OFFLINE BANNER -->
+    <div id="offlineBanner" class="offline-banner" role="alert">
+        ⚠️ You are currently offline. Immediate Emergency Helplines (112 / 108) remain active for phone calls.
+    </div>
+
+    <!-- FLOATING TOAST CONTAINER -->
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+    <!-- ======================================
+         TOP BAR
+    ======================================= -->
+    <header class="topbar">
+
+        <div class="brand">
+            <div class="brand-icon brand-emblem-badge">
+                <img src="assets/rec-medassist-icon.svg" alt="REC MedAssist" class="brand-topbar-img">
+            </div>
+
+            <div class="brand-text">
+                <strong>REC MedAssist</strong>
+                <span>Campus Healthcare &amp; Emergency</span>
+            </div>
+        </div>
+
+        <div class="user-area">
+            <a
+                href="admin.html"
+                class="command-center-switch-btn staff-only"
+                title="Switch to Live Incident Command Center & Radar"
+            >
+                🚨 Command Center
+            </a>
+
+            <div class="user-info">
+                <span id="userName" class="user-name">User</span>
+                <span id="userRole" class="user-role">Student</span>
+            </div>
+
+            <button
+                type="button"
+                class="btn-medical-id"
+                onclick="openMedicalPassport()"
+                aria-label="Student Medical ID"
+                title="Student Emergency Medical ID"
+            >
+                <svg aria-hidden="true">
+                    <use href="#icon-id-card"></use>
+                </svg>
+                <span>Medical ID</span>
+            </button>
+
+            <button
+                type="button"
+                class="theme-toggle"
+                onclick="toggleTheme()"
+                aria-label="Toggle dark mode"
+                title="Toggle dark mode"
+            >
+                <svg class="icon-sun" aria-hidden="true">
+                    <use href="#icon-sun"></use>
+                </svg>
+                <svg class="icon-moon" aria-hidden="true">
+                    <use href="#icon-moon"></use>
+                </svg>
+            </button>
+
+            <button
+                type="button"
+                class="logout-btn"
+                onclick="logoutUser()"
+                aria-label="Logout"
+            >
+                <svg aria-hidden="true">
+                    <use href="#logout"></use>
+                </svg>
+                <span>Logout</span>
+            </button>
+        </div>
+
+    </header>
+
+    <!-- ======================================
+         HERO SECTION
+    ======================================= -->
+    <section class="dashboard-hero" id="topSection">
+
+        <div class="hero-content">
+            <span class="hero-label">
+                CAMPUS 24/7 MEDICAL ASSISTANCE
+            </span>
+
+            <h1>
+                How can we help you today?
+            </h1>
+
+            <p>
+                Request first aid, emergency ambulance support,
+                mobility assistance, check dispensary medicines, or connect with on-campus coordinators.
+            </p>
+        </div>
+
+        <button
+            type="button"
+            class="emergency-btn beacon-active"
+            onclick="startSosCountdown()"
+            aria-label="Trigger SOS Emergency"
+        >
+            <span class="beacon-ring"></span>
+            <svg aria-hidden="true">
+                <use href="#alert"></use>
+            </svg>
+            <span>1-Tap SOS Emergency</span>
+        </button>
+
+    </section>
+
+    <!-- ======================================
+         CAMPUS LIVE MEDICAL STATUS STRIP
+    ======================================= -->
+    <div class="campus-status-strip">
+        <div class="status-item">
+            <span class="status-dot-live"></span>
+            <span><strong>Dispensary:</strong> Open (Admin Block Ground Floor)</span>
+        </div>
+        <div class="status-item">
+            <span class="status-dot-live status-amber"></span>
+            <span><strong>Ambulance:</strong> Standby at Main Gate</span>
+        </div>
+        <div class="status-item">
+            <span class="status-dot-live"></span>
+            <span><strong>Avg Response:</strong> ~3–5 Mins</span>
+        </div>
+    </div>
+
+
+    <!-- ======================================
+         MAIN CONTENT
+    ======================================= -->
+    <main class="dashboard-main">
+
+        <!-- ==================================
+             MEDASSIST AI - SYMPTOM CHECKER & TRIAGE
+        =================================== -->
+        <section class="triage-section" id="triageSection">
+            <div class="triage-header">
+                <span class="ai-badge">
+                    <svg aria-hidden="true" style="width:14px;height:14px;"><use href="#icon-sparkles"></use></svg>
+                    MedAssist AI Assistant
+                </span>
+                <h2>Smart Symptom Checker & First-Aid Triage</h2>
+                <p class="muted">Select any symptom below for instant clinical severity assessment and immediate step-by-step first-aid protocol:</p>
+            </div>
+
+            <div class="symptom-chips-container" id="symptomChips">
+                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('bleeding')">🩸 Severe Bleeding / Cut</button>
+                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('burn')">🔥 Burn Injury</button>
+                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('fever')">🌡️ High Fever & Chills</button>
+                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('asthma')">🫁 Asthma / Breathing Issue</button>
+                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('fainting')">😵 Fainting / Dizziness</button>
+                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('sprain')">🦴 Fracture / Sprain</button>
+                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('vomiting')">🤢 Severe Vomiting / Nausea</button>
+                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('dehydration')">☀️ Heat Stroke / Dehydration</button>
+            </div>
+
+            <div id="triageResultArea" style="display: none;"></div>
+        </section>
+
+        <!-- ==================================
+             MEDICAL SERVICES
+        =================================== -->
+        <section class="dashboard-section" id="servicesSection">
+
+            <div class="section-heading">
+
+                <div>
+                    <span class="section-eyebrow">
+                        MEDICAL SERVICES
+                    </span>
+
+                    <h2>
+                        What do you need help with?
+                    </h2>
+                </div>
+
+            </div>
+
+
+            <div class="services-grid">
+
+
+                <!-- First Aid -->
+                <article class="service-card">
+
+                    <div class="service-icon">
+                        <svg aria-hidden="true">
+                            <use href="#medical"></use>
+                        </svg>
+                    </div>
+
+                    <div class="service-content">
+
+                        <h3>First Aid</h3>
+
+                        <p>
+                            Basic first aid assistance for
+                            minor medical situations.
+                        </p>
+
+                        <button
+                            type="button"
+                            class="service-btn"
+                            onclick="openRequest('First Aid')"
+                        >
+                            Request
+                        </button>
+
+                    </div>
+
+                </article>
+
+
+                <!-- Wound Dressing -->
+                <article class="service-card">
+
+                    <div class="service-icon">
+                        <svg aria-hidden="true">
+                            <use href="#bandage"></use>
+                        </svg>
+                    </div>
+
+                    <div class="service-content">
+
+                        <h3>Wound Dressing</h3>
+
+                        <p>
+                            Assistance with cleaning and
+                            dressing minor wounds.
+                        </p>
+
+                        <button
+                            type="button"
+                            class="service-btn"
+                            onclick="openRequest('Wound Dressing')"
+                        >
+                            Request
+                        </button>
+
+                    </div>
+
+                </article>
+
+
+                <!-- Doctor Consultation -->
+                <article class="service-card">
+
+                    <div class="service-icon">
+                        <svg aria-hidden="true">
+                            <use href="#stethoscope"></use>
+                        </svg>
+                    </div>
+
+                    <div class="service-content">
+
+                        <h3>Doctor Consultation</h3>
+
+                        <p>
+                            Request assistance for a doctor
+                            consultation.
+                        </p>
+
+                        <button
+                            type="button"
+                            class="service-btn"
+                            onclick="openRequest('Doctor Consultation')"
+                        >
+                            Request
+                        </button>
+
+                    </div>
+
+                </article>
+
+
+                <!-- Fever / Minor Illness -->
+                <article class="service-card">
+
+                    <div class="service-icon">
+                        <svg aria-hidden="true">
+                            <use href="#thermometer"></use>
+                        </svg>
+                    </div>
+
+                    <div class="service-content">
+
+                        <h3>Fever / Minor Illness</h3>
+
+                        <p>
+                            Assistance for fever and other
+                            minor illnesses.
+                        </p>
+
+                        <button
+                            type="button"
+                            class="service-btn"
+                            onclick="openRequest('Fever / Minor Illness')"
+                        >
+                            Request
+                        </button>
+
+                    </div>
+
+                </article>
+
+
+                <!-- Vomiting / Nausea -->
+                <article class="service-card">
+
+                    <div class="service-icon">
+                        <svg aria-hidden="true">
+                            <use href="#medical"></use>
+                        </svg>
+                    </div>
+
+                    <div class="service-content">
+
+                        <h3>Vomiting / Nausea</h3>
+
+                        <p>
+                            Request assistance for vomiting,
+                            nausea, or related symptoms.
+                        </p>
+
+                        <button
+                            type="button"
+                            class="service-btn"
+                            onclick="openRequest('Vomiting / Nausea')"
+                        >
+                            Request
+                        </button>
+
+                    </div>
+
+                </article>
+
+
+                <!-- Minor Injury -->
+                <article class="service-card">
+
+                    <div class="service-icon">
+                        <svg aria-hidden="true">
+                            <use href="#alert"></use>
+                        </svg>
+                    </div>
+
+                    <div class="service-content">
+
+                        <h3>Minor Injury</h3>
+
+                        <p>
+                            Assistance for minor injuries
+                            occurring on campus.
+                        </p>
+
+                        <button
+                            type="button"
+                            class="service-btn"
+                            onclick="openRequest('Minor Injury')"
+                        >
+                            Request
+                        </button>
+
+                    </div>
+
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==================================
+             MOBILITY & EMERGENCY
+        =================================== -->
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+
+                <div>
+                    <span class="section-eyebrow">
+                        MOBILITY & EMERGENCY SUPPORT
+                    </span>
+
+                    <h2>
+                        Additional assistance
+                    </h2>
+                </div>
+
+            </div>
+
+
+            <div class="services-grid mobility-grid">
+
+
+                <!-- Ambulance -->
+                <article class="service-card">
+
+                    <div class="service-icon">
+                        <svg aria-hidden="true">
+                            <use href="#ambulance"></use>
+                        </svg>
+                    </div>
+
+                    <div class="service-content">
+
+                        <h3>Ambulance</h3>
+
+                        <p>
+                            Request ambulance assistance
+                            when required.
+                        </p>
+
+                        <button
+                            type="button"
+                            class="service-btn"
+                            onclick="openRequest('Ambulance')"
+                        >
+                            Request
+                        </button>
+
+                    </div>
+
+                </article>
+
+
+                <!-- Wheelchair -->
+                <article class="service-card">
+
+                    <div class="service-icon">
+                        <svg aria-hidden="true">
+                            <use href="#wheelchair"></use>
+                        </svg>
+                    </div>
+
+                    <div class="service-content">
+
+                        <h3>Wheelchair</h3>
+
+                        <p>
+                            Request wheelchair assistance
+                            on campus.
+                        </p>
+
+                        <button
+                            type="button"
+                            class="service-btn"
+                            onclick="openRequest('Wheelchair')"
+                        >
+                            Request
+                        </button>
+
+                    </div>
+
+                </article>
+
+
+                <!-- Stretcher -->
+                <article class="service-card">
+
+                    <div class="service-icon">
+                        <svg aria-hidden="true">
+                            <use href="#bed"></use>
+                        </svg>
+                    </div>
+
+                    <div class="service-content">
+
+                        <h3>Stretcher</h3>
+
+                        <p>
+                            Request stretcher assistance
+                            when necessary.
+                        </p>
+
+                        <button
+                            type="button"
+                            class="service-btn"
+                            onclick="openRequest('Stretcher')"
+                        >
+                            Request
+                        </button>
+
+                    </div>
+
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==================================
+             MANAGE REQUESTS (Staff coordinators only)
+        =================================== -->
+        <section
+            class="dashboard-section staff-only"
+            id="manageRequestsSection"
+        >
+
+            <div class="section-heading">
+
+                <div>
+
+                    <span class="section-eyebrow">
+                        COORDINATOR TOOLS
+                    </span>
+
+                    <h2>
+                        Manage Student Requests
+                    </h2>
+
+                    <p class="section-description">
+                        As Staff, you can accept and update the
+                        status of requests raised by students.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="manage-requests-banner">
+                <div class="manage-requests-banner-text">
+                    <strong>⚡ Live Campus Incident Radar Available</strong>
+                    <span>Audio alarms, real-time dispatch map, filters, and CSV reports are available in the Incident Command Center.</span>
+                </div>
+                <a href="admin.html" class="banner-launch-btn">
+                    Launch Incident Command Center &rarr;
+                </a>
+            </div>
+
+
+            <div
+                id="manageRequestsContainer"
+            >
+
+                <div class="empty-state">
+                    Loading requests...
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==================================
+             MY REQUESTS
+        =================================== -->
+        <section
+            class="dashboard-section my-requests-section"
+            id="myRequestsSection"
+        >
+
+            <div class="section-heading">
+
+                <div>
+
+                    <span class="section-eyebrow">
+                        REQUEST HISTORY
+                    </span>
+
+                    <h2>
+                        My Requests
+                    </h2>
+
+                    <p class="section-description">
+                        Track the status of your medical
+                        assistance requests in real time.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="request-filter-tabs">
+
+                <button type="button" class="filter-tab active" data-filter="all" onclick="filterMyRequests('all', this)">All</button>
+                <button type="button" class="filter-tab" data-filter="pending" onclick="filterMyRequests('pending', this)">Pending</button>
+                <button type="button" class="filter-tab" data-filter="accepted" onclick="filterMyRequests('accepted', this)">Accepted</button>
+                <button type="button" class="filter-tab" data-filter="in_progress" onclick="filterMyRequests('in_progress', this)">In Progress</button>
+                <button type="button" class="filter-tab" data-filter="resolved" onclick="filterMyRequests('resolved', this)">Resolved</button>
+
+            </div>
+
+
+            <div
+                id="myRequestsContainer"
+                class="my-requests-container"
+            >
+
+                <div class="request-loading">
+                    Loading your requests...
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==================================
+             EMERGENCY NUMBERS
+        =================================== -->
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+
+                <div>
+
+                    <span class="section-eyebrow">
+                        EMERGENCY CONTACTS
+                    </span>
+
+                    <h2>
+                        Need immediate help?
+                    </h2>
+
+                </div>
+
+            </div>
+
+
+            <div class="emergency-grid">
+
+
+                <!-- 112 -->
+                <a
+                    href="tel:112"
+                    class="emergency-card"
+                >
+
+                    <div class="emergency-icon">
+                        <svg aria-hidden="true">
+                            <use href="#phone"></use>
+                        </svg>
+                    </div>
+
+                    <div>
+
+                        <strong>112</strong>
+
+                        <span>
+                            Integrated Emergency
+                        </span>
+
+                    </div>
+
+                </a>
+
+
+                <!-- 108 -->
+                <a
+                    href="tel:108"
+                    class="emergency-card"
+                >
+
+                    <div class="emergency-icon">
+                        <svg aria-hidden="true">
+                            <use href="#ambulance"></use>
+                        </svg>
+                    </div>
+
+                    <div>
+
+                        <strong>108</strong>
+
+                        <span>
+                            Ambulance
+                        </span>
+
+                    </div>
+
+                </a>
+
+
+                <!-- 102 -->
+                <a
+                    href="tel:102"
+                    class="emergency-card"
+                >
+
+                    <div class="emergency-icon">
+                        <svg aria-hidden="true">
+                            <use href="#phone"></use>
+                        </svg>
+                    </div>
+
+                    <div>
+
+                        <strong>102</strong>
+
+                        <span>
+                            Ambulance Service
+                        </span>
+
+                    </div>
+
+                </a>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==================================
+             CAMPUS DISPENSARY & MEDICINE INVENTORY
+        =================================== -->
+        <section class="dashboard-section" id="dispensarySection">
+
+            <div class="section-heading">
+                <div>
+                    <span class="section-eyebrow">CAMPUS HEALTHCARE INVENTORY</span>
+                    <h2>Dispensary & Essential Medicines</h2>
+                    <p class="section-description">Check real-time stock availability of first-aid supplies and medicines at the college health centre.</p>
+                </div>
+            </div>
+
+            <div class="dispensary-card">
+                <div class="dispensary-meta">
+                    <div class="dispensary-meta-item">
+                        <svg aria-hidden="true"><use href="#hospital"></use></svg>
+                        <div>
+                            <strong>Campus Health Centre</strong>
+                            <span>Admin Block Ground Floor • Room 102</span>
+                        </div>
+                    </div>
+                    <div class="dispensary-meta-item">
+                        <svg aria-hidden="true"><use href="#icon-clock"></use></svg>
+                        <div>
+                            <strong>Operating Hours</strong>
+                            <span>09:00 AM – 08:00 PM (Mon–Sat)</span>
+                        </div>
+                    </div>
+                    <div class="dispensary-meta-item">
+                        <svg aria-hidden="true"><use href="#phone"></use></svg>
+                        <div>
+                            <strong>Dispensary Helpdesk</strong>
+                            <span>Internal Intercom: 204</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="inventory-search-wrap">
+                    <svg aria-hidden="true"><use href="#icon-search"></use></svg>
+                    <input
+                        type="text"
+                        id="dispensarySearch"
+                        class="inventory-search-input"
+                        placeholder="Search medicines (e.g. Paracetamol, ORS, Bandages, Betadine, Inhaler, Antacid)..."
+                        oninput="filterDispensaryItems(this.value)"
+                    >
+                </div>
+
+                <div class="inventory-grid" id="dispensaryGrid">
+                    <!-- Populated dynamically by dashboard.js -->
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ==================================
+             NEARBY GOVERNMENT HOSPITAL
+        =================================== -->
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+
+                <div>
+
+                    <span class="section-eyebrow">
+                        NEARBY HEALTHCARE
+                    </span>
+
+                    <h2>
+                        Government Hospital
+                    </h2>
+
+                </div>
+
+            </div>
+
+
+            <div class="hospital-card">
+
+                <div class="hospital-icon">
+
+                    <svg aria-hidden="true">
+                        <use href="#hospital"></use>
+                    </svg>
+
+                </div>
+
+
+                <div class="hospital-content">
+
+                    <h3>
+                        Babu Ishwar Sharan Chikitsalaya
+                    </h3>
+
+                    <p>
+                        Government District Hospital,
+                        Gonda. For emergencies and
+                        professional healthcare.
+                    </p>
+
+
+                    <div class="hospital-actions">
+
+                        <a
+                            href="https://www.google.com/maps/search/?api=1&query=Babu+Ishwar+Sharan+District+Hospital+Gonda"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="map-btn"
+                        >
+
+                            <svg aria-hidden="true">
+                                <use href="#map"></use>
+                            </svg>
+
+                            <span>
+                                Open in Google Maps
+                            </span>
+
+                        </a>
+
+
+                        <a
+                            href="https://maps.apple.com/?ll=27.13986,81.96702&q=Babu+Ishwar+Sharan+Chikitsalaya"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="map-btn secondary"
+                        >
+
+                            <svg aria-hidden="true">
+                                <use href="#map"></use>
+                            </svg>
+
+                            <span>
+                                Apple Maps
+                            </span>
+
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==================================
+             HELP DESK
+        =================================== -->
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+
+                <div>
+
+                    <span class="section-eyebrow">
+                        HELP DESK
+                    </span>
+
+                    <h2>
+                        Need assistance?
+                    </h2>
+
+                </div>
+
+            </div>
+
+
+            <div class="helpdesk-grid">
+
+
+                <div class="helpdesk-card">
+
+                    <div class="helpdesk-avatar">
+                        KY
+                    </div>
+
+                    <div>
+
+                        <h3>
+                            Kranti Yadav
+                        </h3>
+
+                        <p>
+                            Student Coordinator
+                        </p>
+
+                    </div>
+
+                    <a
+                        href="tel:+910000000001"
+                        class="helpdesk-call-btn"
+                        aria-label="Call Kranti Yadav"
+                        title="Call Kranti Yadav"
+                    >
+                        <svg aria-hidden="true">
+                            <use href="#phone"></use>
+                        </svg>
+                    </a>
+
+                </div>
+
+
+                <div class="helpdesk-card">
+
+                    <div class="helpdesk-avatar">
+                        VK
+                    </div>
+
+                    <div>
+
+                        <h3>
+                            Vinay Kumar
+                        </h3>
+
+                        <p>
+                            Student Coordinator
+                        </p>
+
+                    </div>
+
+                    <a
+                        href="tel:+910000000002"
+                        class="helpdesk-call-btn"
+                        aria-label="Call Vinay Kumar"
+                        title="Call Vinay Kumar"
+                    >
+                        <svg aria-hidden="true">
+                            <use href="#phone"></use>
+                        </svg>
+                    </a>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- ======================================
+         REQUEST MODAL
+    ======================================= -->
+    <div
+        id="requestModal"
+        class="modal-overlay"
+    >
+
+        <div
+            class="modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="selectedService"
+        >
+
+            <div class="modal-header">
+
+                <div>
+
+                    <span class="section-eyebrow">
+                        MEDICAL REQUEST
+                    </span>
+
+                    <h2 id="selectedService">
+                        Medical Assistance
+                    </h2>
+
+                </div>
+
+
+                <button
+                    type="button"
+                    class="modal-close"
+                    onclick="closeRequest()"
+                    aria-label="Close"
+                >
+                    ×
+                </button>
+
+            </div>
+
+
+            <form
+                id="requestForm"
+                onsubmit="
+                    event.preventDefault();
+                    submitMedicalRequest();
+                "
+            >
+
+                <!-- Location -->
+                <div class="form-group">
+
+                    <label for="requestLocation">
+                        Current Location
+                    </label>
+
+                    <select
+                        id="requestLocation"
+                        required
+                    >
+
+                        <option value="">
+                            Select location
+                        </option>
+
+                        <option value="Academic Block">
+                            Academic Block
+                        </option>
+
+                        <option value="Administrative Block">
+                            Administrative Block
+                        </option>
+
+                        <option value="Boys Hostel">
+                            Boys Hostel
+                        </option>
+
+                        <option value="Girls Hostel">
+                            Girls Hostel
+                        </option>
+
+                        <option value="Library">
+                            Library
+                        </option>
+
+                        <option value="Workshop">
+                            Workshop
+                        </option>
+
+                        <option value="Sports Ground">
+                            Sports Ground
+                        </option>
+
+                        <option value="Other">
+                            Other
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- Room / Exact Location -->
+                <div class="form-group">
+
+                    <label for="requestRoom">
+                        Room / Exact Location
+                    </label>
+
+                    <input
+                        type="text"
+                        id="requestRoom"
+                        placeholder="e.g. Room 204 / Near Main Gate"
+                        maxlength="100"
+                        required
+                    >
+
+                </div>
+
+
+                <!-- Description -->
+                <div class="form-group">
+
+                    <label for="requestDescription">
+                        Describe your requirement
+                    </label>
+
+                    <textarea
+                        id="requestDescription"
+                        rows="4"
+                        maxlength="500"
+                        placeholder="Briefly describe what assistance you need..."
+                        required
+                    ></textarea>
+
+                </div>
+
+
+                <!-- Message -->
+                <div
+                    id="requestMessage"
+                    class="message"
+                    style="display: none;"
+                ></div>
+
+                <!-- Attached Medical ID Preview -->
+                <div id="requestHealthBadge" class="health-profile-badge" style="display: none; margin-bottom: 14px;">
+                    <svg aria-hidden="true" style="width: 14px; height: 14px;"><use href="#icon-id-card"></use></svg>
+                    <span id="requestHealthBadgeText">Medical ID Attached</span>
+                </div>
+
+                <!-- Actions -->
+                <div class="modal-actions">
+
+                    <button
+                        type="button"
+                        class="secondary-btn"
+                        onclick="closeRequest()"
+                    >
+                        Cancel
+                    </button>
+
+                    <button
+                        type="submit"
+                        class="primary-btn"
+                    >
+                        Submit Request
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+    <!-- ======================================
+         MEDICAL ID / HEALTH PASSPORT MODAL
+    ======================================= -->
+    <div id="medicalPassportModal" class="modal-overlay">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="healthPassportTitle">
+            <div class="modal-header">
+                <div>
+                    <span class="section-eyebrow">STUDENT HEALTH PASSPORT</span>
+                    <h2 id="healthPassportTitle">Emergency Medical ID</h2>
+                </div>
+                <button type="button" class="modal-close" onclick="closeMedicalPassport()" aria-label="Close">×</button>
+            </div>
+
+            <p class="muted" style="margin-bottom: 16px; font-size: 13px;">
+                This vital info is attached to your requests so campus responders and medical officers can provide safe, rapid care.
+            </p>
+
+            <form id="healthPassportForm" onsubmit="saveMedicalPassport(event)">
+                <div class="form-group">
+                    <label>Blood Group</label>
+                    <div class="blood-group-selector" id="bloodGroupSelector">
+                        <button type="button" class="blood-btn" data-blood="A+" onclick="selectBloodGroup('A+')">A+</button>
+                        <button type="button" class="blood-btn" data-blood="A-" onclick="selectBloodGroup('A-')">A-</button>
+                        <button type="button" class="blood-btn" data-blood="B+" onclick="selectBloodGroup('B+')">B+</button>
+                        <button type="button" class="blood-btn" data-blood="B-" onclick="selectBloodGroup('B-')">B-</button>
+                        <button type="button" class="blood-btn" data-blood="AB+" onclick="selectBloodGroup('AB+')">AB+</button>
+                        <button type="button" class="blood-btn" data-blood="AB-" onclick="selectBloodGroup('AB-')">AB-</button>
+                        <button type="button" class="blood-btn" data-blood="O+" onclick="selectBloodGroup('O+')">O+</button>
+                        <button type="button" class="blood-btn" data-blood="O-" onclick="selectBloodGroup('O-')">O-</button>
+                    </div>
+                    <input type="hidden" id="healthBloodGroup" value="">
+                </div>
+
+                <div class="health-grid-2">
+                    <div class="form-group">
+                        <label for="emergencyContactName">Emergency Contact Name</label>
+                        <input type="text" id="emergencyContactName" placeholder="Parent / Guardian Name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="emergencyContactPhone">Emergency Contact Phone</label>
+                        <input type="tel" id="emergencyContactPhone" maxlength="10" placeholder="10-digit mobile" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="healthAllergies">Known Drug / Food Allergies</label>
+                    <input type="text" id="healthAllergies" placeholder="e.g. Penicillin, Peanuts, Sulfa (or 'None')">
+                </div>
+
+                <div class="form-group">
+                    <label for="healthConditions">Chronic Conditions / Health Notes</label>
+                    <input type="text" id="healthConditions" placeholder="e.g. Asthma, Diabetes, Migraine (or 'None')">
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="secondary-btn" onclick="closeMedicalPassport()">Cancel</button>
+                    <button type="submit" class="primary-btn" id="savePassportBtn">Save Medical ID</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- ======================================
+         1-TAP SOS EMERGENCY COUNTDOWN MODAL
+    ======================================= -->
+    <div id="sosCountdownModal" class="modal-overlay">
+        <div class="sos-countdown-card" role="dialog" aria-modal="true" aria-labelledby="sosCountdownTitle">
+            <span class="section-eyebrow" style="color: var(--danger); font-weight:800;">EMERGENCY SOS ACTIVE</span>
+            <h2 id="sosCountdownTitle" style="color: var(--danger); margin-top: 4px;">Dispatching Alert</h2>
+            <p style="font-size: 13px; color: var(--muted); margin-top: 6px;">
+                Alerting campus medical staff and coordinators with your emergency assistance request...
+            </p>
+
+            <div class="sos-timer-circle">
+                <span class="sos-timer-number" id="sosTimerNumber">5</span>
+                <span class="sos-timer-label">SECONDS</span>
+            </div>
+
+            <p style="font-size: 12.5px; color: var(--text); font-weight: 600;">
+                Press Cancel if this was an accidental press.
+            </p>
+
+            <button type="button" class="sos-cancel-btn" onclick="cancelSosCountdown()">
+                ✖ Cancel Emergency Alert
+            </button>
+
+            <div style="margin-top: 16px; display: flex; gap: 8px; justify-content: center;">
+                <a href="tel:112" class="btn-contact-action btn-call">Call 112</a>
+                <a href="tel:108" class="btn-contact-action btn-call">Call 108 Ambulance</a>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ======================================
+         EMERGENCY MODAL
+    ======================================= -->
+    <div
+        id="emergencyModal"
+        class="modal-overlay"
+    >
+
+        <div
+            class="emergency-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="emergencyModalTitle"
+        >
+
+            <div class="modal-header">
+
+                <div>
+
+                    <span class="section-eyebrow">EMERGENCY</span>
+
+                    <h2 id="emergencyModalTitle">
+                        Get help right now
+                    </h2>
+
+                </div>
+
+                <button
+                    type="button"
+                    class="modal-close"
+                    onclick="closeEmergencyOptions()"
+                    aria-label="Close"
+                >
+                    ×
+                </button>
+
+            </div>
+
+            <p class="emergency-intro">
+                For a serious or life-threatening situation, call a
+                Student Coordinator immediately — they will alert
+                campus medical support right away.
+            </p>
+
+            <div
+                id="coordinatorCallList"
+                class="coordinator-call-list"
+            ></div>
+
+            <div class="emergency-sos-line">
+
+                <a href="tel:112" class="emergency-sos-btn">Call 112</a>
+                <a href="tel:108" class="emergency-sos-btn">Call 108 Ambulance</a>
+
+            </div>
+
+            <div class="modal-actions">
+
+                <button
+                    type="button"
+                    class="secondary-btn"
+                    onclick="closeEmergencyOptions()"
+                >
+                    Cancel
+                </button>
+
+                <button
+                    type="button"
+                    class="primary-btn"
+                    onclick="proceedToEmergencyRequest()"
+                >
+                    Also Submit Emergency Request
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ======================================
+         SVG ICON SYMBOLS
+    ======================================= -->
+    <svg
+        width="0"
+        height="0"
+        style="position:absolute"
+        aria-hidden="true"
+    >
+
+        <defs>
+
+            <!-- Heart -->
+            <symbol
+                id="heart"
+                viewBox="0 0 24 24"
+            >
+                <path
+                    d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.3l8.9-8.9a5.5 5.5 0 0 0-.1-7.8Z"
+                />
+            </symbol>
+
+
+            <!-- Medical -->
+            <symbol
+                id="medical"
+                viewBox="0 0 24 24"
+            >
+                <path
+                    d="M9 3h6v4h4v6h-4v4H9v-4H5V7h4V3Z"
+                />
+            </symbol>
+
+
+            <!-- Bandage -->
+            <symbol
+                id="bandage"
+                viewBox="0 0 24 24"
+            >
+                <path
+                    d="m8.5 3.5 12 12-5 5-12-12 5-5Zm-4 4 12 12"
+                />
+                <path
+                    d="M8 8h.01M12 12h.01M16 16h.01"
+                />
+            </symbol>
+
+
+            <!-- Stethoscope -->
+            <symbol
+                id="stethoscope"
+                viewBox="0 0 24 24"
+            >
+                <path
+                    d="M6 3v6a4 4 0 0 0 8 0V3M4 3h4M12 3h4M18 13v3a3 3 0 0 0 6 0v-1"
+                    transform="translate(-1 0)"
+                />
+                <circle
+                    cx="20"
+                    cy="12"
+                    r="2"
+                />
+            </symbol>
+
+
+            <!-- Thermometer -->
+            <symbol
+                id="thermometer"
+                viewBox="0 0 24 24"
+            >
+                <path
+                    d="M14 14.8V5a2 2 0 1 0-4 0v9.8a5 5 0 1 0 4 0Z"
+                />
+                <path
+                    d="M12 8v7"
+                />
+            </symbol>
+
+
+            <!-- Ambulance -->
+            <symbol
+                id="ambulance"
+                viewBox="0 0 24 24"
+            >
+                <path
+                    d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"
+                />
+                <path
+                    d="M17 10v3h3M7 9v5M4.5 11h5"
+                />
+                <circle
+                    cx="7"
+                    cy="18"
+                    r="2"
+                />
+                <circle
+                    cx="18"
+                    cy="18"
+                    r="2"
+                />
+            </symbol>
+
+
+            <!-- Wheelchair -->
+            <symbol
+                id="wheelchair"
+                viewBox="0 0 24 24"
+            >
+                <circle
+                    cx="9"
+                    cy="5"
+                    r="2"
+                />
+                <circle
+                    cx="9"
+                    cy="17"
+                    r="5"
+                />
+                <path
+                    d="M9 7v5l5 1M9 12l-2 5M13 8h4"
+                />
+            </symbol>
+
+
+            <!-- Bed / Stretcher -->
+            <symbol
+                id="bed"
+                viewBox="0 0 24 24"
+            >
+                <path
+                    d="M3 18V8M3 15h18M7 15V9h5a3 3 0 0 1 3 3v3M21 18v-3"
+                />
+                <path
+                    d="M5 18v2M19 18v2"
+                />
+            </symbol>
+
+
+            <!-- Alert -->
+            <symbol
+                id="alert"
+                viewBox="0 0 24 24"
+            >
+                <path
+                    d="M12 3 2 21h20L12 3Z"
+                />
+                <path
+                    d="M12 9v5M12 18h.01"
+                />
+            </symbol>
+
+
+            <!-- Phone -->
+            <symbol
+                id="phone"
+                viewBox="0 0 24 24"
+            >
+                <path
+                    d="M6 3h3l2 5-2 2a15 15 0 0 0 5 5l2-2 5 2v3c0 1-1 2-2 2C10 19 5 14 4 5c0-1 1-2 2-2Z"
+                />
+            </symbol>
+
+
+            <!-- Map -->
+            <symbol
+                id="map"
+                viewBox="0 0 24 24"
+            >
+                <path
+                    d="M9 18 3 21V6l6-3 6 3 6-3v15l-6 3-6-3Z"
+                />
+                <path
+                    d="M9 3v15M15 6v15"
+                />
+            </symbol>
+
+
+            <!-- Hospital -->
+            <symbol
+                id="hospital"
+                viewBox="0 0 24 24"
+            >
+                <path
+                    d="M4 21V5h16v16M2 21h20M9 9h6M12 6v6M9 18h2M13 18h2"
+                />
+            </symbol>
+
+
+            <!-- Logout -->
+            <symbol
+                id="logout"
+                viewBox="0 0 24 24"
+            >
+                <path
+                    d="M10 5H5v14h5M14 8l4 4-4 4M8 12h10"
+                />
+            </symbol>
+
+
+            <!-- Sun (light mode) -->
+            <symbol
+                id="icon-sun"
+                viewBox="0 0 24 24"
+            >
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" />
+            </symbol>
+
+
+            <!-- Moon (dark mode) -->
+            <symbol
+                id="icon-moon"
+                viewBox="0 0 24 24"
+            >
+                <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" />
+            </symbol>
+
+
+            <!-- Home -->
+            <symbol
+                id="icon-home"
+                viewBox="0 0 24 24"
+            >
+                <path d="M4 11 12 4l8 7" />
+                <path d="M6 10v9h5v-5h2v5h5v-9" />
+            </symbol>
+
+
+            <!-- List -->
+            <symbol
+                id="icon-list"
+                viewBox="0 0 24 24"
+            >
+                <path d="M8 6h12M8 12h12M8 18h12" />
+                <circle cx="4" cy="6" r="1" />
+                <circle cx="4" cy="12" r="1" />
+                <circle cx="4" cy="18" r="1" />
+            </symbol>
+
+            <!-- ID Card -->
+            <symbol id="icon-id-card" viewBox="0 0 24 24">
+                <rect x="2" y="4" width="20" height="16" rx="3" />
+                <circle cx="8" cy="11" r="2.5" />
+                <path d="M4 17c0-2 2-3 4-3s4 1 4 3M14 9h6M14 13h4M14 17h3" />
+            </symbol>
+
+            <!-- Sparkles (AI) -->
+            <symbol id="icon-sparkles" viewBox="0 0 24 24">
+                <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z" />
+                <path d="M19 4v4M21 6h-4M5 18v2M6 19H4" />
+            </symbol>
+
+            <!-- Search -->
+            <symbol id="icon-search" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="7" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </symbol>
+
+            <!-- Clock -->
+            <symbol id="icon-clock" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <polyline points="12 6 12 12 16 14" />
+            </symbol>
+
+        </defs>
+
+    </svg>
+
+
+    <!-- ======================================
+         MOBILE BOTTOM NAVIGATION
+    ======================================= -->
+    <nav class="bottom-nav" aria-label="Quick navigation">
+
+        <a href="#topSection" class="bottom-nav-item active" data-nav="home">
+            <svg aria-hidden="true"><use href="#icon-home"></use></svg>
+            <span>Home</span>
+        </a>
+
+        <a href="#servicesSection" class="bottom-nav-item" data-nav="services">
+            <svg aria-hidden="true"><use href="#medical"></use></svg>
+            <span>Services</span>
+        </a>
+
+        <button type="button" class="bottom-nav-item nav-emergency" onclick="openEmergency()" data-nav="emergency">
+            <svg aria-hidden="true"><use href="#alert"></use></svg>
+            <span>Emergency</span>
+        </button>
+
+        <a href="#myRequestsSection" class="bottom-nav-item" data-nav="requests">
+            <svg aria-hidden="true"><use href="#icon-list"></use></svg>
+            <span>Requests</span>
+        </a>
+
+        <button type="button" class="bottom-nav-item" onclick="logoutUser()" data-nav="logout">
+            <svg aria-hidden="true"><use href="#logout"></use></svg>
+            <span>Logout</span>
+        </button>
+
+    </nav>
+
+
+    <!-- ======================================
+         FIREBASE + DASHBOARD JS
+    ======================================= -->
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+    <script src="firebase-config.js?v=email-auth-v2"></script>
+
+    <script src="dashboard.js?v=dashboard-pro-v5"></script>
+
+</body>
+
+</html>

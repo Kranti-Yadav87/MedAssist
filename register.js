@@ -1,0 +1,466 @@
+// ================================
+// REC MedAssist - Registration
+// ================================
+
+let selectedRegisterRole = "Student";
+let registrationSubmitting = false;
+
+// --------------------------------
+// Role Selection
+// --------------------------------
+function selectRegisterRole(button) {
+    const role = button?.dataset?.role;
+
+    if (!["Student", "Staff"].includes(role)) {
+        return;
+    }
+
+    selectedRegisterRole = role;
+
+    document.querySelectorAll(".role-btn").forEach((btn) => {
+        btn.classList.remove("active");
+    });
+
+    if (button) {
+        button.classList.add("active");
+    }
+
+    const idLabel = document.getElementById("regIdLabel");
+
+    if (idLabel) {
+        idLabel.textContent =
+            role === "Student" ? "Roll Number" : "Employee ID";
+    }
+}
+
+// --------------------------------
+// Password Visibility
+// --------------------------------
+function togglePasswordVisibility(inputId, button) {
+    const input = document.getElementById(inputId);
+
+    if (!input || !button) {
+        return;
+    }
+
+    const isPassword = input.type === "password";
+    input.type = isPassword ? "text" : "password";
+
+    const svgIcon = button.querySelector("use");
+
+    if (svgIcon) {
+        svgIcon.setAttribute(
+            "href",
+            isPassword ? "#icon-eye-off" : "#icon-eye"
+        );
+    }
+}
+
+// --------------------------------
+// Phone Input Formatting
+// --------------------------------
+function handlePhoneInput(input) {
+    if (!input) {
+        return;
+    }
+
+    let value = input.value.replace(/\D/g, "");
+
+    // Remove country code if entered
+    if (value.startsWith("91") && value.length > 10) {
+        value = value.substring(2);
+    }
+
+    // Remove leading zero
+    if (value.startsWith("0")) {
+        value = value.substring(1);
+    }
+
+    value = value.substring(0, 10);
+
+    input.value = value;
+}
+
+// --------------------------------
+// Validation Helpers
+// --------------------------------
+function isValidEmail(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function isValidIndianMobile(phone) {
+    return /^[6-9]\d{9}$/.test(phone);
+}
+
+function showRegisterMessage(message, type = "error") {
+    const messageBox = document.getElementById("registerMessage");
+
+    if (!messageBox) {
+        return;
+    }
+
+    messageBox.textContent = message;
+    messageBox.className = `message ${type}`;
+    messageBox.style.display = "block";
+}
+
+function clearRegisterMessage() {
+    const messageBox = document.getElementById("registerMessage");
+
+    if (!messageBox) {
+        return;
+    }
+
+    messageBox.textContent = "";
+    messageBox.className = "message";
+    messageBox.style.display = "none";
+}
+
+// --------------------------------
+// Registration Submit
+// --------------------------------
+async function handleRegisterSubmit(event) {
+    event.preventDefault();
+
+    if (registrationSubmitting) {
+        return;
+    }
+
+    clearRegisterMessage();
+
+    const nameInput = document.getElementById("regName");
+    const collegeIdInput = document.getElementById("regCollegeId");
+    const departmentInput = document.getElementById("regDepartment");
+    const emailInput = document.getElementById("regEmail");
+    const phoneInput = document.getElementById("regPhone");
+    const bloodGroupInput = document.getElementById("regBloodGroup");
+    const emergencyKinInput = document.getElementById("regEmergencyKin");
+    const passwordInput = document.getElementById("regPassword");
+    const confirmPasswordInput =
+        document.getElementById("regConfirmPassword");
+    const submitButton = document.getElementById("regSubmitBtn");
+
+    const name = nameInput?.value.trim() || "";
+    const collegeId = collegeIdInput?.value.trim() || "";
+    const department = departmentInput?.value.trim() || "";
+    const email = emailInput?.value.trim().toLowerCase() || "";
+    const phone = phoneInput?.value.replace(/\D/g, "") || "";
+    const bloodGroup = bloodGroupInput?.value.trim() || "";
+    const emergencyKin = emergencyKinInput?.value.replace(/\D/g, "") || "";
+    const password = passwordInput?.value || "";
+    const confirmPassword = confirmPasswordInput?.value || "";
+
+    // --------------------------------
+    // Basic Validation
+    // --------------------------------
+    if (!name) {
+        showRegisterMessage("Please enter your full name.");
+        nameInput?.focus();
+        return;
+    }
+
+    if (name.length < 2) {
+        showRegisterMessage("Please enter a valid name.");
+        nameInput?.focus();
+        return;
+    }
+
+    if (!collegeId) {
+        showRegisterMessage(
+            selectedRegisterRole === "Student"
+                ? "Please enter your roll number."
+                : "Please enter your employee ID."
+        );
+        collegeIdInput?.focus();
+        return;
+    }
+
+    if (!department) {
+        showRegisterMessage("Please select your department.");
+        departmentInput?.focus();
+        return;
+    }
+
+    if (!email) {
+        showRegisterMessage("Please enter your email address.");
+        emailInput?.focus();
+        return;
+    }
+
+    if (!isValidEmail(email)) {
+        showRegisterMessage("Please enter a valid email address.");
+        emailInput?.focus();
+        return;
+    }
+
+    if (!phone) {
+        showRegisterMessage("Please enter your mobile number.");
+        phoneInput?.focus();
+        return;
+    }
+
+    if (!isValidIndianMobile(phone)) {
+        showRegisterMessage(
+            "Please enter a valid 10-digit Indian mobile number."
+        );
+        phoneInput?.focus();
+        return;
+    }
+
+    if (password.length < 6) {
+        showRegisterMessage(
+            "Password must contain at least 6 characters."
+        );
+        passwordInput?.focus();
+        return;
+    }
+
+    if (password !== confirmPassword) {
+        showRegisterMessage("Passwords do not match.");
+        confirmPasswordInput?.focus();
+        return;
+    }
+
+    // --------------------------------
+    // Security Check
+    // --------------------------------
+    // Admin registration is NEVER allowed
+    // from the public registration page.
+    if (!["Student", "Staff"].includes(selectedRegisterRole)) {
+        showRegisterMessage("Invalid registration role.");
+        return;
+    }
+
+    registrationSubmitting = true;
+
+    if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.dataset.originalText =
+            submitButton.textContent || "Create Account";
+        submitButton.textContent = "Creating Account...";
+    }
+
+    let createdAuthUser = null;
+
+    try {
+        // --------------------------------
+        // Create Firebase Authentication User
+        // --------------------------------
+        const credential =
+            await auth.createUserWithEmailAndPassword(
+                email,
+                password
+            );
+
+        createdAuthUser = credential.user;
+
+        if (!createdAuthUser) {
+            throw new Error("Unable to create authentication account.");
+        }
+
+        // --------------------------------
+        // Update Firebase Display Name
+        // --------------------------------
+        await createdAuthUser.updateProfile({
+            displayName: name
+        });
+
+        // --------------------------------
+        // Create Firestore User Profile
+        // --------------------------------
+        await db.collection("users")
+            .doc(createdAuthUser.uid)
+            .set({
+                uid: createdAuthUser.uid,
+                name: name,
+                email: email,
+                phone: `+91${phone}`,
+                collegeId: collegeId,
+                department: department,
+                bloodGroup: bloodGroup,
+                emergencyContactPhone: emergencyKin ? `+91${emergencyKin}` : "",
+                allergies: "",
+                conditions: "",
+
+                // Only Student / Staff can be
+                // created through registration.
+                role: selectedRegisterRole,
+
+                // Every new account requires
+                // Admin approval.
+                approvalStatus: "pending",
+
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+
+        // Create 1-to-1 phone index for secure OTP lookup (avoids collection listing)
+        try {
+            await db.collection("phone_index").doc(phone).set({
+                uid: createdAuthUser.uid,
+                phone: `+91${phone}`,
+                role: selectedRegisterRole,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        } catch (idxErr) {
+            console.warn("Phone index notice:", idxErr);
+        }
+
+        // Cache initial health passport
+        try {
+            localStorage.setItem(`rec_health_passport_${createdAuthUser.uid}`, JSON.stringify({
+                bloodGroup: bloodGroup,
+                emergencyContactName: "",
+                emergencyContactPhone: emergencyKin ? `+91${emergencyKin}` : "",
+                allergies: "",
+                conditions: ""
+            }));
+        } catch (e) {}
+
+        // --------------------------------
+        // Registration Successful
+        // --------------------------------
+        showRegisterMessage(
+            "Registration successful. Your account is pending Admin approval.",
+            "success"
+        );
+
+        // Sign out so the pending user cannot
+        // directly continue into the dashboard.
+        await auth.signOut();
+
+        // Give the success message a moment
+        // before redirecting.
+        setTimeout(() => {
+            window.location.href = "index.html";
+        }, 1200);
+
+    } catch (error) {
+        console.error("Registration error:", error);
+
+        // --------------------------------
+        // Firebase Error Handling
+        // --------------------------------
+        let message =
+            "Registration failed. Please try again.";
+
+        switch (error.code) {
+            case "auth/email-already-in-use":
+                message =
+                    "This email is already registered. Please login or use Forgot Password.";
+                break;
+
+            case "auth/invalid-email":
+                message =
+                    "Please enter a valid email address.";
+                break;
+
+            case "auth/weak-password":
+                message =
+                    "Password is too weak. Please use at least 6 characters.";
+                break;
+
+            case "auth/operation-not-allowed":
+                message =
+                    "Email/Password authentication is not enabled in Firebase.";
+                break;
+
+            case "auth/network-request-failed":
+                message =
+                    "Network error. Please check your internet connection.";
+                break;
+
+            case "permission-denied":
+                message =
+                    "Registration was blocked by database security rules.";
+                break;
+
+            default:
+                if (
+                    error.message &&
+                    error.message.toLowerCase().includes("permission")
+                ) {
+                    message =
+                        "Registration was blocked by database security rules.";
+                }
+                break;
+        }
+
+        showRegisterMessage(message);
+
+        // --------------------------------
+        // Cleanup orphan Firebase Auth
+        // --------------------------------
+        // If Authentication account was created
+        // but Firestore profile failed, try removing
+        // the newly created account.
+        if (
+            createdAuthUser &&
+            error.code !== "auth/email-already-in-use"
+        ) {
+            try {
+                await createdAuthUser.delete();
+            } catch (deleteError) {
+                console.warn(
+                    "Could not remove incomplete Auth account:",
+                    deleteError
+                );
+            }
+        }
+
+    } finally {
+        registrationSubmitting = false;
+
+        if (submitButton) {
+            submitButton.disabled = false;
+            submitButton.textContent =
+                submitButton.dataset.originalText ||
+                "Create Account";
+        }
+    }
+}
+
+// --------------------------------
+// Page Initialization
+// --------------------------------
+document.addEventListener("DOMContentLoaded", () => {
+    // Default role = Student
+    selectedRegisterRole = "Student";
+
+    const studentRoleButton =
+        document.querySelector(
+            '.role-btn[data-role="Student"]'
+        );
+
+    if (studentRoleButton) {
+        studentRoleButton.classList.add("active");
+    }
+
+    // Prevent browser restoring old form values
+    const form = document.getElementById("registerForm");
+
+    if (form) {
+        form.setAttribute("autocomplete", "on");
+    }
+});
+// --------------------------------
+// Dark Mode Toggle
+// --------------------------------
+function initTheme() {
+    const saved = localStorage.getItem("medassist-theme");
+
+    if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+    }
+}
+
+function toggleTheme() {
+    const isDark =
+        document.documentElement.getAttribute("data-theme") === "dark";
+
+    const next = isDark ? "light" : "dark";
+
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("medassist-theme", next);
+}
+
+document.addEventListener("DOMContentLoaded", initTheme);

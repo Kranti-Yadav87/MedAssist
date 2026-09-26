@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 680" fill="none">
+    <defs>
+        <linearGradient id="crossGradLogo" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#00D2B4" />
+            <stop offset="60%" stop-color="#0284C7" />
+            <stop offset="100%" stop-color="#0F4C81" />
+        </linearGradient>
+        <linearGradient id="handGradLogo" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#004385" />
+            <stop offset="60%" stop-color="#0284C7" />
+            <stop offset="100%" stop-color="#00D2B4" />
+        </linearGradient>
+        <linearGradient id="arcGradLogo" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#0284C7" />
+            <stop offset="50%" stop-color="#00D2B4" />
+            <stop offset="100%" stop-color="#34D399" />
+        </linearGradient>
+        <linearGradient id="pulseGradLogo" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#0284C7" stop-opacity="0.2" />
+            <stop offset="35%" stop-color="#0284C7" />
+            <stop offset="50%" stop-color="#00D2B4" />
+            <stop offset="65%" stop-color="#0284C7" />
+            <stop offset="100%" stop-color="#0284C7" stop-opacity="0.2" />
+        </linearGradient>
+        <filter id="logoShadow" x="-10%" y="-10%" width="125%" height="125%" filterUnits="userSpaceOnUse">
+            <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0F4C81" flood-opacity="0.2" />
+        </filter>
+        <style>
+            .brand-name-rec { font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 800; font-size: 54px; fill: #0B2545; }
+            .brand-name-med { font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 800; font-size: 54px; fill: #00B4B4; }
+            .brand-tagline { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 600; font-size: 20px; letter-spacing: 4px; fill: #1E3A5F; }
+            @media (prefers-color-scheme: dark) {
+                .brand-name-rec { fill: #FFFFFF; }
+                .brand-tagline { fill: #94A3B8; }
+            }
+        </style>
+    </defs>
+
+    <!-- EMBLEM GROUP (Scaled and Centered) -->
+    <g transform="translate(44, 10)">
+        <!-- Outer Protective Dynamic Arc -->
+        <path d="M 390 120 A 185 185 0 0 1 450 310 C 445 375 390 425 320 445 C 385 415 420 350 410 280 C 400 205 340 145 270 135 C 315 125 355 120 390 120 Z" 
+              fill="url(#arcGradLogo)" opacity="0.95" />
+
+        <!-- Medical Cross Core -->
+        <g filter="url(#logoShadow)">
+            <path d="M 216 110 C 216 102 222 96 230 96 L 282 96 C 290 96 296 102 296 110 L 296 182 L 368 182 C 376 182 382 188 382 196 L 382 248 C 382 256 376 262 368 262 L 296 262 L 296 334 C 296 342 290 348 282 348 L 230 348 C 222 348 216 342 216 334 L 216 262 L 144 262 C 136 262 130 256 130 248 L 130 196 C 130 188 136 182 144 182 L 216 182 Z"
+                  fill="url(#crossGradLogo)" />
+        </g>
+
+        <!-- Center Heart Stethoscope Silhouette -->
+        <path d="M 256 292 C 256 292 188 235 188 188 C 188 162 208 142 234 142 C 248 142 253 148 256 153 C 259 148 264 142 278 142 C 304 142 324 162 324 188 C 324 235 256 292 256 292 Z"
+              fill="#FFFFFF" opacity="0.95" />
+
+        <!-- Stethoscope binaural arms & tubing inside heart -->
+        <path d="M 226 172 C 226 160 236 150 248 150 C 253 150 255 154 256 156 C 257 154 259 150 264 150 C 276 150 286 160 286 172 C 286 198 256 226 256 226 C 256 226 226 198 226 172 Z"
+              fill="none" stroke="#00D2B4" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+
+        <!-- Stethoscope binaural earpieces -->
+        <circle cx="238" cy="182" r="5.5" fill="#0284C7" />
+        <circle cx="274" cy="182" r="5.5" fill="#0284C7" />
+        <path d="M 238 182 C 238 212 274 212 274 182" fill="none" stroke="#0284C7" stroke-width="5" stroke-linecap="round" />
+        <path d="M 256 205 L 256 242 C 256 252 272 254 276 242 L 276 232" fill="none" stroke="#0284C7" stroke-width="4.5" stroke-linecap="round" />
+        <!-- Chestpiece resonator -->
+        <circle cx="276" cy="226" r="9" fill="#00D2B4" stroke="#FFFFFF" stroke-width="2.5" />
+        <circle cx="276" cy="226" r="4" fill="#0F4C81" />
+
+        <!-- Open Caring Supportive Hand Cradling the Base -->
+        <g filter="url(#logoShadow)">
+            <path d="M 120 318 C 132 290 156 270 178 274 C 188 276 194 286 186 295 C 168 316 150 338 175 352 C 215 374 275 376 332 342 C 342 336 352 346 345 354 C 310 395 240 408 178 392 C 142 382 120 354 120 318 Z"
+                  fill="url(#handGradLogo)" />
+            <path d="M 178 352 C 228 376 298 372 360 322 C 372 312 388 326 376 338 C 318 396 232 402 165 370 C 158 366 166 354 178 352 Z"
+                  fill="url(#handGradLogo)" />
+        </g>
+    </g>
+
+    <!-- TYPOGRAPHY -->
+    <text x="300" y="525" text-anchor="middle">
+        <tspan class="brand-name-rec">Rec </tspan>
+        <tspan class="brand-name-med">MedAssist</tspan>
+    </text>
+
+    <!-- ECG PULSE LINE -->
+    <path d="M 160 560 L 255 560 L 265 545 L 275 580 L 288 535 L 298 575 L 306 555 L 314 565 L 322 560 L 440 560" 
+          fill="none" stroke="url(#pulseGradLogo)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+
+    <!-- SUBTITLE / TAGLINE -->
+    <text x="300" y="612" text-anchor="middle" class="brand-tagline">
+        YOUR HEALTH  •  OUR ASSISTANCE
+    </text>
+</svg>
