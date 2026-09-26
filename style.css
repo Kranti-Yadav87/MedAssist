@@ -2110,6 +2110,20 @@ textarea:focus {
     margin-top: 2px;
 }
 
+.helpdesk-phone-num {
+    display: inline-block;
+    color: var(--primary);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    margin-top: 4px;
+    transition: color 0.2s ease;
+}
+
+.helpdesk-phone-num:hover {
+    text-decoration: underline;
+}
+
 
 /* ========================================
    REQUEST MODAL

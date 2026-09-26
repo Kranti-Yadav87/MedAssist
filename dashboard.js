@@ -113,12 +113,12 @@ const STUDENT_COORDINATORS = [
     {
         name: "Kranti Yadav",
         role: "Student Coordinator",
-        phone: "+910000000001"
+        phone: "8787260787"
     },
     {
         name: "Vinay Kumar",
         role: "Student Coordinator",
-        phone: "+910000000002"
+        phone: "9453310413"
     }
 ];
 
