@@ -120,6 +120,21 @@
 
             </div>
 
+            <div class="intro-install-card" onclick="openDownloadModal()" role="button" tabindex="0" title="Download REC MedAssist App">
+                <div class="intro-install-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                </div>
+                <div class="intro-install-text">
+                    <strong>Install REC MedAssist App</strong>
+                    <span>1-Tap emergency access on Android, iOS & PC</span>
+                </div>
+                <span class="intro-install-badge">Download</span>
+            </div>
+
         </div>
 
 
@@ -299,43 +314,27 @@
 
             </a>
 
-        </div>
-
-    </div>
-
-
-    <!-- ======================================
-         APP FOOTER (Centered Brand & Navigation)
-    ======================================= -->
-    <footer class="app-footer" role="contentinfo">
-        <div class="footer-inner">
-            <div class="footer-brand">
-                <div class="footer-logo">
-                    <img src="assets/rec-medassist-icon.svg" alt="REC MedAssist" class="footer-logo-img">
-                </div>
-                <span class="footer-brand-title">REC MedAssist</span>
-            </div>
-
-            <nav class="footer-nav" aria-label="Footer navigation">
-                <a href="index.html" class="footer-link">Home</a>
-                <button type="button" class="footer-link-btn" onclick="openPrivacyModal()">Privacy Policy</button>
-                <button type="button" class="footer-link-btn" onclick="openTermsModal()">Terms and Conditions</button>
-                <a href="index.html" class="footer-link">Web App</a>
-                <button type="button" class="footer-link-btn footer-download-btn" onclick="openDownloadModal()">
-                    <svg class="footer-download-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <!-- AUTH CARD FOOTER (Download & Policies) -->
+            <div class="auth-card-footer">
+                <button type="button" class="auth-footer-download-btn" onclick="openDownloadModal()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                         <polyline points="7 10 12 15 17 10"></polyline>
                         <line x1="12" y1="15" x2="12" y2="3"></line>
                     </svg>
-                    <span>Download</span>
+                    <span>Download App (PWA)</span>
                 </button>
-            </nav>
 
-            <p class="footer-copy">
-                © 2026 REC MedAssist
-            </p>
+                <div class="auth-footer-legal">
+                    <button type="button" class="auth-legal-link" onclick="openPrivacyModal()">Privacy Policy</button>
+                    <span class="auth-legal-dot">•</span>
+                    <button type="button" class="auth-legal-link" onclick="openTermsModal()">Terms</button>
+                </div>
+            </div>
+
         </div>
-    </footer>
+
+    </div>
 
 
     <!-- ======================================
