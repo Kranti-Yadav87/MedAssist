@@ -2129,3 +2129,68 @@ document.addEventListener(
             });
     }
 );
+
+// ========================================
+// PWA DOWNLOAD & FOOTER MODALS HANDLER
+// ========================================
+
+let deferredInstallPrompt = null;
+
+window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+});
+
+function openDownloadModal() {
+    const modal = document.getElementById("downloadModal");
+    if (modal) {
+        modal.classList.add("active");
+    }
+}
+
+function closeDownloadModal() {
+    const modal = document.getElementById("downloadModal");
+    if (modal) {
+        modal.classList.remove("active");
+    }
+}
+
+async function triggerPwaInstall() {
+    if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        console.log("PWA install outcome:", outcome);
+        deferredInstallPrompt = null;
+        closeDownloadModal();
+    } else {
+        alert("To install REC MedAssist on your device:\n\n• Android: Tap ⋮ in Chrome menu and tap 'Install app' or 'Add to Home screen'.\n• iPhone/iPad: Tap the Share button (⎋) in Safari and tap 'Add to Home Screen' (➕).\n• Desktop: Click the Install icon in the browser address bar.");
+    }
+}
+
+function openPrivacyModal() {
+    const modal = document.getElementById("privacyModal");
+    if (modal) {
+        modal.classList.add("active");
+    }
+}
+
+function closePrivacyModal() {
+    const modal = document.getElementById("privacyModal");
+    if (modal) {
+        modal.classList.remove("active");
+    }
+}
+
+function openTermsModal() {
+    const modal = document.getElementById("termsModal");
+    if (modal) {
+        modal.classList.add("active");
+    }
+}
+
+function closeTermsModal() {
+    const modal = document.getElementById("termsModal");
+    if (modal) {
+        modal.classList.remove("active");
+    }
+}

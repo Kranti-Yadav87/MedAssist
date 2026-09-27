@@ -304,6 +304,187 @@
     </div>
 
 
+    <!-- ======================================
+         APP FOOTER (Centered Brand & Navigation)
+    ======================================= -->
+    <footer class="app-footer" role="contentinfo">
+        <div class="footer-inner">
+            <div class="footer-brand">
+                <div class="footer-logo">
+                    <img src="assets/rec-medassist-icon.svg" alt="REC MedAssist" class="footer-logo-img">
+                </div>
+                <span class="footer-brand-title">REC MedAssist</span>
+            </div>
+
+            <nav class="footer-nav" aria-label="Footer navigation">
+                <a href="index.html" class="footer-link">Home</a>
+                <button type="button" class="footer-link-btn" onclick="openPrivacyModal()">Privacy Policy</button>
+                <button type="button" class="footer-link-btn" onclick="openTermsModal()">Terms and Conditions</button>
+                <a href="index.html" class="footer-link">Web App</a>
+                <button type="button" class="footer-link-btn footer-download-btn" onclick="openDownloadModal()">
+                    <svg class="footer-download-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span>Download</span>
+                </button>
+            </nav>
+
+            <p class="footer-copy">
+                © 2026 REC MedAssist
+            </p>
+        </div>
+    </footer>
+
+
+    <!-- ======================================
+         DOWNLOAD PWA MODAL
+    ======================================= -->
+    <div
+        id="downloadModal"
+        class="modal-overlay"
+        onclick="if(event.target===this)closeDownloadModal()"
+    >
+        <div
+            class="modal-card download-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="downloadModalTitle"
+        >
+            <div class="modal-header">
+                <div class="download-modal-badge">
+                    <img src="assets/rec-medassist-icon.svg" alt="REC MedAssist" class="download-modal-img">
+                    <div>
+                        <h3 id="downloadModalTitle">Download REC MedAssist</h3>
+                        <p class="muted">Progressive Web App (PWA)</p>
+                    </div>
+                </div>
+                <button type="button" class="modal-close" onclick="closeDownloadModal()" aria-label="Close">×</button>
+            </div>
+
+            <div class="download-modal-body">
+                <p class="download-modal-desc">
+                    Install <strong>REC MedAssist</strong> on your device for instant 1-tap campus medical emergency access, faster loading, and offline directory features.
+                </p>
+
+                <div class="download-install-action">
+                    <button type="button" class="primary-btn download-direct-btn" id="pwaInstallBtn" onclick="triggerPwaInstall()">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span>Install App on Device</span>
+                    </button>
+                </div>
+
+                <div class="download-platforms-grid">
+                    <div class="download-platform-card">
+                        <div class="platform-icon">📱</div>
+                        <div class="platform-info">
+                            <strong>Android (Chrome / Edge)</strong>
+                            <span>Tap <strong>⋮</strong> menu at top right → select <strong>"Install app"</strong> or <strong>"Add to Home screen"</strong>.</span>
+                        </div>
+                    </div>
+
+                    <div class="download-platform-card">
+                        <div class="platform-icon">🍎</div>
+                        <div class="platform-info">
+                            <strong>iPhone / iPad (iOS Safari)</strong>
+                            <span>Tap the <strong>Share</strong> button (⎋) at the bottom → select <strong>"Add to Home Screen"</strong> (➕).</span>
+                        </div>
+                    </div>
+
+                    <div class="download-platform-card">
+                        <div class="platform-icon">💻</div>
+                        <div class="platform-info">
+                            <strong>Desktop (Chrome, Edge, Brave)</strong>
+                            <span>Click the <strong>Install</strong> icon (⊕) in the browser address bar for instant desktop app access.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ======================================
+         PRIVACY POLICY MODAL
+    ======================================= -->
+    <div
+        id="privacyModal"
+        class="modal-overlay"
+        onclick="if(event.target===this)closePrivacyModal()"
+    >
+        <div
+            class="modal-card download-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="privacyModalTitle"
+        >
+            <div class="modal-header">
+                <div>
+                    <span class="section-eyebrow">CAMPUS HEALTHCARE PRIVACY</span>
+                    <h3 id="privacyModalTitle">Privacy Policy</h3>
+                </div>
+                <button type="button" class="modal-close" onclick="closePrivacyModal()" aria-label="Close">×</button>
+            </div>
+
+            <div class="info-modal-content">
+                <p><strong>REC MedAssist</strong> is dedicated to protecting student and staff medical privacy within the college campus.</p>
+                
+                <h3>1. Health Information Security</h3>
+                <p>Medical requests, room details, and emergency logs are restricted strictly to authorized Campus Medical Staff and Administrators. Unapproved users cannot view other students' records.</p>
+                
+                <h3>2. Phone Number Confidentiality</h3>
+                <p>Your registered mobile number is utilized solely for secure OTP authentication and verified campus assistance. We never sell, rent, or share user contacts with third parties.</p>
+
+                <h3>3. Session Data & Offline Storage</h3>
+                <p>Local authentication preferences are stored safely on your device. You can sign out at any time to clear active session tokens.</p>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ======================================
+         TERMS AND CONDITIONS MODAL
+    ======================================= -->
+    <div
+        id="termsModal"
+        class="modal-overlay"
+        onclick="if(event.target===this)closeTermsModal()"
+    >
+        <div
+            class="modal-card download-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="termsModalTitle"
+        >
+            <div class="modal-header">
+                <div>
+                    <span class="section-eyebrow">CAMPUS HEALTH PROTOCOLS</span>
+                    <h3 id="termsModalTitle">Terms and Conditions</h3>
+                </div>
+                <button type="button" class="modal-close" onclick="closeTermsModal()" aria-label="Close">×</button>
+            </div>
+
+            <div class="info-modal-content">
+                <p>By using <strong>REC MedAssist</strong>, you agree to adhere to the following institutional guidelines:</p>
+                
+                <h3>1. Campus Medical Purpose</h3>
+                <p>This portal provides triage coordination, dispensary inventory discovery, first aid assistance, and emergency dispatch for enrolled students and campus staff.</p>
+
+                <h3>2. Critical Emergency Protocol</h3>
+                <p>For life-threatening emergencies, students must immediately dial <strong>112</strong> or <strong>108</strong>, or contact the nearest Student Coordinator without delay.</p>
+
+                <h3>3. Responsible Usage</h3>
+                <p>False emergency triggers or submitting spam assistance tickets will lead to suspension of digital medical request privileges.</p>
+            </div>
+        </div>
+    </div>
+
+
     <!-- SVG ICONS -->
     <svg width="0" height="0" class="svg-defs">
 
