@@ -10,40 +10,50 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return signedIn() && profile().data.role == 'Admin' &&
+      return signedIn() &&
+        profile().data.role == 'Admin' &&
+        profile().data.approvalStatus == 'approved';
+    }
+
+    function isMedicalOfficer() {
+      return signedIn() &&
+        profile().data.role == 'MedicalOfficer' &&
+        profile().data.approvalStatus == 'approved';
+    }
+
+    // Staff can act as on-duty coordinators: they may view every
+    // medical request and move its operational status forward, but cannot
+    // approve/reject users or delete requests (Admin only).
+    function isStaffCoordinator() {
+      return signedIn() &&
+        profile().data.role == 'Staff' &&
         profile().data.approvalStatus == 'approved';
     }
 
     function isApprovedMember() {
-      return signedIn() && profile().data.approvalStatus == 'approved' &&
-        (profile().data.role == 'Student' || profile().data.role == 'Staff');
-    }
-
-    // Staff can act as on-duty coordinators: they may view every
-    // medical request and move its status forward, but cannot
-    // approve/reject users or delete requests (Admin only).
-    function isStaffCoordinator() {
-      return signedIn() && profile().data.role == 'Staff' &&
-        profile().data.approvalStatus == 'approved';
+      return signedIn() &&
+        profile().data.approvalStatus == 'approved' &&
+        profile().data.role in ['Student', 'Staff', 'MedicalOfficer'];
     }
 
     match /users/{userId} {
-      // Data Privacy: Only the account owner, Admin, or on-duty Staff coordinator can read a user profile.
+      // Data Privacy: Only the account owner, Admin, Medical Officer, or Staff coordinator can read a user profile.
       // Phone Auth sessions can read their own registered document matching their verified phone number.
       allow get: if signedIn() && (
         request.auth.uid == userId ||
         isAdmin() ||
         isStaffCoordinator() ||
+        isMedicalOfficer() ||
         (resource.data.phone != null && resource.data.phone == request.auth.token.phone_number)
       );
 
-      // Only Admin or Staff can list users collection (prevents student privacy leaks)
-      allow list: if isAdmin() || isStaffCoordinator();
+      // Only Admin, Staff coordinator, or Medical Officer can list users collection (prevents student privacy leaks)
+      allow list: if isAdmin() || isStaffCoordinator() || isMedicalOfficer();
 
-      // Account creation: non-admins can only register as pending Student/Staff
+      // Account creation: non-admins can only register as pending Student, Staff, or MedicalOfficer
       allow create: if isAdmin() || (
         signedIn() && request.auth.uid == userId &&
-        request.resource.data.role in ['Student', 'Staff'] &&
+        request.resource.data.role in ['Student', 'Staff', 'MedicalOfficer'] &&
         request.resource.data.approvalStatus == 'pending'
       );
 
@@ -59,15 +69,35 @@ service cloud.firestore {
     }
 
     match /phone_index/{phoneNumber} {
-      // Secure 1-to-1 phone lookup: only the verified phone owner, Admin, or Staff can read
-      allow get: if signedIn() && (
-        isAdmin() || isStaffCoordinator() ||
+      // Secure 1-to-1 phone lookup: verified phone owner, Admin, Staff, or Medical Officer
+      allow get, list: if signedIn() && (
+        isAdmin() ||
+        isStaffCoordinator() ||
+        isMedicalOfficer() ||
         (request.auth.token.phone_number != null &&
          (request.auth.token.phone_number == phoneNumber || request.auth.token.phone_number == ('+91' + phoneNumber)))
       );
       allow create: if signedIn();
       allow update, delete: if isAdmin();
-      allow list: if isAdmin() || isStaffCoordinator();
+    }
+
+    match /medical_profiles/{userId} {
+      // Student health record containing pre-existing conditions, allergies, emergency contacts, blood group, and doctor clinical reports.
+      allow get: if signedIn() && (
+        request.auth.uid == userId ||
+        isAdmin() ||
+        isStaffCoordinator() ||
+        isMedicalOfficer()
+      );
+
+      allow list: if isAdmin() || isStaffCoordinator() || isMedicalOfficer();
+
+      // Care recipient updates personal medical profile; Medical Officer or Admin updates clinical records/evaluations
+      allow create, update: if isAdmin() ||
+        isMedicalOfficer() ||
+        (signedIn() && request.auth.uid == userId);
+
+      allow delete: if isAdmin();
     }
 
     match /medical_requests/{requestId} {
@@ -83,7 +113,17 @@ service cloud.firestore {
         return (type == 'Emergency Assistance' || type == 'Ambulance') ? 'urgent' : 'normal';
       }
 
-      allow get, list: if isAdmin() || isStaffCoordinator() ||
+      function isValidStatus(status) {
+        return status in [
+          'pending', 'pending_mo_review', 'need_info',
+          'mo_approved', 'mo_rejected', 'in_progress',
+          'resolved', 'cancelled'
+        ];
+      }
+
+      allow get, list: if isAdmin() ||
+        isStaffCoordinator() ||
+        isMedicalOfficer() ||
         (signedIn() && resource.data.userId == request.auth.uid);
 
       allow create: if (isAdmin() || isApprovedMember()) &&
@@ -91,14 +131,35 @@ service cloud.firestore {
         request.resource.data.status == 'pending' &&
         isValidRequestType(request.resource.data.requestType) &&
         request.resource.data.priority == expectedPriority(request.resource.data.requestType);
-      // Admin can update all; Staff coordinators can advance status; user can cancel own pending request
-      allow update: if isAdmin() || (isStaffCoordinator() &&
-        request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['status', 'updatedAt', 'updatedBy'])) ||
-        (signedIn() && resource.data.userId == request.auth.uid &&
-         resource.data.status == 'pending' &&
-         request.resource.data.status == 'cancelled' &&
-         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']));
+
+      // Admin can update all; Medical Officer reviews clinical triage & prescriptions;
+      // Staff coordinators advance operational status; Student can cancel pending or answer need_info
+      allow update: if
+        isAdmin() ||
+        (isMedicalOfficer() &&
+         isValidStatus(request.resource.data.status) &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+           'status', 'moDecision', 'moRemarks', 'moPrescription', 'moTriageAction',
+           'moDecidedAt', 'moName', 'moId', 'staffNotes', 'responderAssigned',
+           'locationVerified', 'updatedAt', 'updatedBy'
+         ])) ||
+        (isStaffCoordinator() &&
+         isValidStatus(request.resource.data.status) &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+           'status', 'staffNotes', 'responderAssigned', 'locationVerified',
+           'updatedAt', 'updatedBy'
+         ])) ||
+        (signedIn() && resource.data.userId == request.auth.uid && (
+          (resource.data.status == 'pending' &&
+           request.resource.data.status == 'cancelled' &&
+           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'updatedBy'])) ||
+          (resource.data.status == 'need_info' &&
+           request.resource.data.status in ['need_info', 'pending', 'pending_mo_review'] &&
+           request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'additionalInfo', 'studentResponseAt', 'updatedAt', 'updatedBy', 'status'
+           ]))
+        ));
+
       allow delete: if isAdmin();
     }
   }

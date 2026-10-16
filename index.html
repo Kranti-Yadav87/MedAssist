@@ -106,6 +106,17 @@
 
 
                 <div class="intro-feature">
+                    <div class="feature-icon" style="background: linear-gradient(135deg, rgba(139,92,246,0.15), rgba(15,110,106,0.15)); color: #7c3aed; font-size: 16px;">
+                        ✨
+                    </div>
+
+                    <div>
+                        <strong>24/7 Gemini Medical AI</strong>
+                        <span>Instant symptom triage & campus first-aid guidance.</span>
+                    </div>
+                </div>
+
+                <div class="intro-feature">
                     <div class="feature-icon">
                         <svg class="icon">
                             <use href="#icon-location"></use>
@@ -157,7 +168,7 @@
             </div>
 
             <!-- ROLE SELECTION -->
-            <div class="role-grid">
+            <div class="role-grid four-role">
 
                 <button
                     class="role-btn active"
@@ -187,6 +198,19 @@
 
                 <button
                     class="role-btn"
+                    data-role="MedicalOfficer"
+                    onclick="selectLoginRole(this)">
+
+                    <svg class="icon">
+                        <use href="#icon-stethoscope"></use>
+                    </svg>
+
+                    Doctor (MO)
+
+                </button>
+
+                <button
+                    class="role-btn"
                     data-role="Admin"
                     onclick="selectLoginRole(this)">
 
@@ -206,10 +230,14 @@
                     <svg class="icon"><use href="#icon-sparkles"></use></svg>
                     <span>Instant Demo OTP Login (1-Tap Test)</span>
                 </div>
-                <div class="demo-btn-grid three-btn" id="demoPhoneGrid">
+                <div class="demo-btn-grid four-btn" id="demoPhoneGrid">
                     <button type="button" class="demo-chip-btn" onclick="quickDemoPhone('Admin')" title="1-Tap Demo for Admin Coordinator">
                         <svg class="icon"><use href="#icon-shield"></use></svg>
                         <span>Admin</span>
+                    </button>
+                    <button type="button" class="demo-chip-btn" onclick="quickDemoPhone('MedicalOfficer')" title="1-Tap Demo for Medical Officer (Doctor)">
+                        <svg class="icon"><use href="#icon-stethoscope"></use></svg>
+                        <span>Doctor</span>
                     </button>
                     <button type="button" class="demo-chip-btn" onclick="quickDemoPhone('Staff')" title="1-Tap Demo for Staff Coordinator">
                         <svg class="icon"><use href="#icon-users"></use></svg>
@@ -510,6 +538,11 @@
 
         <symbol id="icon-medical" viewBox="0 0 24 24">
             <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6V3z"/>
+        </symbol>
+
+        <symbol id="icon-stethoscope" viewBox="0 0 24 24">
+            <path d="M4.5 3v5a4.5 4.5 0 0 0 9 0V3M18 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM9 12.5v3.5a4 4 0 0 0 8 0V10"/>
+            <circle cx="18" cy="7" r="1.5"/>
         </symbol>
 
         <symbol id="icon-alert" viewBox="0 0 24 24">

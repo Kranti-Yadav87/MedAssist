@@ -11,7 +11,7 @@ let registrationSubmitting = false;
 function selectRegisterRole(button) {
     const role = button?.dataset?.role;
 
-    if (!["Student", "Staff"].includes(role)) {
+    if (!["Student", "Staff", "MedicalOfficer"].includes(role)) {
         return;
     }
 
@@ -28,8 +28,13 @@ function selectRegisterRole(button) {
     const idLabel = document.getElementById("regIdLabel");
 
     if (idLabel) {
-        idLabel.textContent =
-            role === "Student" ? "Roll Number" : "Employee ID";
+        if (role === "Student") {
+            idLabel.textContent = "Roll Number";
+        } else if (role === "MedicalOfficer") {
+            idLabel.textContent = "Medical License / Reg. No.";
+        } else {
+            idLabel.textContent = "Employee ID";
+        }
     }
 }
 
@@ -169,7 +174,9 @@ async function handleRegisterSubmit(event) {
         showRegisterMessage(
             selectedRegisterRole === "Student"
                 ? "Please enter your roll number."
-                : "Please enter your employee ID."
+                : (selectedRegisterRole === "MedicalOfficer"
+                    ? "Please enter your Medical License / Reg. No."
+                    : "Please enter your employee ID.")
         );
         collegeIdInput?.focus();
         return;
@@ -226,7 +233,7 @@ async function handleRegisterSubmit(event) {
     // --------------------------------
     // Admin registration is NEVER allowed
     // from the public registration page.
-    if (!["Student", "Staff"].includes(selectedRegisterRole)) {
+    if (!["Student", "Staff", "MedicalOfficer"].includes(selectedRegisterRole)) {
         showRegisterMessage("Invalid registration role.");
         return;
     }
@@ -282,7 +289,7 @@ async function handleRegisterSubmit(event) {
                 allergies: "",
                 conditions: "",
 
-                // Only Student / Staff can be
+                // Only Student / Staff / MedicalOfficer can be
                 // created through registration.
                 role: selectedRegisterRole,
 
@@ -303,6 +310,24 @@ async function handleRegisterSubmit(event) {
             });
         } catch (idxErr) {
             console.warn("Phone index notice:", idxErr);
+        }
+
+        // Initialize Medical Profile collection for students/users
+        try {
+            await db.collection("medical_profiles").doc(createdAuthUser.uid).set({
+                userId: createdAuthUser.uid,
+                name: name,
+                collegeId: collegeId,
+                bloodGroup: bloodGroup,
+                emergencyContactName: "",
+                emergencyContactPhone: emergencyKin ? `+91${emergencyKin}` : "",
+                allergies: "",
+                conditions: "",
+                reports: [],
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        } catch (mErr) {
+            console.warn("Medical profile init notice:", mErr);
         }
 
         // Cache initial health passport

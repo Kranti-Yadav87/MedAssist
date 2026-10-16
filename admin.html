@@ -50,6 +50,9 @@
     </div>
 
     <div class="user-area">
+        <a href="medical-officer.html" class="nav-switch-link" id="navToDoctorBtn" title="Switch to Medical Officer Clinical Portal">
+            🩺 Doctor Portal
+        </a>
         <a href="dashboard.html" class="nav-switch-link" id="navToDispensaryBtn" title="Switch to Dispensary & Services Portal">
             🏥 Dispensary & Services
         </a>
@@ -116,6 +119,15 @@
         </div>
 
         <div class="admin-actions-group">
+            <button
+                type="button"
+                class="btn-export btn-ai-briefing"
+                onclick="openAdminAiShiftReport()"
+                title="Generate campus emergency incident report using Gemini AI"
+            >
+                ✨ AI Shift Briefing
+            </button>
+
             <button
                 type="button"
                 id="audioAlarmToggle"
@@ -223,6 +235,7 @@
             <button type="button" class="filter-tab active" data-filter="all" onclick="filterAdminUsers('all', this)">All Users</button>
             <button type="button" class="filter-tab" data-filter="Student" onclick="filterAdminUsers('Student', this)">Students</button>
             <button type="button" class="filter-tab" data-filter="Staff" onclick="filterAdminUsers('Staff', this)">Staff</button>
+            <button type="button" class="filter-tab" data-filter="MedicalOfficer" onclick="filterAdminUsers('MedicalOfficer', this)">🩺 Medical Officers (Doctors)</button>
         </div>
 
         <div id="usersContainer">
@@ -497,8 +510,35 @@
 
 </nav>
 
+<!-- ======================================
+     ADMIN GEMINI AI INSIGHTS & BRIEFING MODAL
+======================================= -->
+<div id="adminAiModal" class="modal-overlay">
+    <div class="modal-card download-modal-card" style="max-width: 620px;" role="dialog" aria-modal="true" aria-labelledby="adminAiModalTitle">
+        <div class="modal-header">
+            <div style="display:flex; align-items:center; gap: 10px;">
+                <div class="ai-emblem-badge" style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(139,92,246,0.2),rgba(15,110,106,0.2));border-radius:50%;color:#8b5cf6;">
+                    ✨
+                </div>
+                <div>
+                    <h2 id="adminAiModalTitle" style="font-size: 16px; margin: 0;">Command Center AI Intelligence</h2>
+                    <span class="muted" style="font-size: 11px;">Powered by Google Gemini Generative AI</span>
+                </div>
+            </div>
+            <button type="button" class="modal-close" onclick="closeAdminAiModal()" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body" id="adminAiModalBody" style="padding: 20px; max-height: 65vh; overflow-y: auto;">
+            <!-- Dynamic Content -->
+        </div>
+        <div class="modal-footer" style="padding: 14px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px;">
+            <button type="button" class="secondary-btn" onclick="closeAdminAiModal()">Close</button>
+            <button type="button" class="admin-btn" id="adminAiModalActionBtn" style="display:none;"></button>
+        </div>
+    </div>
+</div>
 
 <script src="firebase-config.js?v=demo-otp-2"></script>
+<script src="gemini-service.js?v=gemini-v1"></script>
 <script src="admin.js?v=demo-otp-3"></script>
 
 </body>

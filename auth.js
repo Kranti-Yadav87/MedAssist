@@ -30,6 +30,15 @@ const DEMO_PHONE_PROFILES = {
         phone: "+918787260787",
         approvalStatus: "approved"
     },
+    "7052183114": {
+        role: "MedicalOfficer",
+        name: "Dr. S. K. Sharma (Medical Officer)",
+        email: "mo@rec.ac.in",
+        collegeId: "MO-REC-01",
+        department: "Campus Health Centre",
+        phone: "+917052183114",
+        approvalStatus: "approved"
+    },
     "9453310413": {
         role: "Staff",
         name: "Vinay Kumar (Staff)",
@@ -48,16 +57,6 @@ const DEMO_PHONE_PROFILES = {
         phone: "+918318024748",
         bloodGroup: "B+",
         approvalStatus: "approved"
-    },
-    "8787260787": {
-        role: "Admin",
-        name: "Security Lead (Test)",
-        email: "yadavkranti921@gmail.com",
-        collegeId: "TEST8787",
-        department: "Incident Command",
-        phone: "+918787260787",
-        approvalStatus: "approved",
-        testOtp: "112233"
     }
 };
 const DEMO_TEST_OTP = "123456";
@@ -80,6 +79,8 @@ function updateSubtitle() {
 
     if (loginRole === "Admin") {
         subtitle.textContent = "Sign in with your authorized administrator mobile number and OTP.";
+    } else if (loginRole === "MedicalOfficer") {
+        subtitle.textContent = "Sign in with your registered Medical Officer mobile number and OTP.";
     } else if (loginRole === "Staff") {
         subtitle.textContent = "Sign in with your registered college staff mobile number and OTP.";
     } else {
@@ -208,6 +209,7 @@ function quickDemoPhone(role) {
     const phoneInput = document.getElementById("loginPhone");
     let demoNum = "8318024748"; // Student
     if (role === "Admin") demoNum = "8787260787";
+    else if (role === "MedicalOfficer") demoNum = "7052183114";
     else if (role === "Staff") demoNum = "9453310413";
 
     if (phoneInput) phoneInput.value = demoNum;
@@ -681,6 +683,14 @@ async function verifyEnteredOtp() {
             showLoginMessage("Admin verified successfully! Redirecting to Incident Command Center...", "success");
             setTimeout(() => {
                 window.location.href = "admin.html";
+            }, 450);
+            return;
+        }
+
+        if (loginRole === "MedicalOfficer") {
+            showLoginMessage("Medical Officer verified! Redirecting to Clinical Review Portal...", "success");
+            setTimeout(() => {
+                window.location.href = "medical-officer.html";
             }, 450);
             return;
         }

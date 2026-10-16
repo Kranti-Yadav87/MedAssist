@@ -303,9 +303,12 @@ const TRIAGE_DATA = {
     }
 };
 
+let currentTriageData = null;
+let aiChatHistory = [];
+
 function selectTriageSymptom(key) {
-    const data = TRIAGE_DATA[key];
-    if (!data) return;
+    const localData = TRIAGE_DATA[key];
+    if (!localData) return;
 
     // Highlight chip
     document.querySelectorAll(".symptom-chip").forEach(chip => chip.classList.remove("active"));
@@ -314,46 +317,177 @@ function selectTriageSymptom(key) {
     );
     if (activeChip) activeChip.classList.add("active");
 
+    const input = document.getElementById("aiSymptomInput");
+    if (input) input.value = localData.title;
+
+    renderTriageResult(localData);
+
+    // Optionally request richer AI advice in the background if online
+    if (window.GeminiService && navigator.onLine) {
+        showAiTriageLoadingBadge(true);
+        GeminiService.analyzeTriageSymptom(localData.title)
+            .then(aiData => {
+                if (aiData) renderTriageResult(aiData);
+            })
+            .catch(err => {
+                console.warn("Background AI triage refinement skipped:", err);
+            })
+            .finally(() => {
+                showAiTriageLoadingBadge(false);
+            });
+    }
+}
+
+async function handleAiQuerySubmit() {
+    const input = document.getElementById("aiSymptomInput");
+    const query = (input?.value || "").trim();
+    if (!query) {
+        showToast("Please enter symptoms", "Type a symptom or medical question first.", "warning");
+        if (input) input.focus();
+        return;
+    }
+
     const resultArea = document.getElementById("triageResultArea");
     if (!resultArea) return;
 
-    const severityClass = `severity-${data.severity}`;
+    // Deselect static chips
+    document.querySelectorAll(".symptom-chip").forEach(chip => chip.classList.remove("active"));
+
+    // Render loading state
+    resultArea.style.display = "block";
+    resultArea.innerHTML = `
+        <div class="triage-result-card triage-loading-card">
+            <div class="ai-loading-pulse">
+                <div class="ai-sparkle-spin">
+                    <svg aria-hidden="true" style="width:28px;height:28px;"><use href="#icon-sparkles"></use></svg>
+                </div>
+                <div>
+                    <h3 style="font-size: 15px; margin: 0 0 4px 0;">Google Gemini AI is analyzing clinical severity...</h3>
+                    <p class="muted" style="margin: 0; font-size: 13px;">Evaluating campus triage protocols, first-aid steps, and dispensary inventory.</p>
+                </div>
+            </div>
+            <div class="ai-loading-bars">
+                <div class="ai-shimmer-bar" style="width: 85%;"></div>
+                <div class="ai-shimmer-bar" style="width: 65%;"></div>
+                <div class="ai-shimmer-bar" style="width: 75%;"></div>
+            </div>
+        </div>
+    `;
+
+    const submitBtn = document.getElementById("aiQuerySubmitBtn");
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<span>Analyzing...</span>`;
+    }
+
+    try {
+        let aiData;
+        if (window.GeminiService) {
+            aiData = await GeminiService.analyzeTriageSymptom(query);
+        } else {
+            aiData = GeminiService.localTriageFallback(query);
+        }
+        renderTriageResult(aiData, query);
+    } catch (error) {
+        console.error("AI Triage Error:", error);
+        const fallback = window.GeminiService ? GeminiService.localTriageFallback(query) : null;
+        if (fallback) {
+            renderTriageResult(fallback, query);
+            showToast("Offline / Fallback Triage", "Displayed local protocol guidelines.", "info");
+        } else {
+            resultArea.innerHTML = `
+                <div class="triage-result-card" style="border-left: 4px solid var(--danger);">
+                    <p>Unable to analyze symptom at this moment. If this is an urgent emergency, please call campus helplines immediately.</p>
+                    <button class="triage-request-btn" onclick="openRequest('First Aid', 'urgent', '${escapeHTML(query)}')">Request First Aid Responder</button>
+                </div>
+            `;
+        }
+    } finally {
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = `<span>Analyze</span><svg aria-hidden="true" style="width: 14px; height: 14px;"><use href="#icon-sparkles"></use></svg>`;
+        }
+    }
+}
+
+function renderTriageResult(data, originalQuery = "") {
+    currentTriageData = data;
+    const resultArea = document.getElementById("triageResultArea");
+    if (!resultArea || !data) return;
+
+    const severityClass = `severity-${data.severity || 'moderate'}`;
+    const severityLabel = data.severityLabel || (data.severity ? data.severity.toUpperCase() + ' Priority' : 'Moderate Priority');
+    const isUrgentOrEmergency = data.severity === 'emergency' || data.severity === 'urgent';
+    const requestPriority = isUrgentOrEmergency ? 'urgent' : 'normal';
+
+    let dispensaryHtml = "";
+    if (data.dispensaryMedicines && data.dispensaryMedicines.length) {
+        dispensaryHtml = `
+            <div class="triage-dispensary-box">
+                <div class="triage-dispensary-header">
+                    <svg aria-hidden="true" style="width:16px;height:16px;"><use href="#medical"></use></svg>
+                    <strong>Campus Dispensary Stock Matches:</strong>
+                </div>
+                <div class="triage-dispensary-chips">
+                    ${data.dispensaryMedicines.map(med => `
+                        <span class="dispensary-match-pill" onclick="searchDispensaryItem('${escapeHTML(med)}')">
+                            📦 ${escapeHTML(med)} <small>(Check stock)</small>
+                        </span>
+                    `).join("")}
+                </div>
+            </div>
+        `;
+    }
+
+    const requestSummaryNote = `${data.title}. ${data.summary || ''} (AI Triage: ${severityLabel})`;
 
     resultArea.innerHTML = `
         <div class="triage-result-card">
             <div class="triage-result-header">
                 <div>
-                    <h3 style="font-size: 16px; margin-bottom: 2px;">${escapeHTML(data.title)}</h3>
-                    <span class="muted" style="font-size: 12.5px;">Recommended service: <strong>${escapeHTML(data.service)}</strong></span>
+                    <div style="display:flex; align-items:center; gap: 8px;">
+                        <span class="ai-badge-mini">✨ Gemini Clinical Triage</span>
+                        <span id="aiTriageRefiningBadge" style="display:none; font-size: 11px; color: var(--primary);">Updating...</span>
+                    </div>
+                    <h3 style="font-size: 17px; margin-top: 4px; margin-bottom: 3px; font-weight: 700;">${escapeHTML(data.title)}</h3>
+                    <span class="muted" style="font-size: 13px;">Recommended Campus Service: <strong>${escapeHTML(data.service || "First Aid")}</strong></span>
                 </div>
                 <span class="triage-severity ${severityClass}">
-                    ● ${escapeHTML(data.severityLabel)}
+                    ● ${escapeHTML(severityLabel)}
                 </span>
             </div>
 
+            ${data.summary ? `
+                <div class="triage-clinical-summary">
+                    <p>${escapeHTML(data.summary)}</p>
+                </div>
+            ` : ""}
+
             <div class="triage-advice-grid">
                 <div class="advice-col dos">
-                    <h4>✅ Immediate Do's</h4>
+                    <h4>✅ Immediate First-Aid Do's</h4>
                     <ul>
-                        ${data.dos.map(item => `<li>${escapeHTML(item)}</li>`).join("")}
+                        ${(data.dos || []).map(item => `<li>${escapeHTML(item)}</li>`).join("")}
                     </ul>
                 </div>
                 <div class="advice-col donts">
                     <h4>❌ Critical Don'ts</h4>
                     <ul>
-                        ${data.donts.map(item => `<li>${escapeHTML(item)}</li>`).join("")}
+                        ${(data.donts || []).map(item => `<li>${escapeHTML(item)}</li>`).join("")}
                     </ul>
                 </div>
             </div>
 
+            ${dispensaryHtml}
+
             <div class="triage-action-bar">
                 <button
                     type="button"
-                    class="triage-request-btn"
-                    onclick="openRequest('${escapeHTML(data.service)}', '${data.severity === 'emergency' ? 'urgent' : 'normal'}', '${escapeHTML(data.title)}')"
+                    class="triage-request-btn ${isUrgentOrEmergency ? 'urgent-dispatch-btn' : ''}"
+                    onclick="openRequest('${escapeHTML(data.service || 'First Aid')}', '${requestPriority}', '${escapeHTML(requestSummaryNote)}')"
                 >
                     <svg aria-hidden="true" style="width: 16px; height: 16px;"><use href="#medical"></use></svg>
-                    <span>Request ${escapeHTML(data.service)} Now</span>
+                    <span>1-Tap Request ${escapeHTML(data.service || 'First Aid')} with AI Summary</span>
                 </button>
                 <button
                     type="button"
@@ -364,11 +498,241 @@ function selectTriageSymptom(key) {
                     Check Dispensary Medicines
                 </button>
             </div>
+
+            <!-- Follow-up Assistant Query inside Triage -->
+            <div class="triage-followup-bar">
+                <input
+                    type="text"
+                    id="triageFollowUpInput"
+                    placeholder="Ask Gemini a follow-up question about this condition..."
+                    onkeydown="if(event.key === 'Enter') handleTriageFollowUpSubmit()"
+                >
+                <button type="button" class="btn-followup-send" onclick="handleTriageFollowUpSubmit()" title="Ask follow-up">
+                    <svg aria-hidden="true" style="width: 14px; height: 14px;"><use href="#icon-sparkles"></use></svg>
+                    <span>Ask</span>
+                </button>
+            </div>
+            <div id="triageFollowUpResult" class="triage-followup-result" style="display: none;"></div>
+
+            <div class="triage-ai-footer-note">
+                ℹ️ <em>Emergency Triage Assessment by Google Gemini AI. Always consult the on-duty campus medical officer for formal medical diagnosis.</em>
+            </div>
         </div>
     `;
 
     resultArea.style.display = "block";
+    resultArea.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
+
+function showAiTriageLoadingBadge(show) {
+    const badge = document.getElementById("aiTriageRefiningBadge");
+    if (badge) badge.style.display = show ? "inline" : "none";
+}
+
+function searchDispensaryItem(itemName) {
+    const dispInput = document.getElementById("dispensarySearchInput");
+    const dispSection = document.getElementById("dispensarySection");
+    if (dispInput) {
+        dispInput.value = itemName.split(" ")[0]; // First keyword, e.g. Paracetamol or ORS
+        if (typeof handleDispensarySearch === "function") {
+            handleDispensarySearch(dispInput.value);
+        }
+    }
+    if (dispSection) {
+        dispSection.scrollIntoView({ behavior: "smooth" });
+    }
+}
+
+async function handleTriageFollowUpSubmit() {
+    const input = document.getElementById("triageFollowUpInput");
+    const resultBox = document.getElementById("triageFollowUpResult");
+    const question = (input?.value || "").trim();
+    if (!question || !resultBox) return;
+
+    resultBox.style.display = "block";
+    resultBox.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 8px; color: var(--primary);">
+            <div class="ai-sparkle-spin" style="width: 16px; height: 16px;">✨</div>
+            <span>Gemini AI is generating clinical answer...</span>
+        </div>
+    `;
+
+    try {
+        const context = currentTriageData ? `Regarding: ${currentTriageData.title}. Question: ${question}` : question;
+        const answer = await GeminiService.askGeminiMedicalAssistant(context);
+        resultBox.innerHTML = `
+            <div class="followup-answer-card">
+                <strong>💡 AI Medical Guidance:</strong>
+                <div style="margin-top: 6px; line-height: 1.5;">${formatAiMarkdown(answer)}</div>
+            </div>
+        `;
+        if (input) input.value = "";
+    } catch (err) {
+        resultBox.innerHTML = `<p style="color: var(--danger); font-size: 13px;">Could not retrieve answer. Please ask the on-duty campus medical staff.</p>`;
+    }
+}
+
+// ========================================
+// AI REQUEST ENHANCER
+// ========================================
+
+async function enhanceCurrentRequestDescription() {
+    const descInput = document.getElementById("requestDescription");
+    const serviceName = selectedService || "First Aid";
+    const rawVal = (descInput?.value || "").trim();
+
+    if (!rawVal) {
+        showToast("Enter brief details", "Type a few words about what happened first.", "warning");
+        if (descInput) descInput.focus();
+        return;
+    }
+
+    const btn = document.getElementById("enhanceDescriptionBtn");
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span class="ai-sparkle-spin">✨</span> Enhancing...`;
+    }
+
+    try {
+        const enhanced = await GeminiService.enhanceRequestDescription(rawVal, serviceName);
+        if (descInput && enhanced) {
+            descInput.value = enhanced;
+            showToast("Description Enhanced", "Google Gemini structured your emergency details.", "success");
+        }
+    } catch (err) {
+        showToast("AI Busy", "Could not enhance text at this time.", "info");
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = `<svg aria-hidden="true" style="width: 13px; height: 13px;"><use href="#icon-sparkles"></use></svg><span>✨ Enhance with AI</span>`;
+        }
+    }
+}
+
+// ========================================
+// FLOATING GEMINI AI CONSULTANT MODAL
+// ========================================
+
+function toggleAiModal() {
+    const modal = document.getElementById("aiChatModal");
+    if (!modal) return;
+    if (modal.classList.contains("active")) {
+        closeAiModal();
+    } else {
+        openAiModal();
+    }
+}
+
+function openAiModal() {
+    const modal = document.getElementById("aiChatModal");
+    if (modal) {
+        modal.classList.add("active");
+        setTimeout(() => {
+            const input = document.getElementById("aiChatInput");
+            if (input) input.focus();
+        }, 150);
+    }
+}
+
+function closeAiModal() {
+    const modal = document.getElementById("aiChatModal");
+    if (modal) modal.classList.remove("active");
+}
+
+function sendAiQuickPrompt(promptText) {
+    const input = document.getElementById("aiChatInput");
+    if (input) input.value = promptText;
+    submitAiChatMessage();
+}
+
+async function submitAiChatMessage() {
+    const input = document.getElementById("aiChatInput");
+    const container = document.getElementById("aiChatMessages");
+    const query = (input?.value || "").trim();
+    if (!query || !container) return;
+
+    // Append user bubble
+    appendChatBubble("user", query);
+    input.value = "";
+
+    // Append typing indicator
+    const typingId = "aiTypingIndicator_" + Date.now();
+    const typingDiv = document.createElement("div");
+    typingDiv.id = typingId;
+    typingDiv.className = "ai-chat-bubble ai-bubble-model ai-typing";
+    typingDiv.innerHTML = `
+        <span class="typing-dot"></span>
+        <span class="typing-dot"></span>
+        <span class="typing-dot"></span>
+        <span style="font-size: 11px; margin-left: 6px; color: var(--text-muted);">Gemini AI is thinking...</span>
+    `;
+    container.appendChild(typingDiv);
+    container.scrollTop = container.scrollHeight;
+
+    const sendBtn = document.getElementById("aiChatSendBtn");
+    if (sendBtn) sendBtn.disabled = true;
+
+    try {
+        const response = await GeminiService.askGeminiMedicalAssistant(query, aiChatHistory);
+        aiChatHistory.push({ role: "user", text: query });
+        aiChatHistory.push({ role: "model", text: response });
+
+        const typingEl = document.getElementById(typingId);
+        if (typingEl) typingEl.remove();
+
+        appendChatBubble("model", response);
+    } catch (error) {
+        const typingEl = document.getElementById(typingId);
+        if (typingEl) typingEl.remove();
+
+        appendChatBubble("model", "I'm having trouble connecting to the campus medical AI server right now. In case of urgent symptoms, please contact campus emergency helplines (112 / 108).");
+    } finally {
+        if (sendBtn) sendBtn.disabled = false;
+        container.scrollTop = container.scrollHeight;
+    }
+}
+
+function appendChatBubble(role, text) {
+    const container = document.getElementById("aiChatMessages");
+    if (!container) return;
+
+    const div = document.createElement("div");
+    div.className = `ai-chat-bubble ai-bubble-${role}`;
+
+    if (role === "model") {
+        div.innerHTML = `
+            <div class="ai-bubble-avatar">
+                <svg aria-hidden="true" style="width: 14px; height: 14px;"><use href="#icon-sparkles"></use></svg>
+            </div>
+            <div class="ai-bubble-content">
+                ${formatAiMarkdown(text)}
+            </div>
+        `;
+    } else {
+        div.innerHTML = `<div class="ai-bubble-content">${escapeHTML(text)}</div>`;
+    }
+
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+}
+
+function formatAiMarkdown(text) {
+    if (!text) return "";
+    let formatted = escapeHTML(text);
+
+    // Bold text **text**
+    formatted = formatted.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+
+    // Bullet lists
+    formatted = formatted.replace(/^\s*[\-\*]\s+(.+)$/gm, "<li>$1</li>");
+    formatted = formatted.replace(/(<li>.*<\/li>)/gs, "<ul class='ai-list'>$1</ul>");
+
+    // Line breaks
+    formatted = formatted.replace(/\n\n/g, "<br><br>").replace(/\n/g, "<br>");
+
+    return formatted;
+}
+
 
 // ========================================
 // 1-TAP SOS EMERGENCY COUNTDOWN SYSTEM
@@ -473,6 +837,34 @@ function openMedicalPassport() {
         selectBloodGroup(userHealthProfile.bloodGroup);
     }
 
+    // Render verified reports if available
+    const reportsSec = document.getElementById("passportVerifiedReportsSection");
+    const reportsList = document.getElementById("passportReportsList");
+    const reportsCount = document.getElementById("passportReportsCount");
+
+    if (reportsSec && reportsList) {
+        const reports = userHealthProfile.reports || [];
+        if (reports.length > 0) {
+            reportsSec.style.display = "block";
+            if (reportsCount) reportsCount.textContent = `${reports.length} Verified Report${reports.length > 1 ? 's' : ''}`;
+            reportsList.innerHTML = reports.map(r => `
+                <div style="background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:8px 10px; font-size:12px;">
+                    <div style="display:flex; justify-content:space-between; font-weight:700; color:var(--text);">
+                        <span>${escapeHTML(r.type || 'Clinical Report')}</span>
+                        <small style="color:var(--muted);">${r.date ? new Date(r.date).toLocaleDateString('en-IN') : ''}</small>
+                    </div>
+                    <div style="margin-top:2px; color:var(--text-secondary);">
+                        <strong>Dx:</strong> ${escapeHTML(r.diagnosis || '-')}
+                    </div>
+                    ${r.prescription ? `<div style="margin-top:2px; color:var(--primary);"><strong>Rx:</strong> ${escapeHTML(r.prescription)}</div>` : ''}
+                    <div style="margin-top:2px; color:var(--muted); font-size:11px;">Doctor: ${escapeHTML(r.doctorName || 'Medical Officer')}</div>
+                </div>
+            `).join("");
+        } else {
+            reportsSec.style.display = "none";
+        }
+    }
+
     modal.classList.add("active");
 }
 
@@ -500,6 +892,7 @@ async function saveMedicalPassport(event) {
     const conditions = document.getElementById("healthConditions")?.value.trim() || "";
 
     userHealthProfile = {
+        ...userHealthProfile,
         bloodGroup: blood,
         emergencyContactName: name,
         emergencyContactPhone: phone,
@@ -510,7 +903,7 @@ async function saveMedicalPassport(event) {
     // Save to localStorage
     localStorage.setItem(`rec_health_passport_${currentUser?.uid}`, JSON.stringify(userHealthProfile));
 
-    // Update in Firestore
+    // Update in Firestore users collection
     if (currentUser) {
         try {
             await db.collection("users").doc(currentUser.uid).update({
@@ -524,6 +917,23 @@ async function saveMedicalPassport(event) {
         } catch (e) {
             console.warn("Could not save health passport to Firestore directly:", e);
         }
+
+        // Also sync to medical_profiles collection for Medical Officer review
+        try {
+            await db.collection("medical_profiles").doc(currentUser.uid).set({
+                userId: currentUser.uid,
+                name: currentUserData?.name || currentUser.displayName || "",
+                collegeId: currentUserData?.collegeId || "",
+                bloodGroup: blood,
+                emergencyContactName: name,
+                emergencyContactPhone: phone,
+                allergies: allergies,
+                conditions: conditions,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+        } catch (mErr) {
+            console.warn("Could not sync to medical_profiles:", mErr);
+        }
     }
 
     updateHealthBadgeDisplay();
@@ -531,7 +941,7 @@ async function saveMedicalPassport(event) {
     showToast("Medical ID Saved", "Your emergency health profile has been updated.", "success");
 }
 
-function loadSavedHealthProfile() {
+async function loadSavedHealthProfile() {
     if (!currentUser) return;
 
     // First try localStorage
@@ -550,6 +960,18 @@ function loadSavedHealthProfile() {
         if (currentUserData.allergies) userHealthProfile.allergies = currentUserData.allergies;
         if (currentUserData.conditions) userHealthProfile.conditions = currentUserData.conditions;
     }
+
+    // Load verified reports from medical_profiles/{currentUser.uid}
+    try {
+        const medDoc = await db.collection("medical_profiles").doc(currentUser.uid).get();
+        if (medDoc.exists) {
+            const medData = medDoc.data() || {};
+            if (medData.bloodGroup) userHealthProfile.bloodGroup = medData.bloodGroup;
+            if (medData.allergies) userHealthProfile.allergies = medData.allergies;
+            if (medData.conditions) userHealthProfile.conditions = medData.conditions;
+            userHealthProfile.reports = medData.reports || [];
+        }
+    } catch (e) {}
 
     updateHealthBadgeDisplay();
 }
@@ -1455,6 +1877,70 @@ function createMyRequestCard(request) {
         `
         : "";
 
+    // DOCTOR'S PRESCRIPTION & ADVICE BANNER
+    const moPrescriptionHTML = request.moPrescription ? `
+        <div class="mo-prescription-banner" style="margin-top:12px; background:var(--primary-light); border:1px solid var(--primary-glow); border-radius:var(--radius-md); padding:12px 14px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                <div>
+                    <span style="font-size:11px; text-transform:uppercase; letter-spacing:0.05em; font-weight:800; color:var(--primary);">
+                        🩺 MEDICAL OFFICER CLINICAL ORDER
+                    </span>
+                    <strong style="display:block; font-size:13.5px; color:var(--text); margin-top:2px;">
+                        ${escapeHTML(request.moDoctorName || "Dr. S. K. Sharma (CMO)")}
+                    </strong>
+                </div>
+                <span class="health-profile-badge" style="background:var(--success-light); color:var(--success); font-weight:700;">
+                    ✔ Prescribed
+                </span>
+            </div>
+            <div style="margin-top:8px; font-size:13px; line-height:1.5; color:var(--text);">
+                <strong>Prescription & Dosage:</strong>
+                <div style="background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:8px 10px; margin-top:4px; font-family:monospace; font-size:12.5px;">
+                    ${escapeHTML(request.moPrescription)}
+                </div>
+            </div>
+            ${request.moRemarks ? `
+                <div style="margin-top:6px; font-size:12.5px; color:var(--text-secondary);">
+                    <strong>Doctor's Advice:</strong> ${escapeHTML(request.moRemarks)}
+                </div>
+            ` : ""}
+        </div>
+    ` : "";
+
+    // NEED INFO INQUIRY BOX
+    const needInfoHTML = (status === 'need_info') ? `
+        <div class="need-info-action-box" style="margin-top:12px; background:var(--info-light); border:1px solid var(--info); border-radius:var(--radius-md); padding:12px 14px;">
+            <div style="display:flex; align-items:center; gap:6px; color:var(--info); font-weight:700; font-size:13px;">
+                💬 Doctor Requested Clarification
+            </div>
+            <p style="margin-top:4px; font-size:13px; color:var(--text);">
+                "${escapeHTML(request.needInfoPrompt || request.moRemarks || "Please provide further details on your symptoms.")}"
+            </p>
+            <div style="margin-top:8px; display:flex; gap:6px;">
+                <input
+                    type="text"
+                    id="studentReply_${request.id}"
+                    placeholder="Type your response to the doctor here..."
+                    style="flex:1; padding:8px 10px; border-radius:6px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:13px;"
+                >
+                <button
+                    type="button"
+                    class="primary-btn"
+                    style="padding:8px 14px; font-size:12.5px; border-radius:6px;"
+                    onclick="submitStudentClarification('${request.id}')"
+                >
+                    Reply
+                </button>
+            </div>
+        </div>
+    ` : "";
+
+    const studentResponseHTML = request.studentResponse ? `
+        <div style="margin-top:8px; font-size:12.5px; background:var(--primary-soft); padding:6px 10px; border-radius:6px; color:var(--text-secondary);">
+            <strong>Your Clarification to Doctor:</strong> ${escapeHTML(request.studentResponse)}
+        </div>
+    ` : "";
+
     const cancelBtnHTML = (status === 'pending')
         ? `
             <div class="request-card-actions">
@@ -1515,6 +2001,9 @@ function createMyRequestCard(request) {
                 }
 
                 ${healthBadgesHTML}
+                ${moPrescriptionHTML}
+                ${needInfoHTML}
+                ${studentResponseHTML}
 
                 <div class="request-detail">
                     <span class="request-detail-label">
@@ -1639,12 +2128,16 @@ function createRequestProgress(status) {
             label: "Submitted"
         },
         {
-            key: "accepted",
-            label: "Accepted"
+            key: "pending_mo_review",
+            label: "Doctor Review"
+        },
+        {
+            key: "mo_approved",
+            label: "Prescribed"
         },
         {
             key: "in_progress",
-            label: "In Progress"
+            label: "En Route"
         },
         {
             key: "resolved",
@@ -1654,9 +2147,12 @@ function createRequestProgress(status) {
 
     const statusOrder = {
         pending: 1,
-        accepted: 2,
-        in_progress: 3,
-        resolved: 4
+        pending_mo_review: 2,
+        need_info: 2,
+        mo_approved: 3,
+        accepted: 3,
+        in_progress: 4,
+        resolved: 5
     };
 
     const currentOrder =
@@ -1714,10 +2210,22 @@ function formatRequestStatus(status) {
             return "Cancelled";
 
         case "pending":
-            return "Pending";
+            return "Pending Dispatch";
+
+        case "pending_mo_review":
+            return "Doctor Review Pending";
+
+        case "need_info":
+            return "Clarification Requested";
+
+        case "mo_approved":
+            return "Approved & Prescribed";
+
+        case "mo_rejected":
+            return "Review Declined";
 
         case "accepted":
-            return "Accepted";
+            return "Accepted & Assigned";
 
         case "in_progress":
             return "In Progress";
@@ -1742,8 +2250,16 @@ function getStatusClass(status) {
             return "in-progress";
 
         case "resolved":
+        case "mo_approved":
             return "resolved";
 
+        case "mo_rejected":
+            return "cancelled";
+
+        case "need_info":
+            return "in-progress";
+
+        case "pending_mo_review":
         case "pending":
         default:
             return "pending";
@@ -1926,6 +2442,19 @@ function createManageRequestCard(id, data) {
                 <p class="request-time">${escapeHTML(date)}</p>
 
                 ${healthBadgesHTML}
+                ${data.locationVerified ? `<span class="health-profile-badge" style="background:var(--success-light);color:var(--success);margin-bottom:6px;display:inline-block;">📍 Location Verified on Ground</span>` : ""}
+
+                ${data.moDecision ? `
+                    <div style="background:var(--primary-light); border:1px solid var(--primary-glow); border-radius:6px; padding:8px 10px; margin-top:8px; font-size:12.5px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <strong style="color:var(--primary);">🩺 Doctor's Decision: ${escapeHTML(formatRequestStatus(data.status))}</strong>
+                            <small style="color:var(--muted);">${escapeHTML(data.moDoctorName || 'Medical Officer')}</small>
+                        </div>
+                        ${data.moPrescription ? `<p style="margin:4px 0 0; color:var(--text); font-family:monospace;"><strong>Rx:</strong> ${escapeHTML(data.moPrescription)}</p>` : ''}
+                        ${data.moRemarks ? `<p style="margin:2px 0 0; color:var(--text-secondary);"><strong>Advice:</strong> ${escapeHTML(data.moRemarks)}</p>` : ''}
+                    </div>
+                ` : ""}
+
                 ${contactLinksHTML}
 
             </div>
@@ -1935,12 +2464,52 @@ function createManageRequestCard(id, data) {
                 ${
                     status === "pending"
                         ? `
+                            <button onclick="forwardRequestToDoctor('${id}')" class="admin-btn" style="background:var(--primary); color:#fff;">
+                                🩺 Forward to Doctor (MO)
+                            </button>
+
+                            ${!data.locationVerified ? `
+                                <button onclick="verifyStudentLocation('${id}')" class="admin-btn">
+                                    📍 Verify Location
+                                </button>
+                            ` : ""}
+
                             <button onclick="updateManagedRequestStatus('${id}', 'accepted')" class="admin-btn accept-btn">
                                 Accept & Dispatch
                             </button>
 
                             <button onclick="updateManagedRequestStatus('${id}', 'in_progress')" class="admin-btn">
                                 In Progress
+                            </button>
+                        `
+                        : ""
+                }
+
+                ${
+                    status === "pending_mo_review"
+                        ? `
+                            <span style="font-size: 12px; color: var(--warning-dark); font-weight: 700; align-self: center; padding: 4px 8px;">
+                                🩺 Sent to Doctor for Clinical Review
+                            </span>
+
+                            ${!data.locationVerified ? `
+                                <button onclick="verifyStudentLocation('${id}')" class="admin-btn">
+                                    📍 Verify Location
+                                </button>
+                            ` : ""}
+
+                            <button onclick="updateManagedRequestStatus('${id}', 'in_progress')" class="admin-btn">
+                                Assist Student In-Person
+                            </button>
+                        `
+                        : ""
+                }
+
+                ${
+                    status === "mo_approved"
+                        ? `
+                            <button onclick="updateManagedRequestStatus('${id}', 'in_progress')" class="admin-btn accept-btn" style="background:var(--primary); color:#fff;">
+                                🚑 Dispatch Prescribed Medication
                             </button>
                         `
                         : ""
@@ -1985,6 +2554,59 @@ async function updateManagedRequestStatus(requestId, status) {
     } catch (error) {
         console.error("Update request error:", error);
         showToast("Update Failed", "Unable to update this request.", "error");
+    }
+}
+
+async function forwardRequestToDoctor(requestId) {
+    try {
+        await db.collection("medical_requests").doc(requestId).update({
+            status: "pending_mo_review",
+            forwardedToMoAt: firebase.firestore.FieldValue.serverTimestamp(),
+            forwardedBy: currentUser?.uid || "staff",
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        showToast("Forwarded to Doctor", "Request submitted to Medical Officer clinical queue.", "success");
+    } catch (err) {
+        console.error("Forward to doctor error:", err);
+        showToast("Error", "Could not forward to Medical Officer.", "error");
+    }
+}
+
+async function verifyStudentLocation(requestId) {
+    try {
+        await db.collection("medical_requests").doc(requestId).update({
+            locationVerified: true,
+            locationVerifiedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            locationVerifiedBy: currentUser?.uid || "staff",
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        showToast("Location Verified", "Hostel / room location verified on-ground.", "success");
+    } catch (err) {
+        console.error("Verify location error:", err);
+        showToast("Error", "Could not verify location.", "error");
+    }
+}
+
+async function submitStudentClarification(requestId) {
+    const input = document.getElementById(`studentReply_${requestId}`);
+    const text = input ? input.value.trim() : "";
+    if (!text) {
+        showToast("Response Required", "Please enter your reply to the Medical Officer.", "error");
+        if (input) input.focus();
+        return;
+    }
+
+    try {
+        await db.collection("medical_requests").doc(requestId).update({
+            studentResponse: text,
+            studentResponseAt: firebase.firestore.FieldValue.serverTimestamp(),
+            status: "pending_mo_review",
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        showToast("Clarification Sent", "Your response was sent to the Medical Officer.", "success");
+    } catch (err) {
+        console.error("Submit clarification error:", err);
+        showToast("Error", "Could not send clarification.", "error");
     }
 }
 

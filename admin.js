@@ -541,6 +541,10 @@ function createRequestCard(id, data) {
             </div>
 
             <div class="admin-actions">
+                <button type="button" onclick="openAdminAiInsight('${id}')" class="admin-btn btn-ai-insight" title="View Gemini AI Clinical Assessment & Responder Kit">
+                    ✨ AI Insight
+                </button>
+
                 ${status === "pending" ? `
                     <button onclick="updateRequest('${id}', 'accepted')" class="admin-btn accept-btn">
                         Accept & Dispatch
@@ -713,6 +717,9 @@ function renderAdminUsers() {
 
 function createUserCard(id, data) {
     const cleanPhone = (data.phone || "").replace(/\D/g, "").slice(-10);
+    const role = data.role || "Student";
+    const roleLabel = role === "MedicalOfficer" ? "🩺 Medical Officer (Doctor)" : (role === "Staff" ? "🛡️ Staff Coordinator" : "🎓 Student");
+    const idLabel = role === "MedicalOfficer" ? "Medical License / Reg. No." : (role === "Staff" ? "Employee ID" : "Roll Number");
 
     return `
         <div class="admin-card">
@@ -720,14 +727,14 @@ function createUserCard(id, data) {
             <div class="admin-card-header">
                 <div>
                     <h3>${escapeHTML(data.name || "Unknown User")}</h3>
-                    <span class="status-badge pending">
-                        ${escapeHTML(data.role || "Student")}
+                    <span class="status-badge ${role === 'MedicalOfficer' ? 'resolved' : 'pending'}">
+                        ${escapeHTML(roleLabel)}
                     </span>
                 </div>
             </div>
 
             <div class="admin-card-body">
-                <p><strong>College ID:</strong> ${escapeHTML(data.collegeId || "-")}</p>
+                <p><strong>${idLabel}:</strong> ${escapeHTML(data.collegeId || "-")}</p>
                 <p><strong>Department:</strong> ${escapeHTML(data.department || "-")}</p>
                 <p><strong>Email:</strong> ${escapeHTML(data.email || "-")}</p>
                 <p><strong>Phone:</strong> ${escapeHTML(data.phone || "-")}</p>
@@ -980,4 +987,146 @@ function closeTermsModal() {
     if (modal) {
         modal.classList.remove("active");
     }
+}
+
+// ===============================================
+// GEMINI AI COMMAND CENTER INTELLIGENCE
+// ===============================================
+
+async function openAdminAiInsight(requestId) {
+    const request = allAdminRequests.find(r => r.id === requestId);
+    if (!request) return;
+
+    const modal = document.getElementById("adminAiModal");
+    const title = document.getElementById("adminAiModalTitle");
+    const body = document.getElementById("adminAiModalBody");
+    const actionBtn = document.getElementById("adminAiModalActionBtn");
+
+    if (!modal || !body) return;
+
+    if (title) title.textContent = `Incident AI Triage: ${request.requestType || 'Assistance'}`;
+    
+    body.innerHTML = `
+        <div style="text-align: center; padding: 24px;">
+            <div style="font-size: 28px; animation: spin 1.5s linear infinite; display: inline-block;">✨</div>
+            <h3 style="font-size: 15px; margin: 12px 0 4px 0;">Google Gemini AI analyzing incident & vitals...</h3>
+            <p class="muted" style="font-size: 13px;">Formulating clinical triage, recommended dispensary kit, and scene instructions.</p>
+        </div>
+    `;
+
+    if (actionBtn) actionBtn.style.display = "none";
+    modal.classList.add("active");
+
+    try {
+        const insight = await GeminiService.generateAdminIncidentInsight(request);
+        
+        let kitList = (insight.recommendedKit || []).map(k => `<li style="margin-bottom: 4px;">🎒 <strong>${escapeHTML(k)}</strong></li>`).join("");
+        let actionList = (insight.actionPlan || []).map(a => `<li style="margin-bottom: 4px;">👉 ${escapeHTML(a)}</li>`).join("");
+
+        body.innerHTML = `
+            <div style="display: flex; flex-direction: column; gap: 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px;">
+                    <div>
+                        <strong style="font-size: 15px;">${escapeHTML(request.userName || "Student")}</strong>
+                        <span class="muted" style="font-size: 13px;">(${escapeHTML(request.location || "Campus")} • ${escapeHTML(request.room || "")})</span>
+                    </div>
+                    <span class="triage-severity ${insight.triageLevel === 'Immediate SOS' || insight.triageLevel === 'Urgent' ? 'severity-emergency' : 'severity-mild'}">
+                        ● ${escapeHTML(insight.triageLevel || "Standard")}
+                    </span>
+                </div>
+
+                <div style="background: var(--background); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px;">
+                    <span class="muted" style="font-size: 12px; font-weight: 700; text-transform: uppercase;">Reported Condition:</span>
+                    <p style="margin: 4px 0 0 0; font-size: 13.5px;">${escapeHTML(request.description || "No description provided.")}</p>
+                </div>
+
+                <div>
+                    <h4 style="font-size: 13.5px; margin-bottom: 6px; color: var(--primary);">🎒 Recommended Equipment / First-Aid Kit to Bring:</h4>
+                    <ul style="padding-left: 20px; font-size: 13px; line-height: 1.5; margin: 0;">
+                        ${kitList}
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 style="font-size: 13.5px; margin-bottom: 6px; color: var(--text);">📋 Responder Protocol on Scene:</h4>
+                    <ol style="padding-left: 20px; font-size: 13px; line-height: 1.5; margin: 0;">
+                        ${actionList}
+                    </ol>
+                </div>
+
+                <div style="background: var(--warning-light); color: var(--warning-dark); border-radius: var(--radius-md); padding: 10px 12px; font-size: 12.5px;">
+                    ⚠️ <strong>Escalation Protocol:</strong> ${escapeHTML(insight.escalationAdvice || "Escalate to 108 if condition deteriorates.")}
+                </div>
+            </div>
+        `;
+
+        if (actionBtn && (request.status === "pending" || !request.status)) {
+            actionBtn.style.display = "inline-block";
+            actionBtn.textContent = "Accept & Dispatch Responder";
+            actionBtn.onclick = () => {
+                updateRequest(requestId, "accepted");
+                closeAdminAiModal();
+            };
+        }
+    } catch (err) {
+        body.innerHTML = `
+            <div style="text-align: center; padding: 20px;">
+                <p style="color: var(--danger);">Unable to generate AI incident insight at this moment.</p>
+                <p class="muted" style="font-size: 13px;">Follow standard REC campus first aid protocol.</p>
+            </div>
+        `;
+    }
+}
+
+async function openAdminAiShiftReport() {
+    const modal = document.getElementById("adminAiModal");
+    const title = document.getElementById("adminAiModalTitle");
+    const body = document.getElementById("adminAiModalBody");
+    const actionBtn = document.getElementById("adminAiModalActionBtn");
+
+    if (!modal || !body) return;
+
+    if (title) title.textContent = "Executive Campus Incident Shift Briefing";
+    if (actionBtn) actionBtn.style.display = "none";
+
+    body.innerHTML = `
+        <div style="text-align: center; padding: 24px;">
+            <div style="font-size: 28px; animation: spin 1.5s linear infinite; display: inline-block;">✨</div>
+            <h3 style="font-size: 15px; margin: 12px 0 4px 0;">Google Gemini AI compiling campus shift report...</h3>
+            <p class="muted" style="font-size: 13px;">Analyzing all incident tickets, college hotspots, and priority cases.</p>
+        </div>
+    `;
+
+    modal.classList.add("active");
+
+    try {
+        const report = await GeminiService.generateCampusShiftSummary(allAdminRequests);
+        body.innerHTML = `
+            <div class="ai-shift-report-content" style="font-size: 13.5px; line-height: 1.6; color: var(--text);">
+                ${formatAdminAiMarkdown(report)}
+            </div>
+            <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--text-muted);">
+                Generated by Google Gemini AI • REC MedAssist Command Center
+            </div>
+        `;
+    } catch (err) {
+        body.innerHTML = `<p style="color:var(--danger);">Failed to compile incident shift briefing.</p>`;
+    }
+}
+
+function closeAdminAiModal() {
+    const modal = document.getElementById("adminAiModal");
+    if (modal) modal.classList.remove("active");
+}
+
+function formatAdminAiMarkdown(text) {
+    if (!text) return "";
+    let formatted = escapeHTML(text);
+    formatted = formatted.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+    formatted = formatted.replace(/### (.*?)\n/g, "<h3 style='font-size:15px;margin:12px 0 4px 0;color:var(--primary);'>$1</h3>");
+    formatted = formatted.replace(/## (.*?)\n/g, "<h2 style='font-size:16px;margin:14px 0 6px 0;color:var(--primary);'>$1</h2>");
+    formatted = formatted.replace(/^\s*[\-\*]\s+(.+)$/gm, "<li>$1</li>");
+    formatted = formatted.replace(/(<li>.*<\/li>)/gs, "<ul style='padding-left:20px;margin:4px 0;'>$1</ul>");
+    formatted = formatted.replace(/\n\n/g, "<br><br>").replace(/\n/g, "<br>");
+    return formatted;
 }

@@ -143,7 +143,7 @@
         </p>
 
         <!-- ROLE -->
-        <div class="role-grid">
+        <div class="role-grid three-role">
 
             <button
                 class="role-btn active"
@@ -168,6 +168,19 @@
                 </svg>
 
                 Staff
+
+            </button>
+
+            <button
+                class="role-btn"
+                data-role="MedicalOfficer"
+                onclick="selectRegisterRole(this)">
+
+                <svg class="icon">
+                    <use href="#icon-stethoscope"></use>
+                </svg>
+
+                Medical Officer
 
             </button>
 
@@ -444,6 +457,11 @@
 
     <symbol id="icon-phone" viewBox="0 0 24 24">
         <path d="M6 2h4l2 5-3 2c1.3 2.7 3.3 4.7 6 6l2-3 5 2v4c0 1.1-.9 2-2 2C11.2 20 4 12.8 4 4c0-1.1.9-2 2-2z"/>
+    </symbol>
+
+    <symbol id="icon-stethoscope" viewBox="0 0 24 24">
+        <path d="M4.5 3v5a4.5 4.5 0 0 0 9 0V3M18 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM9 12.5v3.5a4 4 0 0 0 8 0V10"/>
+        <circle cx="18" cy="7" r="1.5"/>
     </symbol>
 
     <symbol id="icon-id" viewBox="0 0 24 24">

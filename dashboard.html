@@ -56,6 +56,16 @@
 
         <div class="user-area">
             <a
+                href="medical-officer.html"
+                class="command-center-switch-btn staff-only"
+                id="clinicalPortalNavBtn"
+                title="Switch to Medical Officer Clinical Portal"
+                style="background: var(--primary-light); color: var(--primary); border: 1px solid var(--border);"
+            >
+                🩺 Doctor Portal
+            </a>
+
+            <a
                 href="admin.html"
                 class="command-center-switch-btn staff-only"
                 title="Switch to Live Incident Command Center & Radar"
@@ -171,17 +181,48 @@
     <main class="dashboard-main">
 
         <!-- ==================================
-             MEDASSIST AI - SYMPTOM CHECKER & TRIAGE
+             MEDASSIST AI - SYMPTOM CHECKER & TRIAGE (Powered by Google Gemini)
         =================================== -->
         <section class="triage-section" id="triageSection">
             <div class="triage-header">
-                <span class="ai-badge">
-                    <svg aria-hidden="true" style="width:14px;height:14px;"><use href="#icon-sparkles"></use></svg>
-                    MedAssist AI Assistant
-                </span>
-                <h2>Smart Symptom Checker & First-Aid Triage</h2>
-                <p class="muted">Select any symptom below for instant clinical severity assessment and immediate step-by-step first-aid protocol:</p>
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                    <span class="ai-badge">
+                        <svg aria-hidden="true" style="width:14px;height:14px;"><use href="#icon-sparkles"></use></svg>
+                        Powered by Google Gemini AI
+                    </span>
+                    <span class="ai-live-tag">
+                        <span class="radar-dot" style="background:#10b981;"></span> 24/7 Campus Clinical Triage
+                    </span>
+                </div>
+                <h2>Smart AI Symptom Checker & Clinical Triage</h2>
+                <p class="muted">Describe any illness, injury, or ask medical questions in plain language for instant clinical severity assessment and campus first-aid protocols:</p>
             </div>
+
+            <!-- Natural Language AI Input Box -->
+            <div class="ai-input-container">
+                <div class="ai-input-box">
+                    <svg class="ai-input-icon" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
+                    <input
+                        type="text"
+                        id="aiSymptomInput"
+                        placeholder="Describe your symptoms or ask a health question (e.g. 'Sprained ankle playing football', 'Acid reflux after dinner')..."
+                        onkeydown="if(event.key === 'Enter') handleAiQuerySubmit()"
+                        autocomplete="off"
+                    >
+                    <button
+                        type="button"
+                        id="aiQuerySubmitBtn"
+                        class="ai-submit-btn"
+                        onclick="handleAiQuerySubmit()"
+                        title="Analyze with Gemini AI"
+                    >
+                        <span>Analyze</span>
+                        <svg aria-hidden="true" style="width: 14px; height: 14px;"><use href="#icon-sparkles"></use></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="symptom-quick-label">Or select a quick emergency scenario:</div>
 
             <div class="symptom-chips-container" id="symptomChips">
                 <button type="button" class="symptom-chip" onclick="selectTriageSymptom('bleeding')">🩸 Severe Bleeding / Cut</button>
@@ -1144,9 +1185,21 @@
                 <!-- Description -->
                 <div class="form-group">
 
-                    <label for="requestDescription">
-                        Describe your requirement
-                    </label>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <label for="requestDescription" style="margin-bottom: 0;">
+                            Describe your requirement
+                        </label>
+                        <button
+                            type="button"
+                            class="btn-ai-enhance-inline"
+                            onclick="enhanceCurrentRequestDescription()"
+                            id="enhanceDescriptionBtn"
+                            title="Enhance clinical description using Gemini AI"
+                        >
+                            <svg aria-hidden="true" style="width: 13px; height: 13px;"><use href="#icon-sparkles"></use></svg>
+                            <span>✨ Enhance with AI</span>
+                        </button>
+                    </div>
 
                     <textarea
                         id="requestDescription"
@@ -1253,7 +1306,18 @@
                     <input type="text" id="healthConditions" placeholder="e.g. Asthma, Diabetes, Migraine (or 'None')">
                 </div>
 
-                <div class="modal-actions">
+                <!-- VERIFIED DOCTOR REPORTS LIST -->
+                <div id="passportVerifiedReportsSection" style="margin-top: 16px; border-top: 1px dashed var(--border); padding-top: 12px; display: none;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+                        <span style="font-weight:700; font-size:13px; color:var(--primary);">🩺 Verified Doctor Clinical Reports</span>
+                        <span id="passportReportsCount" style="font-size:11px; background:var(--primary-light); color:var(--primary); padding:2px 8px; border-radius:12px; font-weight:700;">0 Reports</span>
+                    </div>
+                    <div id="passportReportsList" style="max-height: 160px; overflow-y: auto; display:flex; flex-direction:column; gap:8px;">
+                        <!-- Dynamic Doctor Reports -->
+                    </div>
+                </div>
+
+                <div class="modal-actions" style="margin-top: 18px;">
                     <button type="button" class="secondary-btn" onclick="closeMedicalPassport()">Cancel</button>
                     <button type="submit" class="primary-btn" id="savePassportBtn">Save Medical ID</button>
                 </div>
@@ -1823,9 +1887,64 @@
 
     </nav>
 
+    <!-- ======================================
+         FLOATING GEMINI AI ASSISTANT FAB & MODAL
+    ======================================= -->
+    <button
+        type="button"
+        id="fabAiAssistant"
+        class="fab-ai-assistant"
+        onclick="toggleAiModal()"
+        aria-label="Open 24/7 Gemini Medical AI"
+        title="24/7 Campus Medical AI Assistant"
+    >
+        <span class="fab-pulse"></span>
+        <svg aria-hidden="true" style="width: 20px; height: 20px;"><use href="#icon-sparkles"></use></svg>
+        <span class="fab-text">Ask AI</span>
+    </button>
+
+    <div id="aiChatModal" class="modal-overlay ai-chat-modal-overlay">
+        <div class="modal-card ai-chat-modal-card" role="dialog" aria-modal="true" aria-labelledby="aiChatTitle">
+            <div class="modal-header ai-chat-modal-header">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div class="ai-emblem-badge">
+                        <svg aria-hidden="true" style="width: 18px; height: 18px;"><use href="#icon-sparkles"></use></svg>
+                    </div>
+                    <div>
+                        <h2 id="aiChatTitle" style="font-size: 16px; margin: 0; color: var(--text);">REC MedAssist AI</h2>
+                        <span class="muted" style="font-size: 11px;">Powered by Google Gemini Generative AI</span>
+                    </div>
+                </div>
+                <button type="button" class="modal-close" onclick="closeAiModal()" aria-label="Close">×</button>
+            </div>
+            <div class="ai-chat-body" id="aiChatMessages">
+                <div class="ai-chat-welcome">
+                    <p>👋 <strong>Hello! I am your 24/7 Campus Healthcare AI Consultant.</strong></p>
+                    <p style="font-size: 12.5px; margin-top: 6px; color: var(--text-muted);">You can ask me about campus medical emergency protocols, first aid instructions, symptoms, or check whether specific medicines are available in the college health centre.</p>
+                    <div class="ai-quick-prompts">
+                        <button type="button" class="ai-chip-prompt" onclick="sendAiQuickPrompt('What should I do if my hostel roommate has high fever and body chills?')">🤒 Roommate has high fever</button>
+                        <button type="button" class="ai-chip-prompt" onclick="sendAiQuickPrompt('Which medicine is available in dispensary for acid reflux and stomach burn?')">💊 Acidity / Heartburn medicine</button>
+                        <button type="button" class="ai-chip-prompt" onclick="sendAiQuickPrompt('How do I handle a chemical spill or acid burn in the chemistry lab?')">🧪 Lab chemical / acid burn</button>
+                    </div>
+                </div>
+            </div>
+            <div class="ai-chat-footer">
+                <form id="aiChatForm" onsubmit="event.preventDefault(); submitAiChatMessage();" style="display: flex; gap: 8px; width: 100%;">
+                    <input type="text" id="aiChatInput" placeholder="Ask any medical question or describe symptoms..." autocomplete="off" required>
+                    <button type="submit" class="ai-chat-send-btn" id="aiChatSendBtn" aria-label="Send">
+                        <svg aria-hidden="true" style="width: 16px; height: 16px;"><use href="#icon-sparkles"></use></svg>
+                    </button>
+                </form>
+                <div class="ai-disclaimer-note">
+                    ⚠️ AI triage guidance only. In an emergency, dial 112 / 108 or trigger 1-Tap SOS.
+                </div>
+            </div>
+        </div>
+    </div>
+
 
     <!-- ======================================
-         FIREBASE + DASHBOARD JS
+         FIREBASE + GEMINI AI + DASHBOARD JS
     ======================================= -->
 
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1835,6 +1954,8 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
     <script src="firebase-config.js?v=email-auth-v2"></script>
+
+    <script src="gemini-service.js?v=gemini-v1"></script>
 
     <script src="dashboard.js?v=dashboard-pro-v5"></script>
 

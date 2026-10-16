@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0F6E6A">
+    <link rel="icon" type="image/svg+xml" href="assets/rec-medassist-icon.svg">
+    <link rel="alternate icon" type="image/x-icon" href="favicon.ico">
+    <link rel="apple-touch-icon" href="assets/rec-medassist-icon-192.png">
+    <link rel="manifest" href="manifest.json">
+
+    <title>REC MedAssist - Medical Officer Portal</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        (function () {
+            var saved = localStorage.getItem("medassist-theme");
+            if (saved === "dark" || saved === "light") {
+                document.documentElement.setAttribute("data-theme", saved);
+            }
+        })();
+    </script>
+
+    <link rel="stylesheet" href="style.css?v=mo-exec-v1">
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+
+<body>
+
+<!-- TOAST CONTAINER -->
+<div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+<!-- ======================================
+     TOP BAR
+======================================= -->
+<header class="topbar">
+
+    <div class="brand">
+        <div class="brand-logo brand-emblem-badge">
+            <img src="assets/rec-medassist-icon.svg" alt="REC MedAssist" class="brand-topbar-img">
+        </div>
+        <div>
+            <strong id="moBrandTitle">REC MedAssist Clinical</strong>
+            <div class="radar-live-badge"><span class="radar-dot"></span> LIVE CLINICAL RADAR</div>
+        </div>
+    </div>
+
+    <div class="user-area">
+        <a href="dashboard.html" class="nav-switch-link" id="navToDispensaryBtn" title="Switch to Dispensary & Services Portal">
+            🏥 Dispensary & Services
+        </a>
+
+        <div class="user-profile-badge">
+            <strong id="moDoctorName">Dr. S. K. Sharma</strong>
+            <small id="moDoctorLicense">Chief Medical Officer • Reg. No. MCI-UP-48201</small>
+        </div>
+
+        <button
+            class="theme-toggle"
+            onclick="toggleTheme()"
+            aria-label="Toggle dark mode"
+            title="Toggle dark mode">
+            <svg class="icon icon-sun">
+                <use href="#icon-sun"></use>
+            </svg>
+            <svg class="icon icon-moon">
+                <use href="#icon-moon"></use>
+            </svg>
+        </button>
+
+        <button
+            class="logout-btn"
+            onclick="logoutMedicalOfficer()"
+            aria-label="Logout">
+            <svg class="icon">
+                <use href="#icon-logout"></use>
+            </svg>
+            <span>Logout</span>
+        </button>
+    </div>
+
+</header>
+
+<main class="admin-container">
+
+    <div class="admin-heading">
+        <div>
+            <span class="hero-label">
+                CLINICAL TRIAGE & MEDICAL OFFICER COMMAND
+            </span>
+
+            <h1>
+                Medical Officer Portal
+            </h1>
+
+            <p>
+                Review student medical requests, verify allergies & chronic conditions, authorize prescriptions, or request clinical clarification.
+            </p>
+        </div>
+    </div>
+
+    <!-- CLINICAL TOOLBAR -->
+    <div class="admin-toolbar">
+        <div class="admin-search-box">
+            <svg aria-hidden="true" style="width: 18px; height: 18px;"><use href="#icon-search"></use></svg>
+            <input
+                type="text"
+                id="moSearchInput"
+                placeholder="Search by student name, roll no, location, symptoms, or allergies... (Press / to search)"
+                oninput="handleMoSearch(this.value)"
+            >
+        </div>
+
+        <div class="admin-actions-group">
+            <button
+                type="button"
+                id="moAudioAlarmToggle"
+                class="audio-toggle-btn active"
+                onclick="toggleMoAudioAlarm()"
+                title="Toggle sound alert for emergency medical requests"
+            >
+                🔔 Audio Alert: ON
+            </button>
+
+            <button
+                type="button"
+                class="btn-export"
+                onclick="window.print()"
+                title="Print clinical summary log"
+            >
+                📄 Print Log
+            </button>
+        </div>
+    </div>
+
+    <!-- ======================================
+         CLINICAL STATS OVERVIEW
+    ======================================= -->
+    <section class="admin-stats-grid">
+
+        <div class="stat-card stat-pending-mo" onclick="filterMoQueue('pending_mo_review')">
+            <div class="stat-icon-wrapper" style="background: var(--warning-light); color: var(--warning);">
+                <svg aria-hidden="true" style="width: 22px; height: 22px;"><use href="#icon-stethoscope"></use></svg>
+            </div>
+            <div>
+                <span>Pending Clinical Review</span>
+                <strong id="statPendingMo">0</strong>
+            </div>
+        </div>
+
+        <div class="stat-card stat-urgent" onclick="filterMoQueue('urgent')">
+            <div class="stat-icon-wrapper" style="background: var(--danger-light); color: var(--danger);">
+                <svg aria-hidden="true" style="width: 22px; height: 22px;"><use href="#icon-alert"></use></svg>
+            </div>
+            <div>
+                <span>Urgent Cases</span>
+                <strong id="statUrgentMo">0</strong>
+            </div>
+        </div>
+
+        <div class="stat-card stat-approved" onclick="filterMoQueue('mo_approved')">
+            <div class="stat-icon-wrapper" style="background: var(--success-light); color: var(--success);">
+                <svg aria-hidden="true" style="width: 22px; height: 22px;"><use href="#icon-check"></use></svg>
+            </div>
+            <div>
+                <span>Approved & Prescribed</span>
+                <strong id="statApprovedMo">0</strong>
+            </div>
+        </div>
+
+        <div class="stat-card stat-need-info" onclick="filterMoQueue('need_info')">
+            <div class="stat-icon-wrapper" style="background: var(--info-light); color: var(--info);">
+                <svg aria-hidden="true" style="width: 22px; height: 22px;"><use href="#icon-chat"></use></svg>
+            </div>
+            <div>
+                <span>Info Requested</span>
+                <strong id="statNeedInfoMo">0</strong>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- ======================================
+         CLINICAL QUEUE SECTION
+    ======================================= -->
+    <section class="admin-section" id="clinicalQueueSection">
+
+        <div class="section-title">
+            <h2>Pending Clinical Review Queue</h2>
+            <p>Dedicated medical review stream for prescription authorization, triage recommendations, and patient inquiry.</p>
+        </div>
+
+        <div class="request-filter-tabs">
+            <button type="button" class="filter-tab active" data-filter="all" onclick="filterMoQueue('all', this)">All Cases (<span id="countAllMo">0</span>)</button>
+            <button type="button" class="filter-tab" data-filter="urgent" onclick="filterMoQueue('urgent', this)">🚨 Urgent (<span id="countUrgentMo">0</span>)</button>
+            <button type="button" class="filter-tab" data-filter="pending_mo_review" onclick="filterMoQueue('pending_mo_review', this)">🩺 Doctor Review Needed (<span id="countPendingMo">0</span>)</button>
+            <button type="button" class="filter-tab" data-filter="need_info" onclick="filterMoQueue('need_info', this)">💬 Info Requested (<span id="countNeedInfoMo">0</span>)</button>
+            <button type="button" class="filter-tab" data-filter="mo_approved" onclick="filterMoQueue('mo_approved', this)">✔ Approved (<span id="countApprovedMo">0</span>)</button>
+            <button type="button" class="filter-tab" data-filter="mo_rejected" onclick="filterMoQueue('mo_rejected', this)">✕ Declined (<span id="countRejectedMo">0</span>)</button>
+        </div>
+
+        <div id="moQueueContainer" class="admin-requests-grid">
+            <div class="empty-state">
+                <strong>Loading clinical queue...</strong>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- ======================================
+         STUDENT MEDICAL RECORDS & REPORTS
+    ======================================= -->
+    <section class="admin-section" id="studentRecordsSection" style="margin-top: 36px;">
+
+        <div class="section-title" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px;">
+            <div>
+                <h2>Student Pre-Existing Medical History & Clinical Reports</h2>
+                <p>Inspect student emergency health passports, recorded drug/food allergies, chronic conditions, and append verified clinical reports.</p>
+            </div>
+
+            <div style="display: flex; gap: 8px;">
+                <input
+                    type="text"
+                    id="studentHistorySearch"
+                    placeholder="Search student by Roll No or Name..."
+                    style="padding: 8px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--text); font-size: 13px; min-width: 260px;"
+                    oninput="handleStudentHistorySearch(this.value)"
+                >
+            </div>
+        </div>
+
+        <div id="studentRecordsContainer" class="admin-requests-grid" style="margin-top: 16px;">
+            <div class="empty-state">
+                <strong>Loading student medical records...</strong>
+            </div>
+        </div>
+
+    </section>
+
+</main>
+
+<!-- ======================================
+     CLINICAL REVIEW MODAL
+======================================= -->
+<div id="clinicalReviewModal" class="modal-overlay" onclick="if(event.target===this)closeClinicalReviewModal()">
+    <div class="modal-card" style="max-width: 680px;" role="dialog" aria-modal="true" aria-labelledby="clinicalReviewTitle">
+        <div class="modal-header">
+            <div>
+                <span class="section-eyebrow" style="color: var(--primary); font-weight: 800;">CLINICAL TRIAGE & DECISION</span>
+                <h2 id="clinicalReviewTitle" style="font-size: 18px; margin-top: 4px;">Review Medical Request</h2>
+            </div>
+            <button type="button" class="modal-close" onclick="closeClinicalReviewModal()" aria-label="Close">×</button>
+        </div>
+
+        <div class="modal-body" style="padding: 20px; max-height: 70vh; overflow-y: auto;">
+            <!-- Patient summary card -->
+            <div id="reviewPatientSummary" style="background: var(--primary-soft); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px; margin-bottom: 16px;">
+                <!-- Dynamic Patient Info -->
+            </div>
+
+            <!-- Pre-existing warning banner -->
+            <div id="reviewAllergyAlert" style="display:none; background: var(--danger-light); border: 1px solid var(--danger); border-radius: var(--radius-md); padding: 10px 14px; margin-bottom: 16px; color: var(--danger); font-size: 13px;">
+                <!-- Dynamic Allergy Alert -->
+            </div>
+
+            <form id="clinicalReviewForm" onsubmit="event.preventDefault(); submitClinicalDecision('approved');">
+                <input type="hidden" id="reviewRequestId" value="">
+                <input type="hidden" id="reviewStudentId" value="">
+
+                <div class="form-group" style="margin-bottom: 14px;">
+                    <label for="reviewTriageAction" style="font-weight: 700; font-size: 13px; display: block; margin-bottom: 6px;">Clinical Triage Decision</label>
+                    <select id="reviewTriageAction" style="width: 100%; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text);" required>
+                        <option value="routine_meds">💊 Routine Consultation & Medication Dispensing</option>
+                        <option value="urgent_dispatch">🚨 Urgent On-Site First Aid & Medication Dispatch</option>
+                        <option value="infirmary_bed">🛏️ Campus Infirmary Bed Admission & Monitoring</option>
+                        <option value="external_hospital">🚑 Immediate External Hospital / Ambulance Transfer</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 14px;">
+                    <label for="reviewPrescription" style="font-weight: 700; font-size: 13px; display: block; margin-bottom: 6px;">
+                        Doctor's Prescription & Dosage Instructions <span style="color: var(--danger);">*</span>
+                    </label>
+                    <textarea
+                        id="reviewPrescription"
+                        rows="3"
+                        placeholder="e.g. Tab Paracetamol 650mg TDS x 3 days after meals, ORS in 1L water..."
+                        style="width: 100%; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text); resize: vertical;"
+                        required
+                    ></textarea>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 14px;">
+                    <label for="reviewRemarks" style="font-weight: 700; font-size: 13px; display: block; margin-bottom: 6px;">
+                        Medical Officer Clinical Remarks / Instructions
+                    </label>
+                    <textarea
+                        id="reviewRemarks"
+                        rows="2"
+                        placeholder="Advice for patient and campus first responders (e.g. Monitor temperature every 2 hours, drink plenty of fluids)..."
+                        style="width: 100%; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text); resize: vertical;"
+                    ></textarea>
+                </div>
+
+                <!-- Info Request Section (collapsible / toggleable) -->
+                <div id="needInfoBox" style="background: var(--info-light); border: 1px dashed var(--info); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 16px;">
+                    <label for="reviewNeedInfoPrompt" style="font-weight: 700; font-size: 12.5px; color: var(--info); display: block; margin-bottom: 4px;">
+                        Need Further Information from Student?
+                    </label>
+                    <input
+                        type="text"
+                        id="reviewNeedInfoPrompt"
+                        placeholder="e.g. How high is the fever? Any vomiting or shortness of breath?"
+                        style="width: 100%; padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px;"
+                    >
+                    <small style="color: var(--text-secondary); font-size: 11.5px; display: block; margin-top: 4px;">
+                        If you need clarification before approving, enter your question above and click "Request Clarification".
+                    </small>
+                </div>
+
+                <div class="modal-actions" style="display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap;">
+                    <button type="button" class="secondary-btn" onclick="closeClinicalReviewModal()">Cancel</button>
+
+                    <button
+                        type="button"
+                        class="admin-btn danger"
+                        onclick="submitClinicalDecision('rejected')"
+                        title="Decline request or refer to external hospital"
+                    >
+                        ✕ Decline / External Refer
+                    </button>
+
+                    <button
+                        type="button"
+                        class="admin-btn"
+                        style="background: var(--warning); border-color: var(--warning); color: #fff;"
+                        onclick="submitClinicalDecision('need_info')"
+                        title="Ask student to clarify symptoms"
+                    >
+                        💬 Request Clarification
+                    </button>
+
+                    <button
+                        type="submit"
+                        class="admin-btn success"
+                        id="submitApprovePrescribeBtn"
+                    >
+                        ✔ Approve & Prescribe
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ======================================
+     ADD CLINICAL REPORT MODAL
+======================================= -->
+<div id="addReportModal" class="modal-overlay" onclick="if(event.target===this)closeAddReportModal()">
+    <div class="modal-card" style="max-width: 600px;" role="dialog" aria-modal="true" aria-labelledby="addReportTitle">
+        <div class="modal-header">
+            <div>
+                <span class="section-eyebrow" style="color: var(--primary); font-weight: 800;">VERIFIED CLINICAL RECORD</span>
+                <h2 id="addReportTitle" style="font-size: 18px; margin-top: 4px;">Add Clinical Report to Student Profile</h2>
+            </div>
+            <button type="button" class="modal-close" onclick="closeAddReportModal()" aria-label="Close">×</button>
+        </div>
+
+        <div class="modal-body" style="padding: 20px; max-height: 70vh; overflow-y: auto;">
+            <p id="addReportStudentName" style="font-weight: 700; color: var(--primary); margin-bottom: 12px; font-size: 14px;">
+                Student: -
+            </p>
+
+            <form id="addReportForm" onsubmit="event.preventDefault(); submitAppendClinicalReport();">
+                <input type="hidden" id="reportTargetUserId" value="">
+
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label for="reportType" style="font-weight: 700; font-size: 13px; display: block; margin-bottom: 6px;">Consultation / Report Type</label>
+                    <select id="reportType" style="width: 100%; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text);" required>
+                        <option value="General Outpatient Consultation">General Outpatient Consultation</option>
+                        <option value="Emergency Incident Triage">Emergency Incident Triage</option>
+                        <option value="Chronic Condition Follow-up">Chronic Condition Follow-up</option>
+                        <option value="Allergy Reaction Incident">Allergy Reaction Incident</option>
+                        <option value="Sports / Campus Injury Examination">Sports / Campus Injury Examination</option>
+                        <option value="Diagnostic Lab Report Evaluation">Diagnostic Lab Report Evaluation</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label for="reportDiagnosis" style="font-weight: 700; font-size: 13px; display: block; margin-bottom: 6px;">Clinical Diagnosis / Assessment <span style="color: var(--danger);">*</span></label>
+                    <input
+                        type="text"
+                        id="reportDiagnosis"
+                        placeholder="e.g. Acute Upper Respiratory Tract Infection / Bronchial Wheezing"
+                        style="width: 100%; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text);"
+                        required
+                    >
+                </div>
+
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label for="reportPrescription" style="font-weight: 700; font-size: 13px; display: block; margin-bottom: 6px;">Prescribed Treatment & Medications</label>
+                    <textarea
+                        id="reportPrescription"
+                        rows="3"
+                        placeholder="e.g. Levocetirizine 5mg OD at night x 5 days, Salbutamol Inhaler 2 puffs PRN..."
+                        style="width: 100%; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text); resize: vertical;"
+                    ></textarea>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <label for="reportDoctorNotes" style="font-weight: 700; font-size: 13px; display: block; margin-bottom: 6px;">Doctor's Advice & Precautions</label>
+                    <textarea
+                        id="reportDoctorNotes"
+                        rows="2"
+                        placeholder="e.g. Patient advised to avoid cold water and rest for 48 hours. Review if fever persists > 38.5°C."
+                        style="width: 100%; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text); resize: vertical;"
+                    ></textarea>
+                </div>
+
+                <div class="modal-actions" style="display: flex; gap: 8px; justify-content: flex-end;">
+                    <button type="button" class="secondary-btn" onclick="closeAddReportModal()">Cancel</button>
+                    <button type="submit" class="primary-btn" id="btnSaveClinicalReport">💾 Save to Student Record</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ======================================
+     FOOTER
+======================================= -->
+<footer class="app-footer" role="contentinfo">
+    <div class="footer-inner">
+        <div class="footer-brand">
+            <div class="footer-logo">
+                <img src="assets/rec-medassist-icon.svg" alt="REC MedAssist" class="footer-logo-img">
+            </div>
+            <span class="footer-brand-title">REC MedAssist</span>
+        </div>
+
+        <nav class="footer-nav" aria-label="Footer navigation">
+            <a href="dashboard.html" class="footer-link">Home</a>
+            <button type="button" class="footer-link-btn" onclick="openPrivacyModal()">Privacy Policy</button>
+            <button type="button" class="footer-link-btn" onclick="openTermsModal()">Terms and Conditions</button>
+            <a href="dashboard.html" class="footer-link">Web App</a>
+            <button type="button" class="footer-link-btn footer-download-btn" onclick="openDownloadModal()">
+                <svg class="footer-download-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Download</span>
+            </button>
+        </nav>
+
+        <p class="footer-copy">
+            © 2026 REC MedAssist • Clinical Health Services
+        </p>
+    </div>
+</footer>
+
+<!-- SVG ICON SPRITE -->
+<svg style="display: none;" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="icon-stethoscope" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4.8 2.5A2.3 2.3 0 0 1 7 4.8V8a5 5 0 0 0 10 0V4.8a2.3 2.3 0 0 1 4.5 0V8a9.5 9.5 0 0 1-8.5 9.45V20a2 2 0 0 1 4 0v1"></path>
+        <circle cx="12" cy="12" r="1.5"></circle>
+    </symbol>
+
+    <symbol id="icon-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+    </symbol>
+
+    <symbol id="icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    </symbol>
+
+    <symbol id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="5"></circle>
+        <line x1="12" y1="1" x2="12" y2="3"></line>
+        <line x1="12" y1="21" x2="12" y2="23"></line>
+        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+        <line x1="1" y1="12" x2="3" y2="12"></line>
+        <line x1="21" y1="12" x2="23" y2="12"></line>
+        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </symbol>
+
+    <symbol id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+    </symbol>
+
+    <symbol id="icon-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+        <polyline points="16 17 21 12 16 7"></polyline>
+        <line x1="21" y1="12" x2="9" y2="12"></line>
+    </symbol>
+
+    <symbol id="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"></polyline>
+    </symbol>
+
+    <symbol id="icon-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+    </symbol>
+
+    <symbol id="icon-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+    </symbol>
+</svg>
+
+<!-- DOWNLOAD MODAL -->
+<div id="downloadModal" class="modal-overlay" onclick="if(event.target===this)closeDownloadModal()">
+    <div class="modal-card download-modal-card" role="dialog" aria-modal="true" aria-labelledby="downloadModalTitle">
+        <div class="modal-header">
+            <div class="download-modal-badge">
+                <img src="assets/rec-medassist-icon.svg" alt="REC MedAssist" class="download-modal-img">
+                <div>
+                    <h3 id="downloadModalTitle">Download REC MedAssist</h3>
+                    <p class="muted">Progressive Web App (PWA)</p>
+                </div>
+            </div>
+            <button type="button" class="modal-close" onclick="closeDownloadModal()" aria-label="Close">×</button>
+        </div>
+        <div class="download-modal-body">
+            <p>Install REC MedAssist on your phone or computer for instant 1-tap emergency medical access even with unstable connection.</p>
+            <div class="download-install-steps">
+                <div class="install-step">
+                    <strong>📱 Android (Chrome):</strong> Tap the 3 dots menu (⋮) and choose <em>"Install App"</em> or <em>"Add to Home screen"</em>.
+                </div>
+                <div class="install-step">
+                    <strong>🍎 iPhone / iPad (Safari):</strong> Tap the Share button (<span style="font-size:16px;">⎋</span>) and select <em>"Add to Home Screen"</em>.
+                </div>
+                <div class="install-step">
+                    <strong>💻 Laptop / Desktop (Chrome/Edge):</strong> Click the Install icon in the browser address bar.
+                </div>
+            </div>
+            <button type="button" class="primary-btn download-btn-action" id="pwaInstallActionBtn" onclick="triggerPwaInstall()">
+                ⚡ Install PWA on Device
+            </button>
+        </div>
+    </div>
+</div>
+
+<script src="firebase-config.js?v=mo-v1"></script>
+<script src="gemini-service.js?v=mo-v1"></script>
+<script src="medical-officer.js?v=mo-v1"></script>
+
+</body>
+</html>
