@@ -26,14 +26,18 @@ function selectRegisterRole(button) {
     }
 
     const idLabel = document.getElementById("regIdLabel");
+    const idInput = document.getElementById("regCollegeId");
 
     if (idLabel) {
         if (role === "Student") {
             idLabel.textContent = "Roll Number";
+            if (idInput) idInput.placeholder = "Enter Roll Number";
         } else if (role === "MedicalOfficer") {
             idLabel.textContent = "Medical License / Reg. No.";
+            if (idInput) idInput.placeholder = "Enter Medical License / Reg. No.";
         } else {
             idLabel.textContent = "Employee ID";
+            if (idInput) idInput.placeholder = "Enter Employee ID";
         }
     }
 }

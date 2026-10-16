@@ -100,10 +100,40 @@ function selectLoginRole(button) {
 
     updateSubtitle();
 
+    // Clear phone input so it shows "Enter 10-digit mobile number"
+    const phoneInput = document.getElementById("loginPhone");
+    if (phoneInput) {
+        phoneInput.value = "";
+        phoneInput.placeholder = "Enter 10-digit mobile number";
+    }
+
+    // Reset OTP verification view back to phone input if active
+    const phoneSection = document.getElementById("phoneInputSection");
+    const otpSection = document.getElementById("otpVerifySection");
+    if (phoneSection && otpSection && otpSection.style.display !== "none") {
+        otpSection.style.display = "none";
+        phoneSection.style.display = "block";
+    }
+
+    // Reset OTP digit inputs
+    document.querySelectorAll(".otp-digit").forEach((digit) => {
+        digit.value = "";
+    });
+
+    // Clear active phone and state
+    currentActivePhone = "";
+    phoneConfirmationResult = null;
+    isSimulatedOtp = false;
+    if (resendTimerInterval) {
+        clearInterval(resendTimerInterval);
+        resendTimerInterval = null;
+    }
+
     const messageEl = document.getElementById("loginMessage");
     if (messageEl) {
         messageEl.textContent = "";
         messageEl.className = "message";
+        messageEl.style.display = "none";
     }
 }
 
