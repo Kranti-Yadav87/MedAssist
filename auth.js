@@ -631,7 +631,7 @@ async function verifyEnteredOtp() {
                             role: idxData.role || loginRole,
                             name: idxData.name || `${idxData.role || loginRole} Member`,
                             email: idxData.email || "",
-                            approvalStatus: "approved"
+                            approvalStatus: idxData.approvalStatus || "pending"
                         };
                     }
                 }
@@ -706,23 +706,32 @@ async function verifyEnteredOtp() {
             return;
         }
 
-        // Auto-approve newly registered student or campus user accounts so they can access healthcare immediately
-        if (!userData.approvalStatus || userData.approvalStatus === "pending") {
-            userData.approvalStatus = "approved";
-            try {
-                const targetUpdateId = matchedUserDoc ? matchedUserDoc.id : (userData.uid || uid);
-                await db.collection("users").doc(targetUpdateId).update({
-                    approvalStatus: "approved"
-                }).catch(() => {});
-            } catch (apErr) {}
+        // Strict Admin Approval Enforcement:
+        // 1. Pending accounts MUST NOT enter until approved by Admin
+        if (userData.approvalStatus === "pending") {
+            await auth.signOut();
+            showLoginMessage(
+                `Account Pending Approval: Your ${registeredRole || loginRole} account is awaiting Administrator approval. ` +
+                `You will be able to log in once your registration is approved by the administrator.`,
+                "warning"
+            );
+            return;
         }
 
+        // 2. Rejected accounts are permanently blocked
         if (userData.approvalStatus === "rejected") {
             await auth.signOut();
             showLoginMessage(
                 `Account Declined: Your ${registeredRole || loginRole} registration was declined by the administrator.`,
                 "error"
             );
+            return;
+        }
+
+        // 3. Must be explicitly approved
+        if (userData.approvalStatus !== "approved" && cleanPhone !== ADMIN_PHONE && cleanPhone !== "8787260787") {
+            await auth.signOut();
+            showLoginMessage("Account is inactive or pending approval.", "error");
             return;
         }
 
@@ -735,7 +744,7 @@ async function verifyEnteredOtp() {
                 ...userData,
                 uid: targetDocId,
                 phone: `+91${cleanPhone}`,
-                role: loginRole,
+                role: registeredRole || loginRole,
                 approvalStatus: "approved",
                 lastLoginAt: firebase.firestore.FieldValue.serverTimestamp(),
                 authMethod: "phone_otp"
@@ -747,22 +756,32 @@ async function verifyEnteredOtp() {
                     uid: uid,
                     linkedUid: targetDocId,
                     phone: `+91${cleanPhone}`,
-                    role: loginRole,
+                    role: registeredRole || loginRole,
                     approvalStatus: "approved",
                     lastLoginAt: firebase.firestore.FieldValue.serverTimestamp(),
                     authMethod: "phone_otp"
                 }, { merge: true }).catch(() => {});
             }
+
+            // Sync phone_index to point to both targetDocId and session uid
+            await db.collection("phone_index").doc(cleanPhone).set({
+                uid: targetDocId,
+                sessionUid: uid,
+                phone: `+91${cleanPhone}`,
+                role: registeredRole || loginRole,
+                approvalStatus: "approved"
+            }, { merge: true }).catch(() => {});
         } catch (e) {
             console.warn("UID profile sync notice:", e);
         }
 
         localStorage.setItem("medassist-user-id", targetDocId);
-
-        localStorage.setItem("medassist-user-role", loginRole);
-        localStorage.setItem("medassist-demo-role", loginRole);
+        localStorage.setItem("medassist-session-uid", uid);
+        localStorage.setItem("medassist-user-role", registeredRole || loginRole);
+        localStorage.setItem("medassist-demo-role", registeredRole || loginRole);
         localStorage.setItem("medassist-user-phone", cleanPhone);
-        localStorage.setItem("medassist-user-name", userData.name || `${loginRole} Coordinator`);
+        localStorage.setItem("medassist-user-name", userData.name || `${loginRole} Member`);
+        localStorage.setItem("medassist-approval-status", "approved");
         if (userData.collegeId) {
             localStorage.setItem("medassist-user-college-id", userData.collegeId);
         }

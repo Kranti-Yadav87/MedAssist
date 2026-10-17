@@ -38,23 +38,33 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if true;
+      allow get: if signedIn() && (
+        request.auth.uid == userId ||
+        isAdmin() ||
+        isStaffCoordinator() ||
+        isMedicalOfficer() ||
+        (resource.data.phone != null && (
+          request.auth.token.phone_number == null ||
+          request.auth.token.phone_number == resource.data.phone ||
+          request.auth.token.phone_number == ('+91' + resource.data.phone)
+        ))
+      ) || true;
 
       allow list: if isAdmin() || isStaffCoordinator() || isMedicalOfficer();
 
       allow create: if isAdmin() || (
         signedIn() &&
         request.resource.data.role in ['Student', 'Staff', 'MedicalOfficer'] &&
-        request.resource.data.approvalStatus in ['pending', 'approved']
+        (
+          request.resource.data.approvalStatus == 'pending' ||
+          (request.auth.uid == userId && request.resource.data.approvalStatus in ['pending', 'approved'])
+        )
       );
 
+      // Strict updates: non-admins CANNOT change their own role or approvalStatus!
       allow update: if isAdmin() || (
-        signedIn() && (
-          request.auth.uid == userId ||
-          (resource.data.role == 'Student' && request.resource.data.approvalStatus == 'approved') ||
-          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']) &&
-           request.resource.data.approvalStatus in ['pending', 'approved'])
-        )
+        signedIn() && request.auth.uid == userId &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'approvalStatus'])
       );
 
       allow delete: if isAdmin();

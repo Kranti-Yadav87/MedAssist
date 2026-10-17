@@ -241,41 +241,42 @@ auth.onAuthStateChanged(async (user) => {
                 currentAdminData = defaultAdmin;
             } else {
                 let foundUser = null;
-                if (cleanPhone) {
+
+                // 1. Check stored target user ID from login
+                const storedUserId = localStorage.getItem("medassist-user-id");
+                if (storedUserId && storedUserId !== user.uid) {
+                    try {
+                        const candidate = await db.collection("users").doc(storedUserId).get();
+                        if (candidate.exists) foundUser = candidate.data();
+                    } catch (e) {}
+                }
+
+                // 2. Check phone index
+                if (!foundUser && cleanPhone) {
+                    try {
+                        const phoneIdx = await db.collection("phone_index").doc(cleanPhone).get();
+                        if (phoneIdx.exists && phoneIdx.data().uid) {
+                            const candidate = await db.collection("users").doc(phoneIdx.data().uid).get();
+                            if (candidate.exists) foundUser = candidate.data();
+                        }
+                    } catch (e) {}
+                }
+
+                // 3. Direct phone query fallback
+                if (!foundUser && cleanPhone) {
                     try {
                         const snap = await db.collection("users").where("phone", "in", [`+91${cleanPhone}`, cleanPhone]).get();
                         if (!snap.empty) {
                             foundUser = snap.docs[0].data();
                         }
                     } catch (e) {}
-                    if (!foundUser) {
-                        try {
-                            const snap = await db.collection("users").where("phone", "==", `+91${cleanPhone}`).get();
-                            if (!snap.empty) foundUser = snap.docs[0].data();
-                        } catch (e) {}
-                    }
-                    if (!foundUser) {
-                        try {
-                            const snap = await db.collection("users").where("phone", "==", cleanPhone).get();
-                            if (!snap.empty) foundUser = snap.docs[0].data();
-                        } catch (e) {}
-                    }
                 }
+
                 if (foundUser) {
                     currentAdminData = foundUser;
                     try {
                         await db.collection("users").doc(user.uid).set(foundUser, { merge: true });
                     } catch (e) {}
-                } else {
-                    const fallbackRole = localStorage.getItem("medassist-user-role");
-                    if (fallbackRole === "Admin" || fallbackRole === "Staff") {
-                        currentAdminData = {
-                            name: localStorage.getItem("medassist-user-name") || `${fallbackRole} User`,
-                            phone: `+91${cleanPhone}`,
-                            role: fallbackRole,
-                            approvalStatus: "approved"
-                        };
-                    }
                 }
 
                 if (!currentAdminData) {
@@ -767,11 +768,34 @@ function createUserCard(id, data) {
 
 async function approveUser(userId) {
     try {
+        let uData = null;
+        try {
+            const userDoc = await db.collection("users").doc(userId).get();
+            if (userDoc.exists) uData = userDoc.data();
+        } catch (e) {}
+
         await db.collection("users").doc(userId).update({
             approvalStatus: "approved",
             approvedAt: firebase.firestore.FieldValue.serverTimestamp(),
             approvedBy: currentAdmin.uid
         });
+
+        // Also sync phone_index so OTP verification immediately reflects approval
+        const phone = (uData?.phone || "").replace(/\D/g, "").slice(-10);
+        if (phone) {
+            await db.collection("phone_index").doc(phone).set({
+                approvalStatus: "approved",
+                approvedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true }).catch(() => {});
+        }
+
+        // If user has a linked phone auth UID document, ensure it is also approved
+        if (uData?.linkedUid && uData.linkedUid !== userId) {
+            await db.collection("users").doc(uData.linkedUid).update({
+                approvalStatus: "approved",
+                approvedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }).catch(() => {});
+        }
 
         showToast("Account Approved", "User account has been approved.", "success");
 
@@ -827,11 +851,25 @@ async function rejectUser(userId) {
         confirmType: "danger",
         onConfirm: async () => {
             try {
+                let uData = null;
+                try {
+                    const userDoc = await db.collection("users").doc(userId).get();
+                    if (userDoc.exists) uData = userDoc.data();
+                } catch (e) {}
+
                 await db.collection("users").doc(userId).update({
                     approvalStatus: "rejected",
                     rejectedAt: firebase.firestore.FieldValue.serverTimestamp(),
                     rejectedBy: currentAdmin.uid
                 });
+
+                const phone = (uData?.phone || "").replace(/\D/g, "").slice(-10);
+                if (phone) {
+                    await db.collection("phone_index").doc(phone).set({
+                        approvalStatus: "rejected",
+                        rejectedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    }, { merge: true }).catch(() => {});
+                }
 
                 showToast("Account Rejected", "Registration was marked as rejected.", "warning");
 

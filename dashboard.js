@@ -1643,6 +1643,14 @@ auth.onAuthStateChanged(async (user) => {
             }
         } else {
             currentUserData = userDoc.data();
+            if (userDoc.id !== user.uid) {
+                db.collection("users").doc(user.uid).set({
+                    ...currentUserData,
+                    uid: user.uid,
+                    linkedUid: userDoc.id,
+                    approvalStatus: currentUserData.approvalStatus
+                }, { merge: true }).catch(() => {});
+            }
         }
 
         // Validate allowed roles: Student, Staff, and Admin

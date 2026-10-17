@@ -131,6 +131,28 @@ auth.onAuthStateChanged(async (user) => {
 
         let userDoc = await db.collection("users").doc(user.uid).get();
 
+        if (!userDoc.exists) {
+            // Check stored target user ID
+            const storedUserId = localStorage.getItem("medassist-user-id");
+            if (storedUserId && storedUserId !== user.uid) {
+                try {
+                    const candidate = await db.collection("users").doc(storedUserId).get();
+                    if (candidate.exists) userDoc = candidate;
+                } catch (e) {}
+            }
+        }
+
+        if (!userDoc.exists && cleanPhone) {
+            // Check phone index
+            try {
+                const phoneIdx = await db.collection("phone_index").doc(cleanPhone).get();
+                if (phoneIdx.exists && phoneIdx.data().uid) {
+                    const candidate = await db.collection("users").doc(phoneIdx.data().uid).get();
+                    if (candidate.exists) userDoc = candidate;
+                }
+            } catch (e) {}
+        }
+
         if (!userDoc.exists && cleanPhone === "7052183114") {
             const defaultMo = {
                 name: "Dr. S. K. Sharma",
@@ -148,14 +170,25 @@ auth.onAuthStateChanged(async (user) => {
             currentMoData = defaultMo;
         } else if (userDoc.exists) {
             currentMoData = userDoc.data();
+            if (userDoc.id !== user.uid) {
+                db.collection("users").doc(user.uid).set({
+                    ...currentMoData,
+                    uid: user.uid,
+                    linkedUid: userDoc.id,
+                    approvalStatus: currentMoData.approvalStatus
+                }, { merge: true }).catch(() => {});
+            }
         } else {
-            initDemoMedicalOfficerSession();
+            showToast("Account Not Found", "No registered Medical Officer account found.", "error");
+            await auth.signOut();
+            setTimeout(() => { window.location.href = "index.html"; }, 1500);
             return;
         }
 
         // Verify role authorization
         if (currentMoData.role !== "MedicalOfficer" && currentMoData.role !== "Admin") {
             showToast("Access Denied", "Your account is not authorized as a Medical Officer.", "error");
+            await auth.signOut();
             setTimeout(() => {
                 window.location.href = "dashboard.html";
             }, 1800);
@@ -164,6 +197,7 @@ auth.onAuthStateChanged(async (user) => {
 
         if (currentMoData.approvalStatus !== "approved") {
             showToast("Pending Approval", "Your Medical Officer account is awaiting Admin approval.", "error");
+            await auth.signOut();
             setTimeout(() => {
                 window.location.href = "index.html";
             }, 1800);

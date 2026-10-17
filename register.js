@@ -295,11 +295,9 @@ async function handleRegisterSubmit(event) {
 
                 // Only Student / Staff / MedicalOfficer can be
                 // created through registration.
-                role: selectedRegisterRole,
-
-                // All student and campus registrations are approved
-                // so users can immediately access campus medical assistance.
-                approvalStatus: "approved",
+                // All newly registered accounts require Administrator
+                // approval before they can sign in to the portal.
+                approvalStatus: "pending",
 
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()
             });
@@ -312,7 +310,7 @@ async function handleRegisterSubmit(event) {
                 role: selectedRegisterRole,
                 name: name,
                 email: email,
-                approvalStatus: "approved",
+                approvalStatus: "pending",
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()
             });
         } catch (idxErr) {
@@ -355,7 +353,7 @@ async function handleRegisterSubmit(event) {
                 department: department,
                 bloodGroup: bloodGroup,
                 role: selectedRegisterRole,
-                approvalStatus: "approved"
+                approvalStatus: "pending"
             }));
         } catch (e) {}
 
@@ -363,18 +361,18 @@ async function handleRegisterSubmit(event) {
         // Registration Successful
         // --------------------------------
         showRegisterMessage(
-            "Registration successful! Your account is activated. Redirecting to login...",
+            "Registration submitted successfully! Your account is awaiting Administrator approval. You will be able to log in once your registration is approved.",
             "success"
         );
 
-        // Sign out temporary session so user logs in cleanly with OTP.
+        // Sign out temporary session so user cannot access dashboard until approved.
         await auth.signOut();
 
         // Give the success message a moment
         // before redirecting.
         setTimeout(() => {
             window.location.href = "index.html";
-        }, 1200);
+        }, 1800);
 
     } catch (error) {
         console.error("Registration error:", error);
