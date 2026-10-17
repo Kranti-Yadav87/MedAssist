@@ -297,6 +297,7 @@ async function handleRegisterSubmit(event) {
                 // created through registration.
                 // All newly registered accounts require Administrator
                 // approval before they can sign in to the portal.
+                role: ["Student", "Staff", "MedicalOfficer"].includes(selectedRegisterRole) ? selectedRegisterRole : "Student",
                 approvalStatus: "pending",
 
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()

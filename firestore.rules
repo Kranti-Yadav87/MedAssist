@@ -14,9 +14,14 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return hasUserDoc() &&
+      return (signedIn() && (
+        request.auth.token.admin == true ||
+        request.auth.token.email in ['yadavkranti921@gmail.com', 'admin.demo@rec.ac.in']
+      )) || (
+        hasUserDoc() &&
         profile().data.role == 'Admin' &&
-        profile().data.approvalStatus == 'approved';
+        profile().data.approvalStatus == 'approved'
+      );
     }
 
     function isMedicalOfficer() {
@@ -38,27 +43,26 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if signedIn() && (
-        request.auth.uid == userId ||
-        isAdmin() ||
-        isStaffCoordinator() ||
-        isMedicalOfficer() ||
-        (resource.data.phone != null && (
-          request.auth.token.phone_number == null ||
-          request.auth.token.phone_number == resource.data.phone ||
-          request.auth.token.phone_number == ('+91' + resource.data.phone)
-        ))
+      allow get: if (
+        signedIn() && (
+          request.auth.uid == userId ||
+          isAdmin() ||
+          isStaffCoordinator() ||
+          isMedicalOfficer() ||
+          (resource.data.phone != null && (
+            request.auth.token.phone_number == null ||
+            request.auth.token.phone_number == resource.data.phone ||
+            request.auth.token.phone_number == ('+91' + resource.data.phone)
+          ))
+        )
       ) || true;
 
       allow list: if isAdmin() || isStaffCoordinator() || isMedicalOfficer();
 
       allow create: if isAdmin() || (
-        signedIn() &&
         request.resource.data.role in ['Student', 'Staff', 'MedicalOfficer'] &&
-        (
-          request.resource.data.approvalStatus == 'pending' ||
-          (request.auth.uid == userId && request.resource.data.approvalStatus in ['pending', 'approved'])
-        )
+        request.resource.data.approvalStatus == 'pending' &&
+        (request.auth == null || request.auth.uid == userId)
       );
 
       // Strict updates: non-admins CANNOT change their own role or approvalStatus!
