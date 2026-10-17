@@ -433,6 +433,24 @@ function createMoRequestCard(req) {
         `;
     }
 
+    // Attached past medical report / allergy scan (if student uploaded/attached one)
+    let attachedReportBadgeHTML = "";
+    if (req.attachedReport) {
+        attachedReportBadgeHTML = `
+            <div style="margin-top: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                <div style="font-size: 12px; display: flex; align-items: center; gap: 6px; min-width: 0;">
+                    <span>📎</span>
+                    <strong style="color: var(--text); white-space: nowrap;">Past Medical Report:</strong>
+                    <span style="color: var(--text-secondary); text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">${escapeHTML(req.attachedReport.title)}</span>
+                    <span class="status-badge" style="font-size: 10px; padding: 1px 5px; flex-shrink: 0;">${escapeHTML(req.attachedReport.category || 'Record')}</span>
+                </div>
+                <button type="button" class="admin-btn" style="padding: 3px 8px; font-size: 11px; flex-shrink: 0;" onclick='openMoDocumentViewer(${JSON.stringify(req.attachedReport)})'>
+                    👁️ View Scan
+                </button>
+            </div>
+        `;
+    }
+
     return `
         <div class="admin-card ${isUrgent ? 'urgent' : ''}" id="card_${req.id}">
             <div class="admin-card-header">
@@ -453,6 +471,7 @@ function createMoRequestCard(req) {
                 <p class="request-time">Submitted: ${escapeHTML(date)}</p>
 
                 ${healthBadgesHTML}
+                ${attachedReportBadgeHTML}
                 ${reviewDetailsHTML}
 
                 ${cleanPhone ? `
@@ -547,7 +566,126 @@ function openClinicalReviewModal(requestId) {
     remarksInput.value = req.moRemarks || "";
     promptInput.value = req.needInfoPrompt || "";
 
+    // Render attached & historical reports for clinical review
+    const reportsSec = document.getElementById("reviewAttachedReportsSection");
+    const reportsList = document.getElementById("reviewAttachedReportsList");
+    const reportsCount = document.getElementById("reviewAttachedReportsCount");
+
+    let combinedDocs = [];
+    if (req.attachedReport) {
+        combinedDocs.push({ ...req.attachedReport, isDirectlyAttached: true });
+    }
+
+    renderMoReviewReportsList(combinedDocs, reportsSec, reportsList, reportsCount);
+
+    if (req.userId) {
+        db.collection("medical_profiles").doc(req.userId).get().then((docSnap) => {
+            if (docSnap.exists) {
+                const data = docSnap.data() || {};
+                const userReports = data.userReports || [];
+                userReports.forEach((ur) => {
+                    if (!combinedDocs.some(d => d.id === ur.id)) {
+                        combinedDocs.push({ ...ur, isDirectlyAttached: false });
+                    }
+                });
+                renderMoReviewReportsList(combinedDocs, reportsSec, reportsList, reportsCount);
+            }
+        }).catch((e) => {
+            console.warn("Could not fetch student past reports:", e);
+        });
+    }
+
     modal.classList.add("active");
+}
+
+function renderMoReviewReportsList(docs, secEl, listEl, countEl) {
+    if (!secEl || !listEl) return;
+    if (!docs || docs.length === 0) {
+        secEl.style.display = "none";
+        return;
+    }
+
+    secEl.style.display = "block";
+    if (countEl) countEl.textContent = `${docs.length} Document${docs.length > 1 ? 's' : ''}`;
+
+    listEl.innerHTML = docs.map((doc) => {
+        const isPdf = (doc.fileType || "").includes("pdf") || (doc.fileData || "").startsWith("data:application/pdf");
+        const categoryIcon = doc.category === "Allergy Report" ? "⚠️" : (doc.category === "Past Prescription" ? "💊" : (doc.category === "Diagnostic / Lab Test" ? "🔬" : (doc.category === "X-Ray / Scan" ? "🩻" : "📄")));
+
+        return `
+            <div style="background:var(--surface-hover); border:${doc.isDirectlyAttached ? '1.5px solid var(--primary)' : '1px solid var(--border)'}; border-radius:6px; padding:9px 12px; font-size:12.5px; display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div style="flex:1; min-width:0;">
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                        ${doc.isDirectlyAttached ? '<span style="background:var(--primary); color:#fff; font-size:10px; font-weight:800; padding:1px 6px; border-radius:10px;">ATTACHED TO THIS REQUEST</span>' : ''}
+                        <strong style="color:var(--text); font-size:13px;">${categoryIcon} ${escapeHTML(doc.title)}</strong>
+                        <span class="status-badge" style="font-size:10px; padding:1px 5px;">${escapeHTML(doc.category || 'Record')}</span>
+                        ${isPdf ? '<span class="status-badge" style="background:#fee2e2; color:#b91c1c; font-size:10px; padding:1px 5px;">PDF</span>' : '<span class="status-badge" style="background:#e0e7ff; color:#3730a3; font-size:10px; padding:1px 5px;">PHOTO</span>'}
+                    </div>
+                    ${doc.conditionTag ? `<div style="color:var(--danger); font-size:11.5px; margin-top:3px;"><strong>Allergy/Condition Tag:</strong> ⚠️ ${escapeHTML(doc.conditionTag)}</div>` : ''}
+                    <div style="color:var(--text-secondary); font-size:11px; margin-top:2px;">
+                        Date: ${escapeHTML(doc.reportDate || '-')} • File: ${escapeHTML(doc.fileName || 'scan')} ${doc.fileSize ? `(${escapeHTML(doc.fileSize)})` : ''}
+                    </div>
+                    ${doc.notes ? `<div style="color:var(--muted); font-size:11.5px; margin-top:3px; font-style:italic;">Student Notes: ${escapeHTML(doc.notes)}</div>` : ''}
+                </div>
+                <button type="button" class="admin-btn" style="padding:4px 10px; font-size:11.5px; flex-shrink:0;" onclick='openMoDocumentViewer(${JSON.stringify(doc)})'>
+                    👁️ View Document
+                </button>
+            </div>
+        `;
+    }).join("");
+}
+
+function openMoDocumentViewer(report) {
+    if (!report) return;
+    const modal = document.getElementById("documentViewerModal");
+    const titleEl = document.getElementById("docViewerTitle");
+    const catEl = document.getElementById("docViewerCategory");
+    const metaEl = document.getElementById("docViewerMeta");
+    const contentEl = document.getElementById("docViewerContent");
+    const downloadBtn = document.getElementById("docViewerDownloadBtn");
+
+    if (!modal) return;
+
+    if (titleEl) titleEl.textContent = report.title || "Medical Report";
+    if (catEl) catEl.textContent = report.category || "MEDICAL DOCUMENT";
+
+    if (metaEl) {
+        metaEl.innerHTML = `
+            <span><strong>Date:</strong> ${escapeHTML(report.reportDate || '-')}</span>
+            ${report.conditionTag ? `<span style="color:var(--danger);"><strong>Allergy / Condition:</strong> ⚠️ ${escapeHTML(report.conditionTag)}</span>` : ''}
+            <span><strong>File:</strong> ${escapeHTML(report.fileName || 'scan')} ${report.fileSize ? `(${escapeHTML(report.fileSize)})` : ''}</span>
+            ${report.notes ? `<div style="width:100%; color:var(--text-secondary); margin-top:3px;"><strong>Student Notes:</strong> ${escapeHTML(report.notes)}</div>` : ''}
+        `;
+    }
+
+    if (downloadBtn) {
+        downloadBtn.href = report.fileData || "#";
+        const safeName = (report.title || "medical_report").replace(/[^a-zA-Z0-9_-]/g, "_");
+        const ext = (report.fileType || "").includes("pdf") ? ".pdf" : ".jpg";
+        downloadBtn.download = report.fileName || (safeName + ext);
+    }
+
+    if (contentEl) {
+        const isPdf = (report.fileType || "").includes("pdf") || (report.fileData || "").startsWith("data:application/pdf");
+        if (isPdf) {
+            contentEl.innerHTML = `
+                <iframe src="${report.fileData}" style="width:100%; height:60vh; border:none; border-radius:6px; background:#fff;" title="${escapeHTML(report.title)}"></iframe>
+            `;
+        } else {
+            contentEl.innerHTML = `
+                <img src="${report.fileData}" alt="${escapeHTML(report.title)}" style="max-width:100%; max-height:60vh; object-fit:contain; border-radius:6px; box-shadow:0 4px 16px rgba(0,0,0,0.4);">
+            `;
+        }
+    }
+
+    modal.classList.add("active");
+}
+
+function closeDocumentViewerModal() {
+    const modal = document.getElementById("documentViewerModal");
+    if (modal) modal.classList.remove("active");
+    const contentEl = document.getElementById("docViewerContent");
+    if (contentEl) contentEl.innerHTML = "";
 }
 
 function closeClinicalReviewModal() {
@@ -673,7 +811,8 @@ function loadStudentMedicalProfiles() {
                         conditions: medicalData.conditions || userData.conditions || "",
                         emergencyContactName: medicalData.emergencyContactName || userData.emergencyContactName || "",
                         emergencyContactPhone: medicalData.emergencyContactPhone || userData.emergencyContactPhone || "",
-                        reports: medicalData.reports || []
+                        reports: medicalData.reports || [],
+                        userReports: medicalData.userReports || []
                     });
                 }
 
@@ -746,6 +885,31 @@ function createStudentProfileCard(student) {
         `;
     }
 
+    // Student-uploaded past medical records / allergy scans
+    let userReportsHTML = "";
+    if (student.userReports && student.userReports.length > 0) {
+        userReportsHTML = `
+            <div style="margin-top: 10px; border-top: 1px dashed var(--border); padding-top: 8px;">
+                <strong style="font-size: 12px; color: var(--danger);">📁 Student-Uploaded Past Reports & Allergy Scans (${student.userReports.length}):</strong>
+                <div style="display:flex; flex-direction:column; gap:6px; margin-top:6px; max-height:130px; overflow-y:auto;">
+                    ${student.userReports.map(rep => `
+                        <div style="background:var(--surface); border:1px solid var(--border); border-radius:4px; padding:6px 8px; font-size:12px; display:flex; justify-content:space-between; align-items:center;">
+                            <div style="flex:1; min-width:0;">
+                                <div style="font-weight:700; color:var(--text); text-overflow:ellipsis; overflow:hidden; white-space:nowrap;">${escapeHTML(rep.title)}</div>
+                                <div style="color:var(--text-secondary); font-size:11px;">
+                                    ${escapeHTML(rep.category || 'Record')} ${rep.conditionTag ? `• ⚠️ ${escapeHTML(rep.conditionTag)}` : ''} • ${escapeHTML(rep.reportDate || '-')}
+                                </div>
+                            </div>
+                            <button type="button" class="admin-btn" style="padding:2px 8px; font-size:11px; flex-shrink:0;" onclick='openMoDocumentViewer(${JSON.stringify(rep)})'>
+                                👁️ View
+                            </button>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+
     return `
         <div class="admin-card" id="student_card_${student.id}">
             <div class="admin-card-header">
@@ -766,6 +930,7 @@ function createStudentProfileCard(student) {
                 ${student.emergencyContactPhone ? `<p><strong>Emergency Contact:</strong> ${escapeHTML(student.emergencyContactName || 'Kin')} (${escapeHTML(student.emergencyContactPhone)})</p>` : ''}
 
                 ${reportsTimelineHTML}
+                ${userReportsHTML}
             </div>
 
             <div class="admin-actions">

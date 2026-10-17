@@ -1225,6 +1225,24 @@
                     <span id="requestHealthBadgeText">Medical ID Attached</span>
                 </div>
 
+                <!-- Attach Pre-existing Medical Report / Allergy Scan -->
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <label for="requestAttachedReport" style="margin-bottom: 0; font-size: 13px; font-weight: 600;">
+                            📎 Attach Past Medical Report / Allergy Scan (Optional)
+                        </label>
+                        <button type="button" class="admin-btn success" onclick="openUploadPastReportModal()" style="font-size: 11px; padding: 3px 8px;">
+                            + Upload New
+                        </button>
+                    </div>
+                    <select id="requestAttachedReport" style="width: 100%; padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px;">
+                        <option value="">No past report attached</option>
+                    </select>
+                    <small id="requestAllergyWarningHint" style="display: none; color: var(--warning); font-size: 11.5px; margin-top: 4px;">
+                        ⚠️ You have recorded allergies in your Health Passport. Attaching past reports helps the Medical Officer avoid contraindicated medicines.
+                    </small>
+                </div>
+
                 <!-- Actions -->
                 <div class="modal-actions">
 
@@ -1306,6 +1324,26 @@
                     <input type="text" id="healthConditions" placeholder="e.g. Asthma, Diabetes, Migraine (or 'None')">
                 </div>
 
+                <!-- PRE-EXISTING MEDICAL RECORDS & ALLERGY SCANS (STUDENT UPLOADS) -->
+                <div id="passportUserReportsSection" style="margin-top: 16px; border-top: 1px dashed var(--border); padding-top: 14px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+                        <div>
+                            <span style="font-weight:700; font-size:13px; color:var(--text); display:flex; align-items:center; gap:6px;">
+                                📁 Pre-existing Medical Reports & Allergy Scans
+                            </span>
+                            <p style="font-size:11.5px; color:var(--muted); margin:2px 0 0 0;">
+                                Upload previous prescriptions, allergy tests, or scans (PDF, JPG, PNG) so Medical Officer can suggest safe medicines.
+                            </p>
+                        </div>
+                        <button type="button" class="admin-btn success" onclick="openUploadPastReportModal()" style="font-size:11.5px; padding:5px 10px; white-space:nowrap;">
+                            ➕ Upload Report
+                        </button>
+                    </div>
+                    <div id="passportUserReportsList" style="max-height: 180px; overflow-y: auto; display:flex; flex-direction:column; gap:8px;">
+                        <!-- Dynamic list of student's uploaded reports -->
+                    </div>
+                </div>
+
                 <!-- VERIFIED DOCTOR REPORTS LIST -->
                 <div id="passportVerifiedReportsSection" style="margin-top: 16px; border-top: 1px dashed var(--border); padding-top: 12px; display: none;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
@@ -1322,6 +1360,109 @@
                     <button type="submit" class="primary-btn" id="savePassportBtn">Save Medical ID</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- ======================================
+         UPLOAD PAST MEDICAL REPORT MODAL
+    ======================================= -->
+    <div id="uploadPastReportModal" class="modal-overlay" onclick="if(event.target===this)closeUploadPastReportModal()">
+        <div class="modal-card" style="max-width: 540px;" role="dialog" aria-modal="true" aria-labelledby="uploadReportTitle">
+            <div class="modal-header">
+                <div>
+                    <span class="section-eyebrow" style="color:var(--primary);">HEALTH PASSPORT</span>
+                    <h2 id="uploadReportTitle" style="font-size:18px; margin-top:2px;">Upload Medical Report / Allergy Scan</h2>
+                </div>
+                <button type="button" class="modal-close" onclick="closeUploadPastReportModal()" aria-label="Close">×</button>
+            </div>
+
+            <form id="uploadPastReportForm" onsubmit="event.preventDefault(); handleSavePastReport();">
+                <div class="form-group">
+                    <label for="pastReportTitle">Report / Document Title <span style="color:var(--danger);">*</span></label>
+                    <input type="text" id="pastReportTitle" placeholder="e.g. Skin Allergy Test, Asthma Inhaler Prescription 2024" required>
+                </div>
+
+                <div class="health-grid-2">
+                    <div class="form-group">
+                        <label for="pastReportCategory">Category</label>
+                        <select id="pastReportCategory" required>
+                            <option value="Allergy Report">⚠️ Drug / Food Allergy Report</option>
+                            <option value="Pre-existing Condition">🩺 Chronic Condition / Disease</option>
+                            <option value="Past Prescription">💊 Previous Doctor Prescription</option>
+                            <option value="Diagnostic / Lab Test">🔬 Blood / Lab / Diagnostic Test</option>
+                            <option value="X-Ray / Scan">🩻 X-Ray / CT / Ultrasound Scan</option>
+                            <option value="Other Medical Record">📄 Other Medical Record</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="pastReportDate">Report / Test Date</label>
+                        <input type="date" id="pastReportDate">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="pastReportCondition">Specific Allergy / Condition Tag</label>
+                    <input type="text" id="pastReportCondition" placeholder="e.g. Penicillin, Bronchial Asthma, Paracetamol, Dust">
+                    <small style="color:var(--muted); font-size:11.5px;">Mention specific medicines or allergy triggers so the Medical Officer can cross-check before prescribing medicines.</small>
+                </div>
+
+                <div class="form-group">
+                    <label>Choose File (PDF, JPG, PNG, WEBP) <span style="color:var(--danger);">*</span></label>
+                    <div class="file-upload-dropzone" id="reportDropzone" onclick="document.getElementById('pastReportFileInput').click()">
+                        <input type="file" id="pastReportFileInput" accept=".pdf,image/png,image/jpeg,image/webp,image/jpg" style="display:none;" onchange="handlePastReportFileSelect(event)">
+                        <div id="dropzoneEmpty">
+                            <div style="font-size:26px; margin-bottom:6px;">📤</div>
+                            <strong style="font-size:13px; color:var(--text);">Click or Drag to Upload Document</strong>
+                            <div style="font-size:11.5px; color:var(--muted); margin-top:3px;">Supports PDF, JPG, PNG (Max 5MB)</div>
+                        </div>
+                        <div id="dropzonePreview" style="display:none; align-items:center; gap:12px; width:100%;">
+                            <div id="dropzoneThumbContainer" style="width:50px; height:50px; border-radius:6px; overflow:hidden; background:var(--surface-hover); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                <img id="dropzoneThumb" src="" alt="Preview" style="width:100%; height:100%; object-fit:cover; display:none;">
+                                <span id="dropzonePdfIcon" style="font-size:24px; display:none;">📄</span>
+                            </div>
+                            <div style="flex:1; min-width:0; text-align:left;">
+                                <div id="dropzoneFileName" style="font-size:12.5px; font-weight:700; color:var(--text); text-overflow:ellipsis; overflow:hidden; white-space:nowrap;"></div>
+                                <div id="dropzoneFileSize" style="font-size:11.5px; color:var(--muted);"></div>
+                            </div>
+                            <button type="button" class="modal-close" style="font-size:16px; padding:4px 8px;" onclick="event.stopPropagation(); clearPastReportFile();" title="Remove file">×</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="pastReportNotes">Notes / Doctor's Advice (Optional)</label>
+                    <textarea id="pastReportNotes" rows="2" placeholder="e.g. Advised to avoid NSAIDs, taking Montelukast 10mg daily..."></textarea>
+                </div>
+
+                <div class="modal-actions" style="margin-top:16px;">
+                    <button type="button" class="secondary-btn" onclick="closeUploadPastReportModal()">Cancel</button>
+                    <button type="submit" class="primary-btn" id="savePastReportBtn">Save to Health Passport</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ======================================
+         DOCUMENT VIEWER MODAL (PDF / IMAGE)
+    ======================================= -->
+    <div id="documentViewerModal" class="modal-overlay" onclick="if(event.target===this)closeDocumentViewerModal()">
+        <div class="modal-card" style="max-width: 820px; width: 94%; max-height: 90vh; display:flex; flex-direction:column;" role="dialog" aria-modal="true" aria-labelledby="docViewerTitle">
+            <div class="modal-header">
+                <div>
+                    <span class="section-eyebrow" id="docViewerCategory" style="color:var(--primary);">MEDICAL DOCUMENT</span>
+                    <h2 id="docViewerTitle" style="font-size:17px; margin-top:2px;">Medical Report View</h2>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <a id="docViewerDownloadBtn" href="" download="medical-report" class="admin-btn" style="padding:6px 12px; font-size:12px; text-decoration:none;">⬇ Download</a>
+                    <button type="button" class="modal-close" onclick="closeDocumentViewerModal()" aria-label="Close">×</button>
+                </div>
+            </div>
+            <div id="docViewerMeta" style="background:var(--surface-hover); padding:8px 12px; border-radius:6px; font-size:12px; margin-bottom:12px; display:flex; gap:14px; flex-wrap:wrap;">
+                <!-- Metadata tags -->
+            </div>
+            <div id="docViewerContent" style="flex:1; min-height:350px; max-height:65vh; overflow:auto; display:flex; align-items:center; justify-content:center; background:#0d1117; border-radius:8px; padding:10px;">
+                <!-- Dynamic <img> or <iframe/embed> -->
+            </div>
         </div>
     </div>
 

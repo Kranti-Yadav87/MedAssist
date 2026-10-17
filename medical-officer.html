@@ -270,6 +270,19 @@
                 <!-- Dynamic Allergy Alert -->
             </div>
 
+            <!-- Student's Attached Medical Reports & Allergy Scans -->
+            <div id="reviewAttachedReportsSection" style="display:none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 16px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <strong style="font-size:13px; color:var(--primary); display:flex; align-items:center; gap:6px;">
+                        📁 Attached Medical Report & Student Health Records
+                    </strong>
+                    <span id="reviewAttachedReportsCount" style="font-size:11px; background:var(--primary-light); color:var(--primary); padding:2px 8px; border-radius:12px; font-weight:700;">0 Documents</span>
+                </div>
+                <div id="reviewAttachedReportsList" style="display:flex; flex-direction:column; gap:8px; max-height:180px; overflow-y:auto;">
+                    <!-- Dynamic Document Cards with View Button -->
+                </div>
+            </div>
+
             <form id="clinicalReviewForm" onsubmit="event.preventDefault(); submitClinicalDecision('approved');">
                 <input type="hidden" id="reviewRequestId" value="">
                 <input type="hidden" id="reviewStudentId" value="">
@@ -518,6 +531,28 @@
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
     </symbol>
 </svg>
+
+<!-- DOCUMENT VIEWER MODAL (PDF / IMAGE) -->
+<div id="documentViewerModal" class="modal-overlay" onclick="if(event.target===this)closeDocumentViewerModal()">
+    <div class="modal-card" style="max-width: 820px; width: 94%; max-height: 90vh; display:flex; flex-direction:column;" role="dialog" aria-modal="true" aria-labelledby="docViewerTitle">
+        <div class="modal-header">
+            <div>
+                <span class="section-eyebrow" id="docViewerCategory" style="color:var(--primary);">MEDICAL DOCUMENT</span>
+                <h2 id="docViewerTitle" style="font-size:17px; margin-top:2px;">Medical Report View</h2>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <a id="docViewerDownloadBtn" href="" download="medical-report" class="admin-btn" style="padding:6px 12px; font-size:12px; text-decoration:none;">⬇ Download</a>
+                <button type="button" class="modal-close" onclick="closeDocumentViewerModal()" aria-label="Close">×</button>
+            </div>
+        </div>
+        <div id="docViewerMeta" style="background:var(--surface-hover); padding:8px 12px; border-radius:6px; font-size:12px; margin-bottom:12px; display:flex; gap:14px; flex-wrap:wrap;">
+            <!-- Metadata tags -->
+        </div>
+        <div id="docViewerContent" style="flex:1; min-height:350px; max-height:65vh; overflow:auto; display:flex; align-items:center; justify-content:center; background:#0d1117; border-radius:8px; padding:10px;">
+            <!-- Dynamic <img> or <iframe/embed> -->
+        </div>
+    </div>
+</div>
 
 <!-- DOWNLOAD MODAL -->
 <div id="downloadModal" class="modal-overlay" onclick="if(event.target===this)closeDownloadModal()">

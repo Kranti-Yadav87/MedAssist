@@ -11,6 +11,9 @@ let userHealthProfile = {
     allergies: "",
     conditions: ""
 };
+let userPastReports = [];
+let currentSelectedReportFile = null;
+let currentSelectedReportDataUrl = "";
 let selectedService = "";
 let requestSubmitting = false;
 
@@ -837,6 +840,9 @@ function openMedicalPassport() {
         selectBloodGroup(userHealthProfile.bloodGroup);
     }
 
+    // Render student's uploaded past medical reports
+    renderPassportUserReportsList();
+
     // Render verified reports if available
     const reportsSec = document.getElementById("passportVerifiedReportsSection");
     const reportsList = document.getElementById("passportReportsList");
@@ -880,6 +886,386 @@ function selectBloodGroup(group) {
     document.querySelectorAll(".blood-btn").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.blood === group);
     });
+}
+
+// ----------------------------------------
+// PAST MEDICAL REPORTS & ALLERGY SCANS (CRUD)
+// ----------------------------------------
+
+function renderPassportUserReportsList() {
+    const container = document.getElementById("passportUserReportsList");
+    if (!container) return;
+
+    if (!userPastReports || userPastReports.length === 0) {
+        container.innerHTML = `
+            <div style="text-align:center; padding:16px 10px; background:var(--surface-hover); border:1px dashed var(--border); border-radius:8px; color:var(--muted); font-size:12px;">
+                No past medical reports uploaded yet.<br>
+                <span style="font-size:11px;">Click <strong>+ Upload Report</strong> to add previous allergy tests, prescriptions, or scans (PDF, JPG, PNG).</span>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = userPastReports.map(rep => {
+        const isPdf = (rep.fileType || "").includes("pdf") || (rep.fileData || "").startsWith("data:application/pdf");
+        const categoryIcon = rep.category === "Allergy Report" ? "⚠️" : (rep.category === "Past Prescription" ? "💊" : (rep.category === "Diagnostic / Lab Test" ? "🔬" : (rep.category === "X-Ray / Scan" ? "🩻" : "📄")));
+
+        return `
+            <div style="background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:10px 12px; font-size:12px; display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+                <div style="flex:1; min-width:0;">
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                        <span style="font-weight:700; color:var(--text); font-size:13px;">${categoryIcon} ${escapeHTML(rep.title)}</span>
+                        <span class="status-badge" style="background:var(--primary-soft); color:var(--primary); font-size:10.5px; padding:1px 6px;">${escapeHTML(rep.category || 'Medical Record')}</span>
+                        ${isPdf ? '<span class="status-badge" style="background:#fee2e2; color:#b91c1c; font-size:10px; padding:1px 5px;">PDF</span>' : '<span class="status-badge" style="background:#e0e7ff; color:#3730a3; font-size:10px; padding:1px 5px;">PHOTO</span>'}
+                    </div>
+                    ${rep.conditionTag ? `<div style="color:var(--danger); font-size:11.5px; margin-top:3px;"><strong>Allergy/Condition Tag:</strong> ⚠️ ${escapeHTML(rep.conditionTag)}</div>` : ''}
+                    <div style="color:var(--text-secondary); font-size:11px; margin-top:2px;">
+                        Date: ${escapeHTML(rep.reportDate || '-')} • File: ${escapeHTML(rep.fileName || 'scan')} ${rep.fileSize ? `(${escapeHTML(rep.fileSize)})` : ''}
+                    </div>
+                    ${rep.notes ? `<div style="color:var(--muted); font-size:11.5px; margin-top:4px; font-style:italic;">Notes: ${escapeHTML(rep.notes)}</div>` : ''}
+                </div>
+                <div style="display:flex; gap:6px; flex-shrink:0;">
+                    <button type="button" class="admin-btn" style="padding:4px 8px; font-size:11px;" onclick="openDocumentViewerById('${rep.id}')" title="View Document">
+                        👁️ View
+                    </button>
+                    <button type="button" class="admin-btn danger" style="padding:4px 8px; font-size:11px;" onclick="deletePastReport('${rep.id}')" title="Delete">
+                        🗑️
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+function populateRequestAttachedReportsDropdown() {
+    const select = document.getElementById("requestAttachedReport");
+    const warningHint = document.getElementById("requestAllergyWarningHint");
+    if (!select) return;
+
+    select.innerHTML = `<option value="">No past report attached</option>`;
+
+    if (userPastReports && userPastReports.length > 0) {
+        userPastReports.forEach(r => {
+            const opt = document.createElement("option");
+            opt.value = r.id;
+            opt.textContent = `📎 [${r.category}] ${r.title} ${r.conditionTag ? `(${r.conditionTag})` : ''}`;
+            select.appendChild(opt);
+        });
+    }
+
+    if (warningHint) {
+        const hasAllergies = (userHealthProfile.allergies && userHealthProfile.allergies.toLowerCase() !== "none") ||
+                             userPastReports.some(r => r.category === "Allergy Report" || !!r.conditionTag);
+        warningHint.style.display = hasAllergies ? "block" : "none";
+    }
+}
+
+function openUploadPastReportModal() {
+    const modal = document.getElementById("uploadPastReportModal");
+    if (!modal) return;
+
+    document.getElementById("pastReportTitle").value = "";
+    document.getElementById("pastReportCategory").value = "Allergy Report";
+    document.getElementById("pastReportDate").value = new Date().toISOString().split("T")[0];
+
+    const condInput = document.getElementById("pastReportCondition");
+    if (condInput) {
+        condInput.value = (userHealthProfile.allergies && userHealthProfile.allergies.toLowerCase() !== "none") ? userHealthProfile.allergies : "";
+    }
+
+    document.getElementById("pastReportNotes").value = "";
+    clearPastReportFile();
+
+    modal.classList.add("active");
+}
+
+function closeUploadPastReportModal() {
+    const modal = document.getElementById("uploadPastReportModal");
+    if (modal) modal.classList.remove("active");
+    clearPastReportFile();
+}
+
+function handlePastReportFileSelect(event) {
+    const file = event?.target?.files?.[0];
+    if (!file) return;
+
+    // Check size limit: 5MB
+    if (file.size > 5 * 1024 * 1024) {
+        showToast("File Too Large", "Please select a file under 5MB.", "error");
+        return;
+    }
+
+    currentSelectedReportFile = file;
+
+    const isImage = file.type.startsWith("image/");
+    const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+
+    if (!isImage && !isPdf) {
+        showToast("Unsupported File", "Please upload a PDF or an image (JPG, PNG, WEBP).", "error");
+        clearPastReportFile();
+        return;
+    }
+
+    const reader = new FileReader();
+
+    if (isImage) {
+        reader.onload = (e) => {
+            const rawDataUrl = e.target.result;
+            // Use HTML5 Canvas to resize and compress image to avoid bloated storage
+            const img = new Image();
+            img.onload = () => {
+                const maxDim = 1200;
+                let w = img.width;
+                let h = img.height;
+                if (w > maxDim || h > maxDim) {
+                    if (w > h) {
+                        h = Math.round((h * maxDim) / w);
+                        w = maxDim;
+                    } else {
+                        w = Math.round((w * maxDim) / h);
+                        h = maxDim;
+                    }
+                }
+                const canvas = document.createElement("canvas");
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext("2d");
+                ctx.drawImage(img, 0, 0, w, h);
+                currentSelectedReportDataUrl = canvas.toDataURL("image/jpeg", 0.82);
+
+                // Update UI preview
+                const thumb = document.getElementById("dropzoneThumb");
+                const pdfIcon = document.getElementById("dropzonePdfIcon");
+                if (thumb) {
+                    thumb.src = currentSelectedReportDataUrl;
+                    thumb.style.display = "block";
+                }
+                if (pdfIcon) pdfIcon.style.display = "none";
+                showDropzonePreview(file.name, formatByteSize(currentSelectedReportDataUrl.length * 0.75));
+            };
+            img.src = rawDataUrl;
+        };
+        reader.readAsDataURL(file);
+    } else {
+        // PDF Document
+        reader.onload = (e) => {
+            currentSelectedReportDataUrl = e.target.result;
+            const thumb = document.getElementById("dropzoneThumb");
+            const pdfIcon = document.getElementById("dropzonePdfIcon");
+            if (thumb) thumb.style.display = "none";
+            if (pdfIcon) pdfIcon.style.display = "block";
+            showDropzonePreview(file.name, formatByteSize(file.size));
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+function showDropzonePreview(name, sizeStr) {
+    const emptyBox = document.getElementById("dropzoneEmpty");
+    const previewBox = document.getElementById("dropzonePreview");
+    const nameEl = document.getElementById("dropzoneFileName");
+    const sizeEl = document.getElementById("dropzoneFileSize");
+
+    if (emptyBox) emptyBox.style.display = "none";
+    if (previewBox) previewBox.style.display = "flex";
+    if (nameEl) nameEl.textContent = name;
+    if (sizeEl) sizeEl.textContent = sizeStr;
+}
+
+function clearPastReportFile() {
+    currentSelectedReportFile = null;
+    currentSelectedReportDataUrl = "";
+
+    const fileInput = document.getElementById("pastReportFileInput");
+    if (fileInput) fileInput.value = "";
+
+    const emptyBox = document.getElementById("dropzoneEmpty");
+    const previewBox = document.getElementById("dropzonePreview");
+    const thumb = document.getElementById("dropzoneThumb");
+    const pdfIcon = document.getElementById("dropzonePdfIcon");
+
+    if (emptyBox) emptyBox.style.display = "block";
+    if (previewBox) previewBox.style.display = "none";
+    if (thumb) { thumb.src = ""; thumb.style.display = "none"; }
+    if (pdfIcon) pdfIcon.style.display = "none";
+}
+
+function formatByteSize(bytes) {
+    if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+async function handleSavePastReport() {
+    const title = document.getElementById("pastReportTitle")?.value.trim();
+    const category = document.getElementById("pastReportCategory")?.value;
+    const reportDate = document.getElementById("pastReportDate")?.value;
+    const conditionTag = document.getElementById("pastReportCondition")?.value.trim();
+    const notes = document.getElementById("pastReportNotes")?.value.trim();
+    const saveBtn = document.getElementById("savePastReportBtn");
+
+    if (!title) {
+        showToast("Title Required", "Please enter a title for this medical report.", "warning");
+        document.getElementById("pastReportTitle")?.focus();
+        return;
+    }
+
+    if (!currentSelectedReportDataUrl) {
+        showToast("File Required", "Please select a PDF or photo of your medical report or allergy scan.", "warning");
+        return;
+    }
+
+    if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Saving...";
+    }
+
+    const reportId = "urep_" + Date.now();
+    const newReportRecord = {
+        id: reportId,
+        title: title,
+        category: category,
+        conditionTag: conditionTag,
+        reportDate: reportDate,
+        notes: notes,
+        fileName: currentSelectedReportFile?.name || "medical_report",
+        fileType: currentSelectedReportFile?.type || (currentSelectedReportDataUrl.startsWith("data:application/pdf") ? "application/pdf" : "image/jpeg"),
+        fileSize: formatByteSize(currentSelectedReportFile?.size || (currentSelectedReportDataUrl.length * 0.75)),
+        fileData: currentSelectedReportDataUrl,
+        uploadedAt: new Date().toISOString()
+    };
+
+    userPastReports.unshift(newReportRecord);
+
+    const targetUid = currentUser?.uid || "demo-student-uid-rec";
+
+    // Save locally
+    try {
+        localStorage.setItem(`rec_user_past_reports_${targetUid}`, JSON.stringify(userPastReports));
+    } catch (e) {
+        console.warn("Local storage write notice:", e);
+    }
+
+    // Save to Firestore medical_profiles
+    try {
+        await db.collection("medical_profiles").doc(targetUid).set({
+            userId: targetUid,
+            name: currentUserData?.name || currentUser?.displayName || "Student",
+            collegeId: currentUserData?.collegeId || "",
+            userReports: firebase.firestore.FieldValue.arrayUnion(newReportRecord),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+    } catch (fsErr) {
+        console.warn("Firestore userReports sync notice:", fsErr);
+    }
+
+    // If report has an allergy tag and health profile has none, offer to update health profile
+    if (conditionTag && (!userHealthProfile.allergies || userHealthProfile.allergies.toLowerCase() === "none")) {
+        userHealthProfile.allergies = conditionTag;
+        const allergiesInput = document.getElementById("healthAllergies");
+        if (allergiesInput) allergiesInput.value = conditionTag;
+    }
+
+    renderPassportUserReportsList();
+    populateRequestAttachedReportsDropdown();
+    closeUploadPastReportModal();
+
+    if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Save to Health Passport";
+    }
+
+    showToast("Medical Report Saved", "Uploaded report added to your Health Passport.", "success");
+}
+
+async function deletePastReport(reportId) {
+    if (!confirm("Are you sure you want to remove this medical report from your Health Passport?")) return;
+
+    userPastReports = userPastReports.filter(r => r.id !== reportId);
+    const targetUid = currentUser?.uid || "demo-student-uid-rec";
+
+    try {
+        localStorage.setItem(`rec_user_past_reports_${targetUid}`, JSON.stringify(userPastReports));
+    } catch (e) {}
+
+    try {
+        await db.collection("medical_profiles").doc(targetUid).set({
+            userId: targetUid,
+            userReports: userPastReports,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+    } catch (e) {
+        console.warn("Could not delete from Firestore:", e);
+    }
+
+    renderPassportUserReportsList();
+    populateRequestAttachedReportsDropdown();
+    showToast("Report Removed", "Document removed from your Health Passport.", "info");
+}
+
+// ----------------------------------------
+// DOCUMENT VIEWER MODAL (PDF / IMAGE)
+// ----------------------------------------
+
+function openDocumentViewerById(reportId) {
+    const report = userPastReports.find(r => r.id === reportId);
+    if (!report) {
+        showToast("Document Not Found", "Unable to open document.", "error");
+        return;
+    }
+    openDocumentViewer(report);
+}
+
+function openDocumentViewer(report) {
+    const modal = document.getElementById("documentViewerModal");
+    const titleEl = document.getElementById("docViewerTitle");
+    const catEl = document.getElementById("docViewerCategory");
+    const metaEl = document.getElementById("docViewerMeta");
+    const contentEl = document.getElementById("docViewerContent");
+    const downloadBtn = document.getElementById("docViewerDownloadBtn");
+
+    if (!modal) return;
+
+    if (titleEl) titleEl.textContent = report.title || "Medical Report";
+    if (catEl) catEl.textContent = report.category || "MEDICAL DOCUMENT";
+
+    if (metaEl) {
+        metaEl.innerHTML = `
+            <span><strong>Date:</strong> ${escapeHTML(report.reportDate || '-')}</span>
+            ${report.conditionTag ? `<span style="color:var(--danger);"><strong>Allergy / Condition:</strong> ⚠️ ${escapeHTML(report.conditionTag)}</span>` : ''}
+            <span><strong>File:</strong> ${escapeHTML(report.fileName || 'scan')} ${report.fileSize ? `(${escapeHTML(report.fileSize)})` : ''}</span>
+            ${report.notes ? `<div style="width:100%; color:var(--text-secondary); margin-top:3px;"><strong>Doctor / Patient Notes:</strong> ${escapeHTML(report.notes)}</div>` : ''}
+        `;
+    }
+
+    if (downloadBtn) {
+        downloadBtn.href = report.fileData || "#";
+        const safeName = (report.title || "medical_report").replace(/[^a-zA-Z0-9_-]/g, "_");
+        const ext = (report.fileType || "").includes("pdf") ? ".pdf" : ".jpg";
+        downloadBtn.download = report.fileName || (safeName + ext);
+    }
+
+    if (contentEl) {
+        const isPdf = (report.fileType || "").includes("pdf") || (report.fileData || "").startsWith("data:application/pdf");
+        if (isPdf) {
+            contentEl.innerHTML = `
+                <iframe src="${report.fileData}" style="width:100%; height:60vh; border:none; border-radius:6px; background:#fff;" title="${escapeHTML(report.title)}"></iframe>
+            `;
+        } else {
+            contentEl.innerHTML = `
+                <img src="${report.fileData}" alt="${escapeHTML(report.title)}" style="max-width:100%; max-height:60vh; object-fit:contain; border-radius:6px; box-shadow:0 4px 16px rgba(0,0,0,0.4);">
+            `;
+        }
+    }
+
+    modal.classList.add("active");
+}
+
+function closeDocumentViewerModal() {
+    const modal = document.getElementById("documentViewerModal");
+    if (modal) modal.classList.remove("active");
+    const contentEl = document.getElementById("docViewerContent");
+    if (contentEl) contentEl.innerHTML = "";
 }
 
 async function saveMedicalPassport(event) {
@@ -929,6 +1315,7 @@ async function saveMedicalPassport(event) {
                 emergencyContactPhone: phone,
                 allergies: allergies,
                 conditions: conditions,
+                userReports: userPastReports,
                 updatedAt: firebase.firestore.FieldValue.serverTimestamp()
             }, { merge: true });
         } catch (mErr) {
@@ -937,6 +1324,7 @@ async function saveMedicalPassport(event) {
     }
 
     updateHealthBadgeDisplay();
+    populateRequestAttachedReportsDropdown();
     closeMedicalPassport();
     showToast("Medical ID Saved", "Your emergency health profile has been updated.", "success");
 }
@@ -961,7 +1349,13 @@ async function loadSavedHealthProfile() {
         if (currentUserData.conditions) userHealthProfile.conditions = currentUserData.conditions;
     }
 
-    // Load verified reports from medical_profiles/{currentUser.uid}
+    // Load past reports from localStorage first for instant rendering
+    const localPast = localStorage.getItem(`rec_user_past_reports_${currentUser.uid}`);
+    if (localPast) {
+        try { userPastReports = JSON.parse(localPast); } catch (e) {}
+    }
+
+    // Load verified reports & userReports from medical_profiles/{currentUser.uid}
     try {
         const medDoc = await db.collection("medical_profiles").doc(currentUser.uid).get();
         if (medDoc.exists) {
@@ -970,10 +1364,15 @@ async function loadSavedHealthProfile() {
             if (medData.allergies) userHealthProfile.allergies = medData.allergies;
             if (medData.conditions) userHealthProfile.conditions = medData.conditions;
             userHealthProfile.reports = medData.reports || [];
+            if (Array.isArray(medData.userReports) && medData.userReports.length > 0) {
+                userPastReports = medData.userReports;
+                localStorage.setItem(`rec_user_past_reports_${currentUser.uid}`, JSON.stringify(userPastReports));
+            }
         }
     } catch (e) {}
 
     updateHealthBadgeDisplay();
+    populateRequestAttachedReportsDropdown();
 }
 
 function updateHealthBadgeDisplay() {
@@ -1023,6 +1422,35 @@ function initDemoStudentSession(role = "Student") {
         approvalStatus: "approved"
     };
 
+    // Guarantee active Firebase Auth user session for database operations
+    if (auth && !auth.currentUser) {
+        const demoEmail = role === "Staff" ? "staff.demo@rec.ac.in" : "student.demo@rec.ac.in";
+        const demoPass = role === "Staff" ? "DemoStaff@12345" : "DemoUser@12345";
+        auth.signInWithEmailAndPassword(demoEmail, demoPass).then((cred) => {
+            if (cred && cred.user) {
+                currentUser = cred.user;
+                db.collection("users").doc(cred.user.uid).set({
+                    ...currentUserData,
+                    uid: cred.user.uid,
+                    approvalStatus: "approved",
+                    role: role
+                }, { merge: true }).catch(() => {});
+            }
+        }).catch(() => {
+            auth.createUserWithEmailAndPassword(demoEmail, demoPass).then((cred) => {
+                if (cred && cred.user) {
+                    currentUser = cred.user;
+                    db.collection("users").doc(cred.user.uid).set({
+                        ...currentUserData,
+                        uid: cred.user.uid,
+                        approvalStatus: "approved",
+                        role: role
+                    }, { merge: true }).catch(() => {});
+                }
+            }).catch(() => {});
+        });
+    }
+
     initNetworkMonitor();
     renderDispensaryItems();
 
@@ -1057,6 +1485,32 @@ function initDemoAdminSessionOnDashboard() {
         emergencyContactPhone: "+91 9453310413",
         approvalStatus: "approved"
     };
+
+    if (auth && !auth.currentUser) {
+        auth.signInWithEmailAndPassword("admin.demo@rec.ac.in", "DemoAdmin@12345").then((cred) => {
+            if (cred && cred.user) {
+                currentUser = cred.user;
+                db.collection("users").doc(cred.user.uid).set({
+                    ...currentUserData,
+                    uid: cred.user.uid,
+                    approvalStatus: "approved",
+                    role: "Admin"
+                }, { merge: true }).catch(() => {});
+            }
+        }).catch(() => {
+            auth.createUserWithEmailAndPassword("admin.demo@rec.ac.in", "DemoAdmin@12345").then((cred) => {
+                if (cred && cred.user) {
+                    currentUser = cred.user;
+                    db.collection("users").doc(cred.user.uid).set({
+                        ...currentUserData,
+                        uid: cred.user.uid,
+                        approvalStatus: "approved",
+                        role: "Admin"
+                    }, { merge: true }).catch(() => {});
+                }
+            }).catch(() => {});
+        });
+    }
 
     initNetworkMonitor();
     renderDispensaryItems();
@@ -1314,6 +1768,7 @@ function openRequest(service, priority = "normal", symptomNote = "") {
     }
 
     updateHealthBadgeDisplay();
+    populateRequestAttachedReportsDropdown();
 
     modal.classList.add("active");
 
@@ -1524,6 +1979,28 @@ async function submitMedicalRequest() {
     const isUrgent =
         urgentServices.includes(selectedService);
 
+    // Retrieve attached past medical report (if student selected one)
+    const attachedReportSelect = document.getElementById("requestAttachedReport");
+    const attachedReportId = attachedReportSelect?.value || "";
+    let attachedReport = null;
+    if (attachedReportId && userPastReports.length > 0) {
+        const found = userPastReports.find(r => r.id === attachedReportId);
+        if (found) {
+            attachedReport = {
+                id: found.id,
+                title: found.title,
+                category: found.category || "Medical Report",
+                conditionTag: found.conditionTag || "",
+                reportDate: found.reportDate || "",
+                notes: found.notes || "",
+                fileName: found.fileName || "report",
+                fileType: found.fileType || "application/pdf",
+                fileSize: found.fileSize || "",
+                fileData: found.fileData || ""
+            };
+        }
+    }
+
     try {
         await db.collection("medical_requests").add({
             userId: currentUser.uid,
@@ -1569,6 +2046,8 @@ async function submitMedicalRequest() {
                 isUrgent ? "urgent" : "normal",
 
             status: "pending",
+
+            attachedReport: attachedReport || null,
 
             createdAt:
                 firebase.firestore.FieldValue.serverTimestamp(),
@@ -1941,6 +2420,20 @@ function createMyRequestCard(request) {
         </div>
     ` : "";
 
+    const attachedReportHTML = request.attachedReport ? `
+        <div style="margin-top:10px; background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div style="font-size:12px; display:flex; align-items:center; gap:6px; min-width:0;">
+                <span>📎</span>
+                <strong style="color:var(--text); white-space:nowrap;">Attached Report:</strong>
+                <span style="color:var(--text-secondary); text-overflow:ellipsis; overflow:hidden; white-space:nowrap;">${escapeHTML(request.attachedReport.title)}</span>
+                <span class="status-badge" style="font-size:10px; padding:1px 5px; flex-shrink:0;">${escapeHTML(request.attachedReport.category || 'Record')}</span>
+            </div>
+            <button type="button" class="admin-btn" style="padding:3px 8px; font-size:11px; flex-shrink:0;" onclick="openDocumentViewerById('${request.attachedReport.id}')">
+                👁️ View
+            </button>
+        </div>
+    ` : "";
+
     const cancelBtnHTML = (status === 'pending')
         ? `
             <div class="request-card-actions">
@@ -2001,6 +2494,7 @@ function createMyRequestCard(request) {
                 }
 
                 ${healthBadgesHTML}
+                ${attachedReportHTML}
                 ${moPrescriptionHTML}
                 ${needInfoHTML}
                 ${studentResponseHTML}

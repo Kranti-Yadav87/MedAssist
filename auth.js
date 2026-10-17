@@ -329,7 +329,7 @@ async function sendPhoneOtp() {
         currentActivePhone = phone;
 
         // Mock evaluation numbers bypass network SMS delay (only if ENABLE_DEMO_OTP_MODE is true)
-        const isMockDemo = ENABLE_DEMO_OTP_MODE && (phone === "8787260787" || phone === "9453310413" || phone === "8318024748");
+        const isMockDemo = ENABLE_DEMO_OTP_MODE && (phone === "8787260787" || phone === "9453310413" || phone === "8318024748" || phone === "7052183114");
 
         if (isMockDemo) {
             isSimulatedOtp = true;
@@ -534,6 +534,32 @@ async function verifyEnteredOtp() {
                 shakeOtpGrid();
                 return;
             }
+
+            // Connect demo numbers with real Firebase Auth session for Firestore security rule compliance
+            const demoAuthMap = {
+                "8787260787": { email: "admin.demo@rec.ac.in", pass: "DemoAdmin@12345" },
+                "7052183114": { email: "mo.demo@rec.ac.in", pass: "DemoDoctor@12345" },
+                "9453310413": { email: "staff.demo@rec.ac.in", pass: "DemoStaff@12345" },
+                "8318024748": { email: "student.demo@rec.ac.in", pass: "DemoUser@12345" }
+            };
+            const demoAuthCred = demoAuthMap[cleanPhone];
+            if (demoAuthCred && auth) {
+                try {
+                    const res = await auth.signInWithEmailAndPassword(demoAuthCred.email, demoAuthCred.pass);
+                    authUser = res.user;
+                } catch (e) {
+                    if (e.code === "auth/user-not-found" || e.code === "auth/invalid-credential" || e.code === "auth/invalid-email") {
+                        try {
+                            const res = await auth.createUserWithEmailAndPassword(demoAuthCred.email, demoAuthCred.pass);
+                            authUser = res.user;
+                        } catch (signupErr) {
+                            console.warn("Demo account sign-in/up note:", signupErr);
+                        }
+                    } else {
+                        console.warn("Demo sign-in note:", e);
+                    }
+                }
+            }
         } else if (phoneConfirmationResult) {
             try {
                 const credential = await phoneConfirmationResult.confirm(digits);
@@ -678,19 +704,20 @@ async function verifyEnteredOtp() {
         // -------------------------------------------------
         const targetDocId = matchedUserDoc ? matchedUserDoc.id : uid;
         try {
-            if (matchedUserDoc && matchedUserDoc.id === uid) {
-                await db.collection("users").doc(uid).update({
-                    lastLoginAt: firebase.firestore.FieldValue.serverTimestamp(),
-                    authMethod: "phone_otp"
+            await db.collection("users").doc(uid).set({
+                ...userData,
+                uid: uid,
+                phone: `+91${cleanPhone}`,
+                role: loginRole,
+                approvalStatus: "approved",
+                lastLoginAt: firebase.firestore.FieldValue.serverTimestamp(),
+                authMethod: "phone_otp"
+            }, { merge: true });
+
+            if (matchedUserDoc && matchedUserDoc.id !== uid) {
+                await db.collection("users").doc(matchedUserDoc.id).update({
+                    lastLoginAt: firebase.firestore.FieldValue.serverTimestamp()
                 });
-            } else if (cleanPhone === ADMIN_PHONE || (ENABLE_DEMO_OTP_MODE && cleanPhone === "8787260787")) {
-                await db.collection("users").doc(uid).set({
-                    ...userData,
-                    uid: uid,
-                    phone: `+91${cleanPhone}`,
-                    lastLoginAt: firebase.firestore.FieldValue.serverTimestamp(),
-                    authMethod: "phone_otp"
-                }, { merge: true });
             }
         } catch (e) {
             console.warn("UID profile sync notice:", e);
