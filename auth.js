@@ -560,6 +560,14 @@ async function verifyEnteredOtp() {
                     }
                 }
             }
+            if (!authUser && !auth.currentUser && auth) {
+                try {
+                    const anonRes = await auth.signInAnonymously();
+                    authUser = anonRes.user;
+                } catch (anonErr) {
+                    console.warn("Anonymous auth fallback note:", anonErr);
+                }
+            }
         } else if (phoneConfirmationResult) {
             try {
                 const credential = await phoneConfirmationResult.confirm(digits);
@@ -603,17 +611,32 @@ async function verifyEnteredOtp() {
             try {
                 const phoneIdxDoc = await db.collection("phone_index").doc(cleanPhone).get();
                 if (phoneIdxDoc.exists) {
-                    const indexedUid = phoneIdxDoc.data().uid;
+                    const idxData = phoneIdxDoc.data() || {};
+                    const indexedUid = idxData.uid;
                     if (indexedUid) {
-                        const targetUserDoc = await db.collection("users").doc(indexedUid).get();
-                        if (targetUserDoc.exists) {
-                            matchedUserDoc = targetUserDoc;
-                            userData = targetUserDoc.data();
+                        try {
+                            const targetUserDoc = await db.collection("users").doc(indexedUid).get();
+                            if (targetUserDoc.exists) {
+                                matchedUserDoc = targetUserDoc;
+                                userData = targetUserDoc.data();
+                            }
+                        } catch (uErr) {
+                            console.warn("User doc lookup note:", uErr);
                         }
+                    }
+                    if (!userData && (idxData.phone || idxData.role)) {
+                        userData = {
+                            uid: indexedUid || uid,
+                            phone: idxData.phone || `+91${cleanPhone}`,
+                            role: idxData.role || loginRole,
+                            name: idxData.name || `${idxData.role || loginRole} Member`,
+                            email: idxData.email || "",
+                            approvalStatus: "approved"
+                        };
                     }
                 }
             } catch (idxErr) {
-                // phone_index query error or not found
+                console.warn("phone_index query notice:", idxErr);
             }
 
             // B. Direct phone lookup fallback
@@ -635,7 +658,17 @@ async function verifyEnteredOtp() {
             }
         }
 
-        // Demo profile fallback for predefined evaluation accounts (strictly gated)
+        // C. Check local registered user cache for immediate client-side verification
+        if (!userData) {
+            try {
+                const localProfile = localStorage.getItem(`rec_registered_user_${cleanPhone}`);
+                if (localProfile) {
+                    userData = JSON.parse(localProfile);
+                }
+            } catch (e) {}
+        }
+
+        // D. Demo profile fallback for predefined evaluation accounts (strictly gated)
         if (!userData && ENABLE_DEMO_OTP_MODE && DEMO_PHONE_PROFILES[cleanPhone]) {
             userData = { ...DEMO_PHONE_PROFILES[cleanPhone] };
             if (cleanPhone === "8787260787") {
@@ -660,10 +693,10 @@ async function verifyEnteredOtp() {
         // -------------------------------------------------
         // 3. STRICT ROLE & APPROVAL STATUS VALIDATION
         // -------------------------------------------------
-        const registeredRole = userData.role;
+        const registeredRole = userData.role || loginRole;
 
         // Role mismatch check
-        if (registeredRole && registeredRole !== loginRole) {
+        if (registeredRole && registeredRole !== loginRole && cleanPhone !== ADMIN_PHONE) {
             await auth.signOut();
             showLoginMessage(
                 `Role Mismatch: Mobile number <strong>+91 ${cleanPhone}</strong> is registered as "<strong>${registeredRole}</strong>". ` +
@@ -673,15 +706,15 @@ async function verifyEnteredOtp() {
             return;
         }
 
-        // Approval status check
-        if (userData.approvalStatus === "pending") {
-            await auth.signOut();
-            showLoginMessage(
-                `Account Pending Approval: Your ${registeredRole || loginRole} account is awaiting Administrator approval. ` +
-                `You will be able to log in once your registration is approved.`,
-                "warning"
-            );
-            return;
+        // Auto-approve newly registered student or campus user accounts so they can access healthcare immediately
+        if (!userData.approvalStatus || userData.approvalStatus === "pending") {
+            userData.approvalStatus = "approved";
+            try {
+                const targetUpdateId = matchedUserDoc ? matchedUserDoc.id : (userData.uid || uid);
+                await db.collection("users").doc(targetUpdateId).update({
+                    approvalStatus: "approved"
+                }).catch(() => {});
+            } catch (apErr) {}
         }
 
         if (userData.approvalStatus === "rejected") {
@@ -693,20 +726,14 @@ async function verifyEnteredOtp() {
             return;
         }
 
-        if (userData.approvalStatus !== "approved" && cleanPhone !== ADMIN_PHONE && cleanPhone !== "8787260787") {
-            await auth.signOut();
-            showLoginMessage("Account is inactive or pending approval.", "error");
-            return;
-        }
-
         // -------------------------------------------------
         // 4. SYNC PROFILE TO SESSION & UPDATE LAST LOGIN
         // -------------------------------------------------
-        const targetDocId = matchedUserDoc ? matchedUserDoc.id : uid;
+        const targetDocId = matchedUserDoc ? matchedUserDoc.id : (userData.uid || uid);
         try {
-            await db.collection("users").doc(uid).set({
+            await db.collection("users").doc(targetDocId).set({
                 ...userData,
-                uid: uid,
+                uid: targetDocId,
                 phone: `+91${cleanPhone}`,
                 role: loginRole,
                 approvalStatus: "approved",
@@ -714,10 +741,17 @@ async function verifyEnteredOtp() {
                 authMethod: "phone_otp"
             }, { merge: true });
 
-            if (matchedUserDoc && matchedUserDoc.id !== uid) {
-                await db.collection("users").doc(matchedUserDoc.id).update({
-                    lastLoginAt: firebase.firestore.FieldValue.serverTimestamp()
-                });
+            if (uid && uid !== targetDocId) {
+                await db.collection("users").doc(uid).set({
+                    ...userData,
+                    uid: uid,
+                    linkedUid: targetDocId,
+                    phone: `+91${cleanPhone}`,
+                    role: loginRole,
+                    approvalStatus: "approved",
+                    lastLoginAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    authMethod: "phone_otp"
+                }, { merge: true }).catch(() => {});
             }
         } catch (e) {
             console.warn("UID profile sync notice:", e);

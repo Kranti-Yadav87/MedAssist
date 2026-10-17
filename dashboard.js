@@ -688,7 +688,12 @@ async function submitAiChatMessage() {
         const typingEl = document.getElementById(typingId);
         if (typingEl) typingEl.remove();
 
-        appendChatBubble("model", "I'm having trouble connecting to the campus medical AI server right now. In case of urgent symptoms, please contact campus emergency helplines (112 / 108).");
+        const fallback = window.GeminiService ?
+            GeminiService.generateConversationalMedicalResponse(query, aiChatHistory) :
+            "Please rest in a safe area and request campus medical assistance or contact emergency helplines (112 / 108).";
+        aiChatHistory.push({ role: "user", text: query });
+        aiChatHistory.push({ role: "model", text: fallback });
+        appendChatBubble("model", fallback);
     } finally {
         if (sendBtn) sendBtn.disabled = false;
         container.scrollTop = container.scrollHeight;

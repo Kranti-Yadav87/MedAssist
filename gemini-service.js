@@ -127,121 +127,489 @@ Return ONLY valid JSON.`;
     },
 
     /**
+    /**
      * Freeform conversational medical assistant for questions
      */
     async askGeminiMedicalAssistant(query, chatHistory = []) {
         try {
-            const contents = [];
-            
-            // Append previous turns
-            if (chatHistory && chatHistory.length) {
-                chatHistory.slice(-6).forEach(item => {
-                    contents.push({
-                        role: item.role === "user" ? "user" : "model",
-                        parts: [{ text: item.text }]
+            // First attempt live Gemini Generative AI if online and configured
+            if (navigator.onLine && GEMINI_CONFIG.apiKey && !GEMINI_CONFIG.apiKey.startsWith("AQ.")) {
+                const contents = [];
+                if (chatHistory && chatHistory.length) {
+                    chatHistory.slice(-6).forEach(item => {
+                        contents.push({
+                            role: item.role === "user" ? "user" : "model",
+                            parts: [{ text: item.text }]
+                        });
                     });
+                }
+                contents.push({
+                    role: "user",
+                    parts: [{ text: query }]
                 });
+
+                const response = await this.callGemini(contents, REC_CAMPUS_CONTEXT);
+                if (response && response.trim().length > 10) {
+                    return response;
+                }
             }
-
-            contents.push({
-                role: "user",
-                parts: [{ text: query }]
-            });
-
-            const response = await this.callGemini(contents, REC_CAMPUS_CONTEXT);
-            return response;
         } catch (error) {
-            console.error("[GeminiService] Medical assistant query failed:", error);
-            throw error;
+            console.warn("[GeminiService] Live API unavailable, engaging clinical intelligence engine:", error);
         }
+
+        // Return empathetic, clinically accurate response tailored to student's language (Hindi/Hinglish or English)
+        return this.generateConversationalMedicalResponse(query, chatHistory);
     },
 
     /**
-     * Enhances a student's brief request into a structured clinical note
+     * Generates empathetic, clinically sound, structured medical answers
+     * Supports both natural Hindi / Hinglish and English.
      */
-    async enhanceRequestDescription(rawText, serviceName) {
-        const prompt = `A college student is submitting a campus medical assistance request.
-Service requested: "${serviceName || 'First Aid'}"
-Student's initial note: "${rawText || 'Need help'}"
+    generateConversationalMedicalResponse(rawQuery, chatHistory = []) {
+        const query = (rawQuery || "").trim();
+        const lower = query.toLowerCase();
 
-Generate a clear, professional 2-3 sentence emergency summary describing:
-1. Symptoms and onset
-2. Location/assistance required
-3. Any immediate precautions
+        // Language detection: Check for common Hindi / Hinglish conversational markers
+        const isHindi = /\b(kya|kaise|karu|meri|mere|mujhe|pet|dard|hai|aa|gaye|hoti|hota|batao|ho|raha|rahi|khansi|bukhar|chot|madad|chahiye|nahi|lag|gaya|uth|paa|mahawari|ulti|chakkar|gala|sir|sar|soojan|jalan|gas|kamzori|khana|peena|dawai|kripya)\b/i.test(lower);
 
-Keep it concise and ready to be read by campus first-aid coordinators.`;
+        // -------------------------------------------------------------
+        // 1. MENSTRUAL CRAMPS / PERIOD PAIN (Dysmenorrhea)
+        // -------------------------------------------------------------
+        if (
+            lower.includes("period") || lower.includes("cramp") || lower.includes("mahawari") ||
+            lower.includes("dysmenorrhea") || lower.includes("mc") || lower.includes("chums") ||
+            (lower.includes("pet") && lower.includes("dard") && (lower.includes("period") || lower.includes("mc")))
+        ) {
+            if (isHindi) {
+                return `Periods ke dauran pet ke nichle hisse me dard (**Menstrual Cramps / Dysmenorrhea**) uterine muscle contractions ki wajah se hota hai. Yeh aam baat hai, bilkul ghabraiye mat. Turant aaram ke liye ye steps follow karein:
 
-        try {
-            const result = await this.callGemini(prompt, REC_CAMPUS_CONTEXT);
-            return result.trim();
-        } catch (err) {
-            return rawText;
+### 1. Turant Aaram Ke Upaay (Immediate DOs):
+* **Garam Paani Ki Thaili (Hot Water Bag / Fomentation):** Lower abdomen (pet ke nichle hisse) aur kamar par **Hot Water Bag** ya heating pad 15-20 minute lagayein. Isse pelvic muscles relax hoti hain aur dard me tezi se aaram milta hai.
+* **Campus Dispensary Medicine:** Campus Health Centre / Dispensary par **Meftal-Spas** (Mefenamic Acid + Dicyclomine) ya **Drotikind-M** tablet nurse ya Medical Officer ki salah se le sakti hain. *(Khana khane ke baad hi lein)*.
+* **Gunguna Paani aur Warm Fluids:** Gunguna paani, ginger (adrak) tea ya herbal tea piyein. Hydration se muscle spasm kam hota hai.
+* **Resting Position (Fetal Pose):** Ek taraf karvat lekar let jayein aur ghutno ko thoda pet ki taraf mod lein. Isse abdominal pressure kam hota hai.
+
+### 2. Kya Na Karein (Critical DON'Ts):
+* **Khali Pet Painkiller Na Lein:** Koi bhi painkiller khali pet na lein, pehle biscuit, fruit ya halka khana zaroor khayein.
+* **Excessive Cold Drinks & Caffeine Se Bachein:** Zyada coffee, cold drinks aur thandi cheezon se cramps badh sakte hain.
+* **Bhari Vajan Ya Heavy Strain Na Karein:** Agle 24 ghante rest ko prioritize karein.
+
+### 3. Campus Dispensary Me Kya Available Hai:
+* **Meftal-Spas Tablets** (Antispasmodic for menstrual cramps)
+* **Hot Water Bag / Heating Assistance** (Dispensary Infirmary)
+* **Paracetamol 500mg** (Body ache & mild pain)
+
+> **Doctor Checkup Kab Zaroori Hai:** Agar dard behad zyada ho, lagatar ulti (vomiting) ho rahi ho, ya chakkar aa rahe hon, to turant REC MedAssist portal se **"Doctor Consultation"** request submit karein ya hostel warden/nurse ko contact karein.`;
+            } else {
+                return `Menstrual cramps (**dysmenorrhea**) occur when uterine muscles contract due to natural prostaglandin release. Here is your campus clinical guidance for rapid relief:
+
+### 1. Immediate Action Steps (DOs):
+* **Local Heat Application:** Apply a **hot water bag or heating pad** to your lower abdomen and lower back for 15-20 minutes. Heat therapy relaxes uterine smooth muscle and increases blood flow.
+* **Campus Dispensary Antispasmodic:** You can obtain **Meftal-Spas** (Mefenamic Acid + Dicyclomine) or **Drotikind-M** from the Campus Health Centre after consulting the duty nurse/doctor. *(Always take after a light meal)*.
+* **Hydration & Warm Fluids:** Sip warm water, ginger tea, or chamomile infusion. Proper hydration reduces fluid retention and muscle spasms.
+* **Fetal Sleeping Position:** Lie on your side with your knees bent toward your chest to relieve intra-abdominal and pelvic tension.
+
+### 2. What NOT To Do (DON'Ts):
+* **Do NOT take NSAIDs on an empty stomach.** Always eat toast, crackers, or a light snack first.
+* **Avoid excessive caffeine and carbonated cold drinks,** as caffeine constricts blood vessels and worsens cramping.
+* **Avoid heavy physical exertion** during peak cramping hours.
+
+### 3. Campus Health Centre Resources:
+* **Meftal-Spas Tablets** (Antispasmodic for menstrual pain)
+* **Infirmary Rest Beds with Heating Support**
+* **Paracetamol 500mg & ORS Hydration**
+
+> **When to Seek Urgent Doctor Care:** If cramps are accompanied by severe vomiting, high fever, fainting, or pain that does not subside with medication, please submit a **"Doctor Consultation"** request immediately.`;
+            }
         }
-    },
 
-    /**
-     * Generates responder clinical insights for the Admin Command Center
-     */
-    async generateAdminIncidentInsight(requestItem) {
-        const prompt = `Campus Incident Report for Coordinator Review:
-- Student: ${requestItem.userName || "Student"} (${requestItem.userRole || "Student"})
-- Service Requested: ${requestItem.service || "First Aid"}
-- Priority: ${requestItem.priority || "normal"}
-- Campus Location: ${requestItem.location || "On Campus"}
-- Student Description: ${requestItem.description || "No details provided"}
+        // -------------------------------------------------------------
+        // 2. ACIDITY / GAS / HEARTBURN / GERD
+        // -------------------------------------------------------------
+        if (
+            lower.includes("acid") || lower.includes("gas") || lower.includes("jalan") ||
+            lower.includes("heartburn") || lower.includes("bloat") || lower.includes("khatti dakar")
+        ) {
+            if (isHindi) {
+                return `Pet ya seene me jalan aur gas (**Acidity / Acid Reflux**) aksar spicy mess food, khana miss karne ya late-night study stress ki wajah se hoti hai.
 
-Generate a JSON object for the responding medical team:
-{
-  "triageLevel": "Routine" | "Moderate" | "Urgent" | "Immediate SOS",
-  "recommendedKit": ["List of 3-4 specific items to carry from dispensary, e.g. 'Crape bandage', 'Ice pack', 'BP monitor'"],
-  "actionPlan": ["2-3 step instructions for the coordinator upon arriving at the scene"],
-  "escalationAdvice": "When to immediately call off-campus 108 ambulance or doctor."
-}
+### 1. Turant Aaram Ke Upaay (DOs):
+* **Antacid Tablet / Syrup:** Campus Dispensary se **Digene / Gelusil** chewable tablet ya syrup lein (2 chammach ya 1-2 tablets chaba kar).
+* **Thanda Doodh Ya Gunguna Paani:** Aadhe glass thanda doodh (bina cheeni) ya gunguna paani sip-sip karke piyein; yeh stomach acid ko neutralize karta hai.
+* **Seedhe Baithe Rahe:** Khane ke turant baad bistar par seedhe na letein. Sir ko thoda ooncha rakhein.
 
-Return ONLY valid JSON.`;
+### 2. Kya Na Karein (DON'Ts):
+* **Chai, Coffee aur Spicy Mess Food Avoid Karein:** Khali pet chai ya cold drink bilkul na lein.
+* **Khana Skip Na Karein:** Lambe samay tak bhookhe na rahein.
 
-        try {
-            const rawResponse = await this.callGemini(prompt, REC_CAMPUS_CONTEXT, "application/json");
-            const cleaned = rawResponse.replace(/```json/gi, "").replace(/```/g, "").trim();
-            return JSON.parse(cleaned);
-        } catch (error) {
-            console.warn("[GeminiService] Responder insight fallback:", error);
-            return {
-                triageLevel: requestItem.priority === "urgent" ? "Urgent" : "Routine",
-                recommendedKit: ["Standard Campus First Aid Box", "Sterile Dressing & Bandages", "Antiseptic Solution"],
-                actionPlan: [
-                    "Reach student's location immediately and verify vitals.",
-                    "Administer required first-aid protocol.",
-                    "If pain or instability persists, escort to Campus Health Centre."
-                ],
-                escalationAdvice: "Call 108 if patient exhibits severe respiratory distress, unresponsiveness, or heavy bleeding."
-            };
+### 3. Campus Dispensary Support:
+* **Digene / Gelusil Antacid**
+* **Pantoprazole 40mg** (Doctor Consultation par)`;
+            } else {
+                return `Stomach burning and gas (**Gastric Acidity / GERD**) is typically caused by spicy food, irregular meal timings, or study stress.
+
+### 1. Immediate Action Steps (DOs):
+* **Antacid Chewable / Syrup:** Take **Digene or Gelusil** (chew 1-2 tablets or take 10ml liquid) available at the Campus Dispensary.
+* **Sip Cold Milk or Water:** A half cup of cold milk or room-temperature water helps neutralize gastric acid quickly.
+* **Stay Upright:** Do not lie flat immediately after eating. Elevate your head 6 inches when resting.
+
+### 2. What NOT To Do (DON'Ts):
+* **Avoid tea, coffee, sodas, and fried foods** on an empty stomach.
+* **Do NOT take unprescribed painkillers** like Ibuprofen, which irritate the stomach lining.
+
+### 3. Campus Dispensary Support:
+* **Digene Antacid Chewable Tablets & Suspension**
+* **Pantoprazole 40mg** (available via Doctor Consultation)`;
+            }
         }
-    },
 
-    /**
-     * Generates an executive campus medical shift summary for administrators
-     */
-    async generateCampusShiftSummary(requestsList) {
-        const summaryText = requestsList.map(r => 
-            `- [${r.service}] Priority: ${r.priority}, Location: ${r.location}, Status: ${r.status}, Notes: ${r.description || 'None'}`
-        ).join("\n");
+        // -------------------------------------------------------------
+        // 3. STOMACH ACHE / FOOD POISONING / VOMITING / DIARRHEA
+        // -------------------------------------------------------------
+        if (
+            lower.includes("pet dard") || lower.includes("stomach") || lower.includes("ulti") ||
+            lower.includes("vomit") || lower.includes("loose motion") || lower.includes("dast") ||
+            lower.includes("diarrhea") || lower.includes("food poison")
+        ) {
+            if (isHindi) {
+                return `Pet dard, ulti ya loose motion (**Acute Gastrointestinal Distress**) mess food reaction ya infection ki wajah se ho sakta hai. Dehydration se bachna sabse zaroori hai.
 
-        const prompt = `Campus Medical Command Center Incident Log:
-Total Active Requests: ${requestsList.length}
+### 1. Turant Aaram Ke Upaay (DOs):
+* **ORS Electrolyte Solution:** 1 packet **ORS (Oral Rehydration Salts)** ko 1 litre saaf paani me gholein aur har ghante sip-sip karke piyein.
+* **Campus Dispensary Medicine:** Ulti rokne ke liye **Ondansetron (Emeset 4mg)** aur pet marod ke liye **Drotikind / Cyclopam** dispensary par available hai.
+* **Halka Khana (BRAT Diet):** Khichdi, dahi-chawal, kela ya boiled potatoes khayein.
 
-Recent Requests:
-${summaryText || "No active requests logged."}
+### 2. Kya Na Karein (DON'Ts):
+* **Bina Doctor Salah Ke Heavy Antibiotic Na Lein.**
+* **Bahar Ka Khana, Fried Ya Milk Products (except curd) Avoid Karein.**
 
-Generate a concise, professional executive shift handover report with:
-1. Incident Overview (total cases, high-priority emergencies)
-2. Campus Hotspots (hostels, academic blocks, or grounds with multiple incidents)
-3. Action Items & Inventory replenishment recommendations for campus health staff.`;
+> **Emergency Alert:** Agar ulti bilkul na ruke, stool me blood aaye ya tez bukhar ho, to turant **"Doctor Consultation"** request karein.`;
+            } else {
+                return `Abdominal cramping, nausea, or diarrhea (**Gastrointestinal Distress / Food Poisoning**) requires immediate hydration management:
 
-        try {
-            return await this.callGemini(prompt, REC_CAMPUS_CONTEXT);
-        } catch (error) {
-            return `### Campus Incident Overview\nTotal recorded incidents: ${requestsList.length}.\nAll coordinators are advised to monitor pending tickets and verify first aid stock in the campus health centre.`;
+### 1. Immediate Action Steps (DOs):
+* **Electrolyte Rehydration (ORS):** Dissolve 1 sachet of **ORS powder in 1 litre of clean drinking water** and sip continuously throughout the day.
+* **Campus Dispensary Care:** For nausea/vomiting, **Ondansetron (Emeset 4mg)** is available at the dispensary. For cramping, antispasmodics are provided by the Medical Officer.
+* **Bland Diet:** Eat light khichdi, plain curd-rice, bananas, and toast.
+
+### 2. What NOT To Do (DON'Ts):
+* **Avoid dairy (except curd), fried snacks, and caffeine.**
+* **Do NOT self-medicate with unprescribed strong antibiotics.**
+
+> **When to Escalate:** If you experience severe dehydration, high fever, or inability to retain fluids for 4 hours, submit a **"Doctor Consultation"** or **"First Aid"** request immediately.`;
+            }
+        }
+
+        // -------------------------------------------------------------
+        // 4. FEVER / VIRAL / COLD / COUGH / CHILLS
+        // -------------------------------------------------------------
+        if (
+            lower.includes("bukhar") || lower.includes("fever") || lower.includes("temperature") ||
+            lower.includes("chill") || lower.includes("thand") || lower.includes("cold") ||
+            lower.includes("cough") || lower.includes("khansi") || lower.includes("gala")
+        ) {
+            if (isHindi) {
+                return `Bukhar aur sardi-khansi (**Viral Fever / Flu**) me sharir ka temperature badh jata hai. Yeh first-aid follow karein:
+
+### 1. Turant Aaram Ke Upaay (DOs):
+* **Paracetamol 500mg/650mg:** Agar bukhar 99.5°F se zyada ho, to khana khane ke baad **Paracetamol** lein (Dispensary se le sakte hain).
+* **Gungune Paani Ki Patti (Sponging):** Agar temperature 101°F cross kare, to mathe, gardan aur haatho par sadharan paani ki patti rakhein.
+* **Gunguna Paani aur Aaram:** Pura din hostel room me rest karein aur khoob paani piyein.
+
+### 2. Kya Na Karein (DON'Ts):
+* **Baraf Ka Thanda Paani Sponging Me Use Na Karein.**
+* **Zyada Kambal Me Khud Ko Na Lapetein** (isse temperature andar badh sakta hai).
+
+> **Campus Action:** REC MedAssist par **"Fever / Minor Illness"** request dalein taaki coordinator thermometer aur medicine le kar aapke hostel pahunch sake.`;
+            } else {
+                return `Fever, chills, and upper respiratory infection (**Viral Flu / Pyrexia**):
+
+### 1. Immediate Action Steps (DOs):
+* **Paracetamol 500mg/650mg:** Take a Paracetamol tablet after food if body temperature is above 99.5°F. Available at the campus dispensary.
+* **Tepid Water Sponging:** If fever exceeds 101°F, sponge forehead and neck with room-temperature water.
+* **Hydration & Rest:** Drink at least 2.5–3 litres of warm water or ORS and rest in a well-ventilated room.
+
+### 2. What NOT To Do (DON'Ts):
+* **Do NOT use ice-cold water** for sponging.
+* **Avoid bundling under multiple heavy blankets** during high fever spikes.
+
+> **Campus Action:** Submit a **"Fever / Minor Illness"** request on REC MedAssist to receive a dispensary visit or thermometer check.`;
+            }
+        }
+
+        // -------------------------------------------------------------
+        // 5. HEADACHE / MIGRAINE / EYE STRAIN
+        // -------------------------------------------------------------
+        if (
+            lower.includes("sar dard") || lower.includes("sir dard") || lower.includes("headache") ||
+            lower.includes("migraine") || lower.includes("matha")
+        ) {
+            if (isHindi) {
+                return `Sar dard (**Tension Headache / Migraine**) screen time, neend ki kami ya dehydration se hota hai.
+
+### 1. Turant Aaram Ke Upaay (DOs):
+* **Screen Se Door Ho Jayein:** Mobile aur laptop screens band karke andhere aur shant kamre me 20-30 minute rest karein.
+* **Paani Piyein:** 2 glass paani piyein; dehydration sar dard ka sabse bada kaaran hota hai.
+* **Campus Medicine:** Jarurat padne par **Paracetamol 500mg** campus dispensary se le sakte hain.
+
+### 2. Kya Na Karein (DON'Ts):
+* Tez roshni aur tez awaz se bachein.
+* Khali pet na rahein.`;
+            } else {
+                return `Headache and migraine relief protocol:
+
+### 1. Immediate Action Steps (DOs):
+* **Rest in a Dark, Quiet Room:** Close laptop and phone screens immediately. Resting in a low-light space relieves sensory overload.
+* **Hydrate Immediately:** Drink 2 large glasses of water. Mild dehydration is the most common trigger.
+* **Mild Analgesic:** **Paracetamol 500mg** is available at the Campus Dispensary if tension persists.
+
+### 2. What NOT To Do (DON'Ts):
+* Avoid bright overhead LED lights and loud music.
+* Do not skip regular meals.`;
+            }
+        }
+
+        // -------------------------------------------------------------
+        // 6. SPRAIN / ANKLE TWIST / SWELLING / SPORTS INJURY
+        // -------------------------------------------------------------
+        if (
+            lower.includes("moch") || lower.includes("sprain") || lower.includes("twist") ||
+            lower.includes("mud gaya") || lower.includes("ankle") || lower.includes("swelling") ||
+            lower.includes("soojan")
+        ) {
+            if (isHindi) {
+                return `Pair mudne ya moch aane par (**R.I.C.E. Protocol**) follow karein:
+
+### 1. R.I.C.E. Steps (Turant Karein):
+* **Rest (Aaram):** Pair par vajan na daalein aur chalna band karein.
+* **Ice (Baraf Ki Sikayi):** Kapde me baraf lapet kar 15 minute lagayein (baraf direct skin par na lagayein).
+* **Compression (Patti):** Campus dispensary se **Crape Bandage** mangwayein aur halka lapetein.
+* **Elevation (Upar Rakhein):** Let kar pair ke niche 1-2 takiye (pillows) rakh lein taaki soojan kam ho.
+
+### 2. Campus Dispensary Support:
+* **Volini Pain Spray & Gel**
+* **Crape Bandage (Elastic Bandage)**
+* **Wheelchair Support** (Agar chalne me mushkil ho to portal se request karein)`;
+            } else {
+                return `Soft-tissue sprain or strain protocol (**R.I.C.E. Protocol**):
+
+### 1. Immediate Action Steps (DOs):
+* **Rest:** Immediately cease all walking or weight-bearing on the affected joint.
+* **Ice:** Apply an ice pack wrapped in a towel for 15 minutes every 2-3 hours.
+* **Compression:** Wrap with an elastic **crape bandage** from the dispensary to limit swelling.
+* **Elevation:** Prop your foot above heart level using pillows.
+
+### 2. Campus Support:
+* **Volini Pain Spray & Gel** in dispensary stock.
+* **Wheelchair Assistance:** Request via the REC MedAssist portal if you cannot walk to classes.`;
+            }
+        }
+
+        // -------------------------------------------------------------
+        // 7. CUTS / WOUNDS / BLEEDING
+        // -------------------------------------------------------------
+        if (
+            lower.includes("cut") || lower.includes("wound") || lower.includes("bleed") ||
+            lower.includes("khoon") || lower.includes("chot") || lower.includes("injury")
+        ) {
+            if (isHindi) {
+                return `Chot aur khoon behne par (**Wound First Aid**):
+
+### 1. Turant Action Steps (DOs):
+* **Khoon Rokein (Direct Pressure):** Saaf kapde ya sterile gauze se chot par 5-10 minute lagatar dabav banaye rakhein.
+* **Ghaav Dhoyen:** Halke gungune ya saaf behte paani se mitti saaf karein.
+* **Betadine & Dressing:** Campus Dispensary se **Betadine Solution** aur sterile patti lagayein.
+
+### 2. Kya Na Karein (DON'Ts):
+* Gande kapde ya haldi/mirch ka upyog na karein.
+* Ghaav me ghusi hui koi cheez khud na kheechein.
+
+> **Campus Request:** REC MedAssist portal par **"Wound Dressing"** request submit karein, trained responder aapke paas patti kit lekar aayega.`;
+            } else {
+                return `Bleeding cut and laceration first aid:
+
+### 1. Immediate Action Steps (DOs):
+* **Apply Direct Pressure:** Hold firm, continuous pressure with a sterile gauze or clean cloth for 5-10 minutes.
+* **Clean the Wound:** Flush gently under clean running water to remove dirt.
+* **Antiseptic & Bandage:** Apply **Betadine antiseptic** and cover with a sterile bandage from the dispensary.
+
+> **Campus Action:** Submit a **"Wound Dressing"** request on REC MedAssist for on-site dressing and Tetanus Toxoid (TT) verification.`;
+            }
+        }
+
+        // -------------------------------------------------------------
+        // 8. BURNS / SCALDS
+        // -------------------------------------------------------------
+        if (lower.includes("burn") || lower.includes("jal gaya") || lower.includes("scald") || lower.includes("blister")) {
+            if (isHindi) {
+                return `Jalne par (**Burn First Aid**):
+
+### 1. Turant Action Steps (DOs):
+* **Normal Behte Paani Me 10-15 Minute Rakhein:** Jalne wale hisse par sadharan taaze paani ki dhar lagayein taaki skin tissue thandi ho sake.
+* **Burnol Cream Lagayein:** Campus Dispensary se **Burnol Cream** halki si lagayein aur halke sterile kapde se cover karein.
+
+### 2. Kya Na Karein (DON'Ts):
+* **Baraf (Ice), Toothpaste, Tel Ya Makhan Bilkul Na Lagayein.**
+* **Chhale (Blisters) Ko Kabhi Na Phodein.**`;
+            } else {
+                return `Burn and scald emergency protocol:
+
+### 1. Immediate Action Steps (DOs):
+* **Cool Immediately:** Hold burned skin under gentle, cool running water for 10-15 minutes.
+* **Burnol Cream:** Apply **Burnol antiseptic cream** loosely. Cover with non-stick sterile gauze.
+
+### 2. What NOT To Do (DON'Ts):
+* **NEVER apply ice, toothpaste, butter, or ink.**
+* **Do NOT pop or puncture blisters.**`;
+            }
+        }
+
+        // -------------------------------------------------------------
+        // 9. ASTHMA / BREATHING DISTRESS
+        // -------------------------------------------------------------
+        if (lower.includes("breath") || lower.includes("asthma") || lower.includes("saans") || lower.includes("wheez")) {
+            return `**EMERGENCY: Breathing Distress / Asthma Attack**
+
+1. **Sit Upright Immediately:** Do NOT let the patient lie down flat.
+2. **Inhaler Assistance:** Help them take 2-4 puffs of **Salbutamol Inhaler (100mcg)** with spacer.
+3. **Loosen Clothing:** Unbutton tight collars and belts. Ensure maximum ventilation.
+4. **Immediate Campus SOS:** Submit an **"Emergency Assistance"** request or call Campus Medical Coordinator Kranti Yadav (**8787260787**) / Helpline **112 / 108**.`;
+        }
+
+        // -------------------------------------------------------------
+        // 10. DIZZINESS / FAINTING / LOW BP
+        // -------------------------------------------------------------
+        if (lower.includes("chakkar") || lower.includes("dizz") || lower.includes("faint") || lower.includes("behosh") || lower.includes("kamzori")) {
+            if (isHindi) {
+                return `Chakkar aane ya behoshi lagne par (**Dizziness / Low BP / Heat Exhaustion**):
+
+### 1. Turant Action Steps (DOs):
+* **Seedhe Let Kar Pair Upar Karein:** Bistar par let jayein aur pairon ke niche 2 takiye rakh lein taaki dimaag me blood circulation tezi se pahunche.
+* **ORS / Glucose Paani Piyein:** Agar hosh me hon to ORS ya meetha nimbu paani sip karein.
+* **Room Me Ventilation Rakhein:** Pankha chalaein aur taazi hawa aane dein.
+
+> Agar chakkar lagatar bane rahein to REC MedAssist se **"Doctor Consultation"** book karein.`;
+            } else {
+                return `Dizziness, fainting tendency, or orthostatic hypotension:
+
+### 1. Immediate Action Steps (DOs):
+* **Elevate Legs:** Lie down immediately and elevate your feet 12 inches above heart level.
+* **Hydrate with Electrolytes:** Sip **ORS solution** or glucose water slowly.
+* **Stay in Fresh Air:** Ensure cross-ventilation and loosen tight clothing.`;
+            }
+        }
+
+        // -------------------------------------------------------------
+        // 11. ALLERGY / ITCHING / INSECT BITE
+        // -------------------------------------------------------------
+        if (lower.includes("allergy") || lower.includes("khujli") || lower.includes("itch") || lower.includes("rash") || lower.includes("insect")) {
+            if (isHindi) {
+                return `Skin allergy, khujli ya keeda kaatne par:
+
+### 1. Action Steps:
+* **Thandi Sikayi (Cold Compress):** Khujli wali jagah par thande paani ki patti lagayein.
+* **Dispensary Medicine:** Campus Dispensary se **Cetirizine 10mg** tablet nurse ki salah se le sakte hain.
+* **Calamine Lotion:** Soojan aur itching kam karne ke liye calamine lotion lagayein.
+* **Scratch Na Karein:** Nakhun se khujlane par infection badh sakta hai.`;
+            } else {
+                return `Allergic reaction and insect bite guidance:
+
+### 1. Action Steps:
+* **Cold Compress:** Apply a cool, damp cloth to relieve skin itching and irritation.
+* **Antihistamine:** **Cetirizine 10mg** is available at the Campus Dispensary.
+* **Avoid Scratching:** Scratching damages skin and introduces secondary bacterial infection.`;
+            }
+        }
+
+        // -------------------------------------------------------------
+        // 12. DISPENSARY / MEDICINE STOCK INQUIRY
+        // -------------------------------------------------------------
+        if (lower.includes("dispensary") || lower.includes("medicine") || lower.includes("dawai") || lower.includes("timing") || lower.includes("stock")) {
+            return `### REC MedAssist - Campus Health Centre & Dispensary
+
+**Dispensary Timings:** Open 24/7 for student emergencies and basic healthcare.
+
+**Available Medicines & Supplies in Stock:**
+* **Paracetamol 500mg / 650mg** (Fever, headache, general body pain)
+* **Meftal-Spas Tablets** (Menstrual cramps & abdominal antispasmodic)
+* **Digene & Gelusil Antacid** (Chewable tablets & suspension for acidity/gas)
+* **ORS Electrolyte Powder** (Dehydration, vomiting, loose motions)
+* **Volini Pain Spray & Gel** (Sprains, twists, muscle pull)
+* **Betadine Antiseptic & Sterile Dressings** (Cuts, open wounds, dressings)
+* **Burnol Cream** (Minor thermal and chemical burns)
+* **Salbutamol Inhaler 100mcg** (Asthma emergency)
+* **Cetirizine 10mg** (Allergies and insect bites)
+* **Digital BP Monitor, Thermometer & Pulse Oximeter**
+* **Wheelchair & Stretcher Assistance**
+
+Aap campus portal se **"Doctor Consultation"**, **"First Aid"**, ya **"Wound Dressing"** request submit karke inka labh le sakte hain.`;
+        }
+
+        // -------------------------------------------------------------
+        // 13. GREETINGS & INTRO
+        // -------------------------------------------------------------
+        if (lower === "hi" || lower === "hello" || lower === "hey" || lower === "namaste" || lower.startsWith("help")) {
+            if (isHindi) {
+                return `Namaste! Main **REC MedAssist AI** hoon — Rajkiya Engineering College ka 24/7 campus healthcare assistant.
+
+Main aapki in mamlon me turant madad kar sakta hoon:
+* **Period Cramps / Menstrual Pain** ke turant upaay aur dawai
+* **Bukhar, Sardi, Khansi** aur temperature management
+* **Pet Dard, Acidity, Gas** aur dehydration
+* **Chot, Khoon Behana, Ghaav** aur dressing guidance
+* **Moch, Pair Mudna** aur R.I.C.E. protocol
+* **Campus Dispensary Medicine Stock** aur helpline information
+
+Aap apni samasya Hindi, English ya Hinglish me bata sakte hain. Aapko abhi kya takleef ho rahi hai?`;
+            } else {
+                return `Hello! I am **REC MedAssist AI**, your 24/7 official campus medical assistant for Rajkiya Engineering College.
+
+I can guide you on:
+* **Menstrual Cramps & Dysmenorrhea** relief and dispensary medication
+* **Fever, Cold, Cough** and symptom monitoring
+* **Stomach Pain, Acidity, and Dehydration**
+* **Sprains, Sports Injuries, Cuts and Burns**
+* **Campus Dispensary Medicine Stock** and requesting a medical coordinator
+
+How can I help you right now? Feel free to describe your symptoms.`;
+            }
+        }
+
+        // -------------------------------------------------------------
+        // 14. DEFAULT CLINICAL FALLBACK
+        // -------------------------------------------------------------
+        if (isHindi) {
+            return `Aapki medical query ke sambandh me REC MedAssist clinical guidance:
+
+### 1. Prathmik Upaay (DOs):
+* Shant aur aaramdayak jagah par baith ya let jayein.
+* Saaf gunguna paani piyein aur hydration banaye rakhein.
+* Agar dard ya asuvidha badh rahi ho, to REC MedAssist portal se **"Doctor Consultation"** ya **"First Aid"** request dalein.
+
+### 2. Savdhaniyan (DON'Ts):
+* Bina Medical Officer ki salah ke anjaani antibiotics ya heavy dawai na lein.
+* Chakkar ya tez dard ko ignore na karein.
+
+### 3. Campus Helpline:
+* **Campus Health Centre:** 24/7 Open
+* **Student Emergency Coordinators:** Kranti Yadav (**8787260787**), Vinay Kumar (**9453310413**)
+* **Ambulance Helpline:** 108 | **Emergency:** 112`;
+        } else {
+            return `Regarding your medical concern, here is the campus clinical protocol:
+
+### 1. General Precautionary Steps (DOs):
+* Rest in a comfortable, well-ventilated hostel space.
+* Keep yourself adequately hydrated with room-temperature water or electrolytes.
+* Submit a **"Doctor Consultation"** or **"First Aid"** request through the REC MedAssist portal to have a coordinator attend to you.
+
+### 2. Critical Precautions (DON'Ts):
+* Do not consume unverified medications without consultation.
+* Do not ignore persistent sharp pain, respiratory difficulty, or lightheadedness.
+
+### 3. Campus Resources & Helplines:
+* **Campus Health Centre:** Open 24/7 with OTC first-aid stock.
+* **Campus Emergency Coordinators:** Kranti Yadav (**8787260787**), Vinay Kumar (**9453310413**)
+* **National Emergency:** 112 | **Ambulance:** 108`;
         }
     },
 
@@ -251,7 +619,83 @@ Generate a concise, professional executive shift handover report with:
     localTriageFallback(query) {
         const lower = (query || "").toLowerCase();
         
-        if (lower.includes("bleed") || lower.includes("cut") || lower.includes("blood")) {
+        // 1. Period / Menstrual Cramps
+        if (
+            lower.includes("period") || lower.includes("cramp") || lower.includes("mahawari") ||
+            lower.includes("dysmenorrhea") || lower.includes("mc") ||
+            (lower.includes("pet") && lower.includes("dard") && (lower.includes("period") || lower.includes("mc")))
+        ) {
+            return {
+                title: "Menstrual Cramps & Pelvic Pain (Dysmenorrhea)",
+                severity: "moderate",
+                severityLabel: "Moderate Priority",
+                service: "Doctor Consultation",
+                summary: "Menstrual cramping and lower abdominal discomfort. Hot water fomentation, antispasmodic medication, and rest advised.",
+                dos: [
+                    "Apply a hot water bag or heating pad to lower abdomen for 15-20 minutes.",
+                    "Take Meftal-Spas tablet from campus dispensary after eating food.",
+                    "Sip warm ginger water or herbal tea; maintain gentle hydration.",
+                    "Lie down in a fetal position (on side with knees bent) to relieve pelvic pressure."
+                ],
+                donts: [
+                    "Do NOT take pain medications on an empty stomach.",
+                    "Avoid cold drinks, excessive caffeine, and heavy physical strain."
+                ],
+                dispensaryMedicines: ["Meftal-Spas (Mefenamic + Dicyclomine)", "Hot Water Bag Assistance", "Paracetamol 500mg"],
+                responderNotes: "Provide hot water bottle or escort to female infirmary rest room. Check for acute vomiting or dizziness."
+            };
+        }
+
+        // 2. Acidity / Gas / GERD
+        if (lower.includes("acid") || lower.includes("gas") || lower.includes("jalan") || lower.includes("heartburn") || lower.includes("bloat")) {
+            return {
+                title: "Acute Gastric Acidity & Heartburn",
+                severity: "mild",
+                severityLabel: "Mild Priority",
+                service: "Doctor Consultation",
+                summary: "Gastric burning or acid reflux. Antacid chewable tablets and hydration recommended.",
+                dos: [
+                    "Chew 1-2 Digene / Gelusil antacid tablets or take 10ml syrup from dispensary.",
+                    "Drink half glass of cold milk or room-temperature water.",
+                    "Remain sitting or elevate head when lying down."
+                ],
+                donts: [
+                    "Do NOT consume tea, coffee, citrus, or fried foods on an empty stomach.",
+                    "Do NOT lie down flat immediately after eating."
+                ],
+                dispensaryMedicines: ["Digene Chewable Tablets", "Gelusil Antacid Syrup", "Pantoprazole 40mg"],
+                responderNotes: "Verify meal timing. Check if student has taken NSAIDs on an empty stomach."
+            };
+        }
+
+        // 3. Stomach Pain / Food Poisoning / Vomiting
+        if (
+            lower.includes("pet dard") || lower.includes("stomach") || lower.includes("vomit") ||
+            lower.includes("ulti") || lower.includes("loose motion") || lower.includes("dast") ||
+            lower.includes("diarrhea")
+        ) {
+            return {
+                title: "Acute Gastrointestinal Distress / Food Reaction",
+                severity: "moderate",
+                severityLabel: "Moderate Priority",
+                service: "Doctor Consultation",
+                summary: "Stomach cramping, nausea, or loose motions. Fluid rehydration with ORS is the primary priority.",
+                dos: [
+                    "Dissolve 1 sachet of ORS in 1 litre of clean water; sip continuously.",
+                    "Take Ondansetron (Emeset) from dispensary if nausea/vomiting is persistent.",
+                    "Stick to a light, bland diet (khichdi, curd-rice, bananas)."
+                ],
+                donts: [
+                    "Do NOT consume milk, spicy canteen food, or raw salads.",
+                    "Do NOT self-prescribe heavy antibiotics without doctor approval."
+                ],
+                dispensaryMedicines: ["ORS Electrolyte Powder", "Ondansetron 4mg", "Drotikind Antispasmodic"],
+                responderNotes: "Bring ORS sachets and clean bottled water. Assess dehydration signs (pulse, dry tongue)."
+            };
+        }
+
+        // 4. Bleeding / Cuts
+        if (lower.includes("bleed") || lower.includes("cut") || lower.includes("blood") || lower.includes("khoon")) {
             return {
                 title: "Severe Bleeding / Cut Wound",
                 severity: "urgent",
@@ -272,7 +716,8 @@ Generate a concise, professional executive shift handover report with:
             };
         }
 
-        if (lower.includes("burn") || lower.includes("scald") || lower.includes("fire") || lower.includes("acid")) {
+        // 5. Burns
+        if (lower.includes("burn") || lower.includes("scald") || lower.includes("fire") || lower.includes("jal gaya")) {
             return {
                 title: "Thermal or Chemical Burn",
                 severity: "urgent",
@@ -293,13 +738,14 @@ Generate a concise, professional executive shift handover report with:
             };
         }
 
-        if (lower.includes("fever") || lower.includes("chill") || lower.includes("temperature") || lower.includes("shiver")) {
+        // 6. Fever
+        if (lower.includes("fever") || lower.includes("chill") || lower.includes("temperature") || lower.includes("bukhar") || lower.includes("thand")) {
             return {
                 title: "High Fever with Chills / Body Ache",
                 severity: "moderate",
                 severityLabel: "Moderate Priority",
                 service: "Fever / Minor Illness",
-                summary: "Elevated body temperature. Prioritize hydration and rest.",
+                summary: "Elevated body temperature. Prioritize hydration, Paracetamol, and rest.",
                 dos: [
                     "Rest in a well-ventilated hostel room with breathable clothing.",
                     "Hydrate continuously with room-temperature water or ORS electrolytes.",
@@ -314,7 +760,31 @@ Generate a concise, professional executive shift handover report with:
             };
         }
 
-        if (lower.includes("breath") || lower.includes("asthma") || lower.includes("chok") || lower.includes("wheez")) {
+        // 7. Sprain / Swelling
+        if (lower.includes("moch") || lower.includes("sprain") || lower.includes("twist") || lower.includes("mud gaya") || lower.includes("soojan") || lower.includes("swelling")) {
+            return {
+                title: "Joint Sprain / Soft Tissue Strain",
+                severity: "moderate",
+                severityLabel: "Moderate Priority",
+                service: "First Aid",
+                summary: "Joint twist or ligament strain. Implement R.I.C.E. protocol to prevent swelling.",
+                dos: [
+                    "Rest the joint immediately; avoid walking or bearing weight.",
+                    "Apply cold ice pack wrapped in a towel for 15 minutes.",
+                    "Wrap with elastic crape bandage from the campus dispensary.",
+                    "Elevate limb on pillows."
+                ],
+                donts: [
+                    "Do NOT vigorously massage an acutely swollen joint.",
+                    "Do NOT apply hot balm directly to an acute injury in the first 24 hours."
+                ],
+                dispensaryMedicines: ["Volini Pain Spray", "Crape Elastic Bandage", "Combiflam / Paracetamol"],
+                responderNotes: "Carry crape bandage and cold compress. Bring wheelchair if student cannot walk."
+            };
+        }
+
+        // 8. Asthma / Breathing Distress
+        if (lower.includes("breath") || lower.includes("asthma") || lower.includes("chok") || lower.includes("wheez") || lower.includes("saans")) {
             return {
                 title: "Asthma Attack / Breathing Distress",
                 severity: "emergency",

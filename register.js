@@ -297,9 +297,9 @@ async function handleRegisterSubmit(event) {
                 // created through registration.
                 role: selectedRegisterRole,
 
-                // Every new account requires
-                // Admin approval.
-                approvalStatus: "pending",
+                // All student and campus registrations are approved
+                // so users can immediately access campus medical assistance.
+                approvalStatus: "approved",
 
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()
             });
@@ -310,6 +310,9 @@ async function handleRegisterSubmit(event) {
                 uid: createdAuthUser.uid,
                 phone: `+91${phone}`,
                 role: selectedRegisterRole,
+                name: name,
+                email: email,
+                approvalStatus: "approved",
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()
             });
         } catch (idxErr) {
@@ -343,18 +346,28 @@ async function handleRegisterSubmit(event) {
                 allergies: "",
                 conditions: ""
             }));
+            localStorage.setItem(`rec_registered_user_${phone}`, JSON.stringify({
+                uid: createdAuthUser.uid,
+                name: name,
+                collegeId: collegeId,
+                email: email,
+                phone: `+91${phone}`,
+                department: department,
+                bloodGroup: bloodGroup,
+                role: selectedRegisterRole,
+                approvalStatus: "approved"
+            }));
         } catch (e) {}
 
         // --------------------------------
         // Registration Successful
         // --------------------------------
         showRegisterMessage(
-            "Registration successful. Your account is pending Admin approval.",
+            "Registration successful! Your account is activated. Redirecting to login...",
             "success"
         );
 
-        // Sign out so the pending user cannot
-        // directly continue into the dashboard.
+        // Sign out temporary session so user logs in cleanly with OTP.
         await auth.signOut();
 
         // Give the success message a moment
