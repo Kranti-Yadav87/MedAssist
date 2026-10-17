@@ -172,7 +172,123 @@ Return ONLY valid JSON.`;
         const lower = query.toLowerCase();
 
         // Language detection: Check for common Hindi / Hinglish conversational markers
-        const isHindi = /\b(kya|kaise|karu|karni|karna|meri|mere|mera|mujhe|pet|dard|hai|hain|aa|gaye|hoti|hota|batao|bataiye|ho|raha|rahi|khansi|bukhar|chot|madad|chahiye|nahi|lag|gaya|uth|paa|mahawari|ulti|chakkar|gala|sir|sar|soojan|jalan|gas|kamzori|khana|peena|dawai|kripya|kahan|kaha|karen|karein|purani|purane|parchi|hogi|hoga|bheje|bheju|par|pe|me|mein)\b/i.test(lower);
+        const isHindi = /\b(kya|kaise|karu|karni|karna|meri|mere|mera|mujhe|pet|dard|hai|hain|aa|gaye|hoti|hota|batao|bataiye|ho|raha|rahi|khansi|bukhar|chot|madad|chahiye|nahi|lag|gaya|uth|paa|mahawari|ulti|chakkar|gala|sir|sar|soojan|jalan|gas|kamzori|khana|peena|dawai|kripya|kahan|kaha|karen|karein|purani|purane|parchi|hogi|hoga|bheje|bheju|par|pe|me|mein|dost|dhanyawad|shukriya|kab|karega|karegi|dikkat|aap|tum|hum|theek|thik)\b/i.test(lower);
+
+        // =============================================================
+        // 0. GRATITUDE, CLOSURES, WELL-WISHES & ACKNOWLEDGMENTS
+        // =============================================================
+        const isGratitudeOrClosure = (
+            /^(ok|okay|theek hai|thik hai|theek|thik|thik h|theek h|accha|acha|accha ji|acha theek hai|got it|samajh gaya|samajh gayi|understood|done|sahi hai)\s*$/i.test(lower) ||
+            /^(ok|okay|theek hai|thik hai|accha|acha|ha|haan)?\s*(thank you|thanks|thank u|dhanyawad|shukriya|thx|bye|good night|goodbye|alvida|thanks bro|thankyou)\b/i.test(lower) ||
+            /\b(thank you|thanks a lot|bahut shukriya|bahut dhanyawad|thank u|thankyou|shukriya|dhanyawad)\b/i.test(lower)
+        );
+
+        if (isGratitudeOrClosure) {
+            if (isHindi) {
+                return `Aapka bahut-bahut swagat hai! Mujhe khushi hui ki main aapki madad kar saka.
+
+Agar aapko ya campus me kisi bhi student ko aage koi bhi health concern, dawai, purani report upload ya emergency assistance ki zaroorat ho, to **REC MedAssist AI** 24/7 uplabdh hai.
+
+Apna aur apne doston ka dhyan rakhein, stay safe and healthy! 😊`;
+            } else {
+                return `You are most welcome! Glad I could assist you.
+
+If you or any fellow student ever need clinical advice, dispensary medication, past report uploading, or emergency campus coordination, I'm available 24/7.
+
+Take care and stay healthy! 😊`;
+            }
+        }
+
+        // =============================================================
+        // 0.1 ACCOUNT, REGISTRATION, LOGIN & ADMIN APPROVAL TROUBLESHOOTING
+        // =============================================================
+        const isAccountOrLoginQuery = (
+            (
+                (lower.includes("account") || lower.includes("login") || lower.includes("sign in") || lower.includes("signin") || lower.includes("signup") || lower.includes("sign up") || lower.includes("register") || lower.includes("registration") || lower.includes("password") || lower.includes("approval") || lower.includes("pending")) &&
+                (lower.includes("create") || lower.includes("bana") || lower.includes("dikkat") || lower.includes("problem") || lower.includes("issue") || lower.includes("nahi ho raha") || lower.includes("kaise") || lower.includes("error") || lower.includes("kare") || lower.includes("karein") || lower.includes("karu") || lower.includes("friend") || lower.includes("dost") || lower.includes("help") || lower.includes("pending") || lower.includes("approve") || lower.includes("reset") || lower.includes("otp") || lower.includes("kya kare") || lower.includes("karta") || lower.includes("karti") || lower.includes("raha") || lower.includes("unable") || lower.includes("cannot") || lower.includes("can not"))
+            ) ||
+            (lower.includes("admin") && (lower.includes("approve") || lower.includes("approval"))) ||
+            (lower.includes("account") && (lower.includes("dost") || lower.includes("friend") || lower.includes("bana") || lower.includes("dikkat")))
+        );
+
+        if (isAccountOrLoginQuery) {
+            if (isHindi) {
+                return `REC MedAssist portal par **Account Creation aur Login** se judi samasyaon ke nivaaran ke liye poori jaankari:
+
+### 1. Naya Account Kaise Banayein (Step-by-Step):
+1. Portal ke login page par jakar **"Create Account"** tab par click karein.
+2. **Details Bharein:**
+* **Full Name:** Apna poora naam likhein.
+* **Mobile Number:** Sahi 10-digit Indian number dalein (bina +91 ya 0 ke).
+* **Role:** **Student**, **Staff**, ya **Medical Officer** select karein.
+* **Password:** Kam se kam 6 characters ka password set karein.
+3. **"Create Account"** button dabayein.
+
+### 2. "Pending Approval" Kyun Dikha Raha Hai?
+* **Campus Security System:** College ke security aur discipline rules ke tehat, koi bhi anjaan vyakti bina verification ke access na le sake, isliye sabhi naye accounts turant login nahi hote.
+* Unka status initially **"Pending Approval"** rehta hai. College **Admin** unke roll number/identity ko verify karke **"Approved"** status dete hain. Admin approve hone ke baad hi login hoga.
+
+### 3. Aam Samasyayein aur Unka Solution:
+* **"Account Pending Approval" Error:** Agar sign-in karne par pending approval dikha raha hai, to college Admin ya Student Coordinator se contact karke account approve karne ko bolein.
+* **"Mobile Number Already Registered":** Agar number pehle use ho chuka hai, to "Create Account" ke bajay **"Sign In"** tab par jayein aur wahi number aur password dalein.
+* **Incorrect Password:** Agar password bhool gaye hain to college Admin se password reset karne ki request karein.
+
+### 4. Emergency Support (Bina Account Ke Bhi Sahayata):
+Agar student ki tabiyat kharab hai aur account approval ka intezar nahi kar sakte, to bina portal login ke bhi turant coordinators ko direct call karein:
+* **Kranti Yadav (Student Coordinator):** **8787260787**
+* **Vinay Kumar (Assistant Coordinator):** **9453310413**
+* **Campus Health Centre:** Academic Block Ground Floor (24/7 Open)`;
+            } else {
+                return `Here is the troubleshooting guide for **Account Creation and Sign-In** on REC MedAssist:
+
+### 1. Account Creation Steps:
+1. Navigate to the login page and click the **"Create Account"** tab.
+2. Enter your Full Name, 10-digit Mobile Number (without country code or leading 0), select your Role (**Student**, **Staff**, or **Medical Officer**), and set a secure password.
+3. Click **"Create Account"**.
+
+### 2. Why is My Account "Pending Approval"?
+* **Campus Security Verification:** To ensure student safety and protect confidential health records, all newly registered accounts undergo verification by the College Administration.
+* The account remains in **"Pending Approval"** until an Admin grants approval in the Admin Dashboard. Once approved, the user can immediately log in with their credentials.
+
+### 3. Common Issues & Fixes:
+* **"Account Pending Approval":** If login indicates pending status, contact the College Admin or Student Coordinator to expedite review.
+* **"Number Already Registered":** Switch to the **"Sign In"** tab and log in directly with your registered phone number and password.
+* **10-Digit Mobile Format:** Ensure the phone number contains exactly 10 digits without spaces or special symbols.
+
+### 4. Urgent Medical Assistance (No Account Required):
+If a student requires urgent medical care and cannot log in, bypass the portal and contact campus emergency coordinators directly:
+* **Kranti Yadav (Student Emergency Coordinator):** **8787260787**
+* **Vinay Kumar (Assistant Coordinator):** **9453310413**
+* **Dispensary Infirmary:** Academic Block Ground Floor (24/7)`;
+            }
+        }
+
+        // =============================================================
+        // 0.2 CASUAL GREETINGS & CHIT-CHAT
+        // =============================================================
+        const isCasualGreeting = /^(hi|hello|hey|namaste|pranam|kya haal hai|kaise ho|how are you|who are you|kaun ho|aap kaun ho|kya chal raha hai|sab theek|good morning|good afternoon|good evening)\b/i.test(lower);
+
+        if (isCasualGreeting) {
+            if (isHindi) {
+                return `Namaste! Main badhiya hoon, aapki seva me hazir! Main **REC MedAssist AI** hoon — Rajkiya Engineering College ka 24/7 smart medical assistant.
+
+Aap mujhse in cheezon me turant madad le sakte hain:
+* **Prathmik Upaay & Dawai:** Period pain, bukhar, pet dard, acidity, gas, chot, moch ya jalan me kya karein.
+* **Dispensary Stock:** Campus Health Centre me kaun si dawaiyan uplabdh hain.
+* **Portal Features:** Purani medical report upload karna, stretcher/wheelchair request karna, ya account setup karna.
+
+Bataiye, aaj main aapki kya madad karoon?`;
+            } else {
+                return `Hello! I am doing well and glad to assist you! I am **REC MedAssist AI**, your 24/7 intelligent campus medical assistant for Rajkiya Engineering College.
+
+I can help you with:
+* **Clinical Triage & First Aid:** Guidance on menstrual cramps, fever, acidity, sprains, wounds, and dehydration.
+* **Campus Dispensary Supplies:** Stock status of OTC medications and first-aid kits.
+* **Portal Guidance:** Uploading past medical records, requesting transport (stretcher/wheelchair/ambulance), and account troubleshooting.
+
+How can I assist you right now?`;
+            }
+        }
 
         // =============================================================
         // PORTAL FEATURE 1: MEDICAL REPORT / ALLERGY SCAN / PRESCRIPTION UPLOAD
@@ -773,70 +889,130 @@ Aap campus portal se **"Doctor Consultation"**, **"First Aid"**, ya **"Wound Dre
         }
 
         // -------------------------------------------------------------
-        // 13. GREETINGS & INTRO
+        // 13. EXAM STRESS / HEADACHE / TENSION / INSOMNIA
         // -------------------------------------------------------------
-        if (lower === "hi" || lower === "hello" || lower === "hey" || lower === "namaste" || lower.startsWith("help")) {
+        if (
+            lower.includes("stress") || lower.includes("exam") || lower.includes("tension") ||
+            lower.includes("neend") || lower.includes("insomnia") || lower.includes("sleep") ||
+            (lower.includes("sir") && lower.includes("dard")) || (lower.includes("sar") && lower.includes("dard")) ||
+            lower.includes("headache") || lower.includes("migraine") || lower.includes("anxiety") || lower.includes("bechaini")
+        ) {
             if (isHindi) {
-                return `Namaste! Main **REC MedAssist AI** hoon — Rajkiya Engineering College ka 24/7 campus healthcare assistant.
+                return `Exam stress, sir dard (**Headache / Tension**) ya neend na aane par campus wellness guidance:
 
-Main aapki in mamlon me turant madad kar sakta hoon:
-* **Period Cramps / Menstrual Pain** ke turant upaay aur dawai
-* **Bukhar, Sardi, Khansi** aur temperature management
-* **Pet Dard, Acidity, Gas** aur dehydration
-* **Chot, Khoon Behana, Ghaav** aur dressing guidance
-* **Moch, Pair Mudna** aur R.I.C.E. protocol
-* **Campus Dispensary Medicine Stock** aur helpline information
+### 1. Turant Aaram Ke Upaay:
+* **Digital Screen Se Break Lein:** Mobile aur laptop ki blue light band karke kam se kam 20 minute aankhein band karke let jayein.
+* **Cold / Warm Forehead Compress:** Mathe par thande paani ki patti rakhein ya neck ki halki massage karein.
+* **Gunguna Paani & Deep Breathing:** 2 glass paani piyein aur deep breathing (5 sec saans andar, 5 sec hold, 5 sec bahar) follow karein.
+* **Dispensary OTC Medicine:** Agar sar dard tez ho to Campus Health Centre se nurse ki salah se **Paracetamol 500mg** le sakte hain (khana khane ke baad).
 
-Aap apni samasya Hindi, English ya Hinglish me bata sakte hain. Aapko abhi kya takleef ho rahi hai?`;
+### 2. Kya Na Karein:
+* Raat ko lagatar coffee, energy drinks ya excessive chai na piyein, isse heart rate aur anxiety badhti hai.
+* Khali pet padhai na karein aur regular breaks lein.
+
+> Agar behoshi, ulti ya behad tez unbearable sar dard ho to portal se **"Doctor Consultation"** request submit karein.`;
             } else {
-                return `Hello! I am **REC MedAssist AI**, your 24/7 official campus medical assistant for Rajkiya Engineering College.
+                return `Guidance for **Exam Stress, Tension Headaches, and Insomnia**:
 
-I can guide you on:
-* **Menstrual Cramps & Dysmenorrhea** relief and dispensary medication
-* **Fever, Cold, Cough** and symptom monitoring
-* **Stomach Pain, Acidity, and Dehydration**
-* **Sprains, Sports Injuries, Cuts and Burns**
-* **Campus Dispensary Medicine Stock** and requesting a medical coordinator
+### 1. Actionable Relief Steps:
+* **Screen Break:** Take an immediate 20-minute break from mobile/laptop screens to reduce digital eye strain.
+* **Hydration:** Drink 1-2 glasses of cool water immediately (mild dehydration is a primary trigger for tension headaches).
+* **Cold Compress:** Apply a cool, damp cloth across your forehead and temples.
+* **Campus Health Centre Support:** **Paracetamol 500mg** is available at the dispensary for tension relief (always take after a meal).
 
-How can I help you right now? Feel free to describe your symptoms.`;
+### 2. What to Avoid:
+* Avoid late-night energy drinks and high caffeine intake, which induce sleep deprivation and tachycardia.
+* Avoid skipping meals during study hours.
+
+> If the headache is accompanied by vomiting, severe photophobia, or sudden blurred vision, submit a **"Doctor Consultation"** request immediately.`;
             }
         }
 
         // -------------------------------------------------------------
-        // 14. DEFAULT CLINICAL FALLBACK
+        // 14. INTELLIGENT CONTEXTUAL RESPONSE & FALLBACK
         // -------------------------------------------------------------
-        if (isHindi) {
-            return `Aapki medical query ke sambandh me REC MedAssist clinical guidance:
+        // Check if query is describing a physical symptom / illness / discomfort
+        const hasSymptomSignals = /\b(dard|pain|bukhar|fever|chot|injury|wound|khoon|blood|jalan|burn|vomit|ulti|nausea|loose|motion|dast|chakkar|dizzy|gala|throat|khansi|cough|sardi|cold|soojan|swelling|infection|allergy|rash|saans|breath|asthma|fracture|twist|moch|kamzor|weak|sick|tabiyat|ill|hurt|ache)\b/i.test(lower);
 
-### 1. Prathmik Upaay (DOs):
-* Shant aur aaramdayak jagah par baith ya let jayein.
-* Saaf gunguna paani piyein aur hydration banaye rakhein.
-* Agar dard ya asuvidha badh rahi ho, to REC MedAssist portal se **"Doctor Consultation"** ya **"First Aid"** request dalein.
+        if (hasSymptomSignals) {
+            if (isHindi) {
+                return `Aapki takleef ke sambandh me prathmik clinical guidance:
 
-### 2. Savdhaniyan (DON'Ts):
-* Bina Medical Officer ki salah ke anjaani antibiotics ya heavy dawai na lein.
-* Chakkar ya tez dard ko ignore na karein.
+### 1. Turant Dhyan Dene Yogya Baatein (Immediate Care):
+* **Aaram Karein:** Kisi shant aur haawadaar jagah par aaram se baith ya let jayein.
+* **Hydration:** Saaf gunguna paani ya ORS electrolytes ghoont-ghoont karke piyein.
+* **Portal Request Dalein:** Agar takleef badh rahi hai to turant REC MedAssist dashboard se **"Doctor Consultation"** ya **"First Aid"** request submit karein.
 
-### 3. Campus Helpline:
-* **Campus Health Centre:** 24/7 Open
+### 2. Savdhaniyan (Precautions):
+* Bina campus Medical Officer ya nurse ki salah ke anjaani antibiotics ya painkiller na lein.
+* Tez dard ya bechaini ko bilkul ignore na karein.
+
+### 3. Campus Emergency Sahayata:
+* **Campus Dispensary:** 24/7 Open (Academic Block Ground Floor)
+* **Student Coordinators:** Kranti Yadav (**8787260787**), Vinay Kumar (**9453310413**)
+* **Emergency Helpline:** 112 | **Ambulance:** 108
+
+Kripya apni takleef thodi aur detail me batayein taaki main aur sateek dawai ya upaay bata sakun.`;
+            } else {
+                return `Regarding your symptom concern, here is the campus clinical guidance:
+
+### 1. Immediate Comfort Measures:
+* **Rest in a Well-Ventilated Area:** Sit or lie down in a comfortable position.
+* **Hydration:** Maintain gentle hydration with clean water or electrolyte fluids.
+* **Submit Portal Request:** If symptoms persist or worsen, submit a **"Doctor Consultation"** or **"First Aid"** request via the REC MedAssist portal.
+
+### 2. Critical Precautions:
+* Avoid taking self-prescribed antibiotics or heavy analgesics without professional guidance.
+* Do not ignore worsening symptoms or difficulty breathing.
+
+### 3. Campus Helplines & Coordination:
+* **Campus Dispensary:** Open 24/7 (Academic Block Ground Floor)
 * **Student Emergency Coordinators:** Kranti Yadav (**8787260787**), Vinay Kumar (**9453310413**)
-* **Ambulance Helpline:** 108 | **Emergency:** 112`;
+* **National Emergency:** 112 | **National Ambulance:** 108
+
+Please feel free to share more specific details about your symptoms so I can assist you better.`;
+            }
+        }
+
+        // If NOT a physical symptom (e.g. general query, portal question, or casual inquiry):
+        if (isHindi) {
+            return `Main **REC MedAssist AI** hoon — Rajkiya Engineering College ka 24/7 official healthcare aur portal assistant. Main aapki in mamlon me poori madad kar sakta hoon:
+
+### 1. Swasthya va Prathmik Chikitsa (First Aid & Clinical Guidance):
+* **Symptom Triage:** Bukhar, period pain/cramps, pet dard, acidity, gas, chot, moch, ulti ya dehydration ke turant upaay.
+* **Dispensary Stock:** Campus Health Centre me uplabdh dawaiyon (Paracetamol, Meftal-Spas, Digene, ORS, Volini, Betadine) ki jaankari.
+
+### 2. Portal Se Judi Sahayata:
+* **Medical Report & Parchi Upload:** Health Passport ("Medical ID") me purani reports aur allergy scans save karna.
+* **Emergency Transport:** Campus me Stretcher, Wheelchair ya Ambulance request submit karna.
+* **Account & Login:** Naya account banana, "Pending Approval" status ya login dikkaton ka samadhan.
+* **Request Tracking:** Doctor ke dwara di gayi prescription aur remarks dekhna.
+
+### 3. Emergency Contact Numbers:
+* **Student Coordinator:** Kranti Yadav (**8787260787**)
+* **Assistant Coordinator:** Vinay Kumar (**9453310413**)
+* **Campus Health Centre:** 24/7 Open (Academic Block Ground Floor)
+
+Aapko kis vishay me sahayata chahiye? Kripya apna sawal ya samasya batayein, main turant madad karunga!`;
         } else {
-            return `Regarding your medical concern, here is the campus clinical protocol:
+            return `I am **REC MedAssist AI**, the official 24/7 medical and campus support assistant for Rajkiya Engineering College. Here is how I can assist you:
 
-### 1. General Precautionary Steps (DOs):
-* Rest in a comfortable, well-ventilated hostel space.
-* Keep yourself adequately hydrated with room-temperature water or electrolytes.
-* Submit a **"Doctor Consultation"** or **"First Aid"** request through the REC MedAssist portal to have a coordinator attend to you.
+### 1. Clinical Guidance & Emergency First Aid:
+* **Symptom Assistance:** Quick triage and home/dispensary measures for menstrual cramps, fever, acidity, food poisoning, sprains, wounds, and dehydration.
+* **Dispensary Supplies:** Real-time stock info for OTC campus medicines (Paracetamol, Meftal-Spas, Digene, ORS, Volini spray, dressings).
 
-### 2. Critical Precautions (DON'Ts):
-* Do not consume unverified medications without consultation.
-* Do not ignore persistent sharp pain, respiratory difficulty, or lightheadedness.
+### 2. Portal & Healthcare Services:
+* **Medical Reports & Allergy Scans:** How to upload previous prescriptions to your Student Health Passport.
+* **Transport Assistance:** Requesting a Stretcher, Wheelchair, or Ambulance on campus.
+* **Account & Login Support:** Help with registration, "Pending Approval" security checks, and sign-in.
+* **Doctor Prescriptions:** Checking clinical remarks and prescribed medicines from the Medical Officer.
 
-### 3. Campus Resources & Helplines:
-* **Campus Health Centre:** Open 24/7 with OTC first-aid stock.
-* **Campus Emergency Coordinators:** Kranti Yadav (**8787260787**), Vinay Kumar (**9453310413**)
-* **National Emergency:** 112 | **Ambulance:** 108`;
+### 3. Campus Emergency Contacts:
+* **Student Coordinator:** Kranti Yadav (**8787260787**)
+* **Assistant Coordinator:** Vinay Kumar (**9453310413**)
+* **Campus Health Centre:** Open 24/7 (Academic Block Ground Floor)
+
+How can I help you today? Please feel free to ask your question or describe your situation.`;
         }
     },
 
