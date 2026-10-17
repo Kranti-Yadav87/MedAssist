@@ -4806,11 +4806,73 @@ body.role-admin button.staff-only {
 
 .ai-bubble-content {
     flex: 1;
+    font-size: 13.5px;
+    line-height: 1.55;
+    word-break: break-word;
+}
+
+.ai-bubble-content h3.ai-heading {
+    margin: 12px 0 6px 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+.ai-bubble-content h4.ai-heading {
+    margin: 10px 0 6px 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--primary);
 }
 
 .ai-bubble-content ul.ai-list {
     margin: 6px 0;
     padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ai-bubble-content ol.ai-ordered-list {
+    margin: 6px 0;
+    padding-left: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.ai-bubble-content li {
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.ai-bubble-content blockquote.ai-quote {
+    margin: 10px 0 6px 0;
+    padding: 8px 12px;
+    border-left: 3px solid var(--primary);
+    background: rgba(15, 110, 106, 0.08);
+    border-radius: 0 8px 8px 0;
+    font-size: 12.5px;
+    color: var(--text);
+    line-height: 1.45;
+}
+
+[data-theme="dark"] .ai-bubble-content blockquote.ai-quote {
+    background: rgba(20, 184, 166, 0.12);
+}
+
+.ai-bubble-content .ai-paragraph {
+    margin: 6px 0;
+    line-height: 1.55;
+    font-size: 13px;
+}
+
+.ai-bubble-content code {
+    background: var(--surface-hover);
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: monospace;
 }
 
 .ai-typing {

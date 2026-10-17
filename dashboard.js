@@ -724,21 +724,104 @@ function appendChatBubble(role, text) {
     container.scrollTop = container.scrollHeight;
 }
 
+function formatInlineAi(str) {
+    if (!str) return "";
+    // Bold: **text**
+    str = str.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+    // Italic: *text* (when not double-star)
+    str = str.replace(/(^|[^\*])\*([^\*]+)\*([^\*]|$)/g, "$1<em>$2</em>$3");
+    // Inline code: `code`
+    str = str.replace(/`([^`]+)`/g, "<code>$1</code>");
+    return str;
+}
+
 function formatAiMarkdown(text) {
     if (!text) return "";
-    let formatted = escapeHTML(text);
+    const lines = text.split("\n");
+    let html = "";
+    let inUl = false;
+    let inOl = false;
+    let inQuote = false;
 
-    // Bold text **text**
-    formatted = formatted.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+    for (let i = 0; i < lines.length; i++) {
+        const rawLine = lines[i];
+        const trimmed = rawLine.trim();
 
-    // Bullet lists
-    formatted = formatted.replace(/^\s*[\-\*]\s+(.+)$/gm, "<li>$1</li>");
-    formatted = formatted.replace(/(<li>.*<\/li>)/gs, "<ul class='ai-list'>$1</ul>");
+        // Blockquotes: lines starting with >
+        if (trimmed.startsWith(">")) {
+            const quoteContent = trimmed.replace(/^>\s*/, "");
+            if (inUl) { html += "</ul>"; inUl = false; }
+            if (inOl) { html += "</ol>"; inOl = false; }
+            if (!inQuote) {
+                html += "<blockquote class=\"ai-quote\">";
+                inQuote = true;
+            }
+            html += formatInlineAi(escapeHTML(quoteContent)) + "<br>";
+            continue;
+        } else if (inQuote) {
+            html += "</blockquote>";
+            inQuote = false;
+        }
 
-    // Line breaks
-    formatted = formatted.replace(/\n\n/g, "<br><br>").replace(/\n/g, "<br>");
+        // Headings: ###, ##, #
+        const h3Match = trimmed.match(/^###\s+(.*)/);
+        if (h3Match) {
+            if (inUl) { html += "</ul>"; inUl = false; }
+            if (inOl) { html += "</ol>"; inOl = false; }
+            html += `<h4 class="ai-heading">${formatInlineAi(escapeHTML(h3Match[1]))}</h4>`;
+            continue;
+        }
+        const h2Match = trimmed.match(/^##\s+(.*)/);
+        if (h2Match) {
+            if (inUl) { html += "</ul>"; inUl = false; }
+            if (inOl) { html += "</ol>"; inOl = false; }
+            html += `<h3 class="ai-heading">${formatInlineAi(escapeHTML(h2Match[1]))}</h3>`;
+            continue;
+        }
+        const h1Match = trimmed.match(/^#\s+(.*)/);
+        if (h1Match) {
+            if (inUl) { html += "</ul>"; inUl = false; }
+            if (inOl) { html += "</ol>"; inOl = false; }
+            html += `<h3 class="ai-heading">${formatInlineAi(escapeHTML(h1Match[1]))}</h3>`;
+            continue;
+        }
 
-    return formatted;
+        // Unordered lists: * or -
+        const ulMatch = trimmed.match(/^[\*\-]\s+(.*)/);
+        if (ulMatch) {
+            if (inOl) { html += "</ol>"; inOl = false; }
+            if (!inUl) { html += "<ul class=\"ai-list\">"; inUl = true; }
+            html += `<li>${formatInlineAi(escapeHTML(ulMatch[1]))}</li>`;
+            continue;
+        }
+
+        // Ordered lists: 1. 2. etc.
+        const olMatch = trimmed.match(/^\d+\.\s+(.*)/);
+        if (olMatch) {
+            if (inUl) { html += "</ul>"; inUl = false; }
+            if (!inOl) { html += "<ol class=\"ai-ordered-list\">"; inOl = true; }
+            html += `<li>${formatInlineAi(escapeHTML(olMatch[1]))}</li>`;
+            continue;
+        }
+
+        // Empty line
+        if (trimmed === "") {
+            if (inUl) { html += "</ul>"; inUl = false; }
+            if (inOl) { html += "</ol>"; inOl = false; }
+            continue;
+        }
+
+        // Regular paragraph text
+        if (inUl) { html += "</ul>"; inUl = false; }
+        if (inOl) { html += "</ol>"; inOl = false; }
+        html += `<p class="ai-paragraph">${formatInlineAi(escapeHTML(trimmed))}</p>`;
+    }
+
+    if (inUl) html += "</ul>";
+    if (inOl) html += "</ol>";
+    if (inQuote) html += "</blockquote>";
+
+    return html;
 }
 
 

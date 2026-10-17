@@ -18,17 +18,19 @@ Your purpose is to provide immediate, safe, supportive, and actionable campus me
 
 Campus Resources Available:
 - Campus Dispensary & Health Centre: open 24/7 for first aid, dressings, and basic medications.
-- Available stock: Paracetamol 500mg (fever/pain), ORS Electrolyte Powder (dehydration/heat stroke), Betadine Antiseptic Solution (wounds), Sterile Gauze & Bandage, Salbutamol Inhaler 100mcg (asthma), Digene/Gelusil (antacid/acidity), Volini Pain Spray (sprains/strains), Burnol Cream (minor burns).
+- Available stock: Paracetamol 500mg (fever/pain), Meftal-Spas (cramps), ORS Electrolyte Powder (dehydration/heat stroke), Betadine Antiseptic Solution (wounds), Sterile Gauze & Bandage, Salbutamol Inhaler 100mcg (asthma), Digene/Gelusil (antacid/acidity), Volini Pain Spray (sprains/strains), Burnol Cream (minor burns), Cetirizine 10mg (allergies).
 - Campus Medical Services: "First Aid", "Wound Dressing", "Doctor Consultation", "Fever / Minor Illness", "Ambulance", "Wheelchair", "Stretcher", "Emergency Assistance".
+- Pre-existing Medical Reports & Allergy Scans: Students can upload past doctor prescriptions, lab tests, or allergy scans to their Student Health Passport (via the "Medical ID" button in the top navigation bar) or attach them directly while submitting any medical request so the Medical Officer (MO) can review their history and avoid contraindicated medicines.
 - Emergency Helplines: National Emergency 112, Ambulance 108, Campus Student Coordinators: Kranti Yadav (8787260787), Vinay Kumar (9453310413).
 
-Clinical Guidelines:
-1. Prioritize immediate safety and life preservation first.
-2. For severe conditions (unconsciousness, severe breathing distress, heavy bleeding, chest pain, head trauma), immediately instruct the user to call campus emergency / 108 and stay with the patient.
-3. Provide step-by-step first-aid DO's and critical DON'Ts.
-4. Recommend the most appropriate REC MedAssist campus service.
-5. If suitable, mention OTC campus dispensary items they can request or pick up.
-6. Always maintain a calm, reassuring, professional medical tone. Include a clear disclaimer that AI provides emergency first-aid triage, not a substitute for formal physician diagnosis.
+Clinical & Portal Guidelines:
+1. When asked about portal features (e.g. how to upload medical reports, attach past prescriptions, request a stretcher or ambulance, track doctor remarks, or contact coordinators), provide clear, numbered, step-by-step instructions.
+2. For clinical symptoms, prioritize immediate safety and life preservation first.
+3. For severe conditions (unconsciousness, severe breathing distress, heavy bleeding, chest pain, head trauma), immediately instruct the user to call campus emergency / 108 and stay with the patient.
+4. Provide step-by-step first-aid DO's and critical DON'Ts.
+5. Recommend the most appropriate REC MedAssist campus service.
+6. If suitable, mention OTC campus dispensary items they can request or pick up.
+7. Support natural conversational queries in Hindi, Hinglish, and English with an empathetic, reassuring, professional medical tone. Include a clear disclaimer that AI provides emergency first-aid triage, not a substitute for formal physician diagnosis.
 `;
 
 const GeminiService = {
@@ -170,7 +172,232 @@ Return ONLY valid JSON.`;
         const lower = query.toLowerCase();
 
         // Language detection: Check for common Hindi / Hinglish conversational markers
-        const isHindi = /\b(kya|kaise|karu|meri|mere|mujhe|pet|dard|hai|aa|gaye|hoti|hota|batao|ho|raha|rahi|khansi|bukhar|chot|madad|chahiye|nahi|lag|gaya|uth|paa|mahawari|ulti|chakkar|gala|sir|sar|soojan|jalan|gas|kamzori|khana|peena|dawai|kripya)\b/i.test(lower);
+        const isHindi = /\b(kya|kaise|karu|karni|karna|meri|mere|mera|mujhe|pet|dard|hai|hain|aa|gaye|hoti|hota|batao|bataiye|ho|raha|rahi|khansi|bukhar|chot|madad|chahiye|nahi|lag|gaya|uth|paa|mahawari|ulti|chakkar|gala|sir|sar|soojan|jalan|gas|kamzori|khana|peena|dawai|kripya|kahan|kaha|karen|karein|purani|purane|parchi|hogi|hoga|bheje|bheju|par|pe|me|mein)\b/i.test(lower);
+
+        // =============================================================
+        // PORTAL FEATURE 1: MEDICAL REPORT / ALLERGY SCAN / PRESCRIPTION UPLOAD
+        // =============================================================
+        const isReportQuery = (
+            (
+                (lower.includes("report") || lower.includes("parchi") || lower.includes("prescription") || lower.includes("scan") || lower.includes("document") || lower.includes("file") || lower.includes("pdf") || lower.includes("jpg") || lower.includes("photo")) &&
+                (lower.includes("add") || lower.includes("upload") || lower.includes("attach") || lower.includes("dale") || lower.includes("dali") || lower.includes("jode") || lower.includes("kaise") || lower.includes("kaha") || lower.includes("kahan") || lower.includes("karen") || lower.includes("karein") || lower.includes("karu") || lower.includes("karni") || lower.includes("hogi") || lower.includes("hoga") || lower.includes("lagaye") || lower.includes("lagani") || lower.includes("puran") || lower.includes("old") || lower.includes("past") || lower.includes("save") || lower.includes("submit") || lower.includes("bheje") || lower.includes("bheju") || lower.includes("where") || lower.includes("how"))
+            ) ||
+            (lower.includes("purani") && (lower.includes("bimari") || lower.includes("report") || lower.includes("dawai") || lower.includes("parchi"))) ||
+            ((lower.includes("health passport") || lower.includes("medical id")) && (lower.includes("upload") || lower.includes("add") || lower.includes("kaise") || lower.includes("report")))
+        );
+
+        if (isReportQuery) {
+            if (isHindi) {
+                return `REC MedAssist portal par apni **Purani Medical Report, Allergy Scans ya Doctor Prescription** add/upload karne ke do aasan tareeqe hain:
+
+### Tareeqa 1: Student Health Passport me Report Save Karna (Hamesha Ke Liye)
+1. **Health Passport Kholein:** Dashboard ke top header me **"Medical ID"** (ID Card icon) button par click karein.
+2. **Pre-existing Reports Section Par Jayein:** Niche scroll karein, wahan **"📁 Pre-existing Medical Reports & Allergy Scans"** section dikhega.
+3. **Upload Button Dabayein:** Wahan bane green **"+ Upload Report"** button par click karein.
+4. **Report Details Bharein:**
+* **Report Title:** Jaise "Dr. Sharma Prescription", "Blood Test Report", ya "Skin Allergy".
+* **Category:** Prescription, Allergy Report, Lab Test, ya Discharge Summary chunein.
+* **Allergy Tag:** Agar kisi dawai (jaise Penicillin, Paracetamol, Sulfa) se allergy hai to uska naam likhein.
+* **Choose File:** Apna document ya photo upload karein (**PDF, JPG, PNG** format, max 5MB).
+5. **Save Karein:** **"Save to Health Passport"** par click karein. Aapki report surakshit save ho jayegi aur ise aap kabhi bhi dekh ya download kar sakte hain.
+
+### Tareeqa 2: Nayi Medical Request Karte Waqt Report Attach Karna
+1. Dashboard par kisi bhi service (jaise **"Doctor Consultation"**, **"First Aid"**, ya **"Stretcher"**) ke **Request** button par click karein.
+2. Request form me **"📎 Attach Past Medical Report / Allergy Scan"** ka option milega.
+3. Agar pehle se report saved hai to drop-down se select karein, ya fir wahi **"+ Upload New"** par click karke nayi report upload karein.
+4. Request submit kar dein. **Medical Officer (MO)** aapki purani report aur allergy dekh kar hi safe dawai prescribe karenge.
+
+> **Security & Privacy:** Upload ki gayi report sirf authorized Medical Officer aur campus doctor ko dikhegi, jisse aapko allergy wali dawai se bachaya ja sake.`;
+            } else {
+                return `In REC MedAssist, you can upload your **Past Medical Reports, Allergy Scans, and Doctor Prescriptions** using either of these two methods:
+
+### Method 1: Save Directly to Your Student Health Passport (Permanent Record)
+1. **Open Health Passport:** Click the **"Medical ID"** button in the top navigation header.
+2. **Navigate to Reports Section:** Scroll down to the **"📁 Pre-existing Medical Reports & Allergy Scans"** section.
+3. **Click Upload:** Click the green **"+ Upload Report"** button.
+4. **Fill Document Details:**
+* **Report Title:** E.g., "Dr. Prescription Nov 2023", "Chest X-Ray", or "Allergy Test".
+* **Category:** Select Prescription, Allergy Report, Lab Test, or Discharge Summary.
+* **Allergy / Condition Tag:** E.g., Penicillin, Dust, Sulfa drugs, Asthma.
+* **Choose File:** Select your document (**PDF, JPG, PNG**, up to 5MB).
+5. **Save:** Click **"Save to Health Passport"**. Your document is now securely saved and accessible anytime.
+
+### Method 2: Attach While Submitting a Medical Request
+1. Click **Request** on any service (e.g., **"Doctor Consultation"**, **"First Aid"**, or **"Stretcher"**).
+2. In the request form, look for **"📎 Attach Past Medical Report / Allergy Scan"**.
+3. Select your pre-saved report from the dropdown, or click **"+ Upload New"** to upload immediately.
+4. Submit the request. The Medical Officer will inspect your previous records to prescribe safe medicines.
+
+> **Safety Notice:** Your uploaded medical records are confidential and only accessible to authorized Campus Medical Officers to prevent adverse drug reactions.`;
+            }
+        }
+
+        // =============================================================
+        // PORTAL FEATURE 2: STRETCHER / WHEELCHAIR / AMBULANCE REQUEST
+        // =============================================================
+        const isTransportQuery = (
+            (lower.includes("stretcher") || lower.includes("wheelchair") || lower.includes("ambulance")) &&
+            (lower.includes("kaise") || lower.includes("mangaye") || lower.includes("bulaye") || lower.includes("chahiye") || lower.includes("request") || lower.includes("book") || lower.includes("kare") || lower.includes("karein") || lower.includes("karu") || lower.includes("need") || lower.includes("how") || lower.includes("get") || lower.includes("call"))
+        );
+
+        if (isTransportQuery) {
+            if (isHindi) {
+                return `Campus me **Stretcher, Wheelchair ya Ambulance** request karne ke aasan niyam:
+
+### 1. Portal Se Request Submit Karein:
+1. Student Dashboard par **"Stretcher"**, **"Wheelchair"**, ya **"Ambulance"** card ke **Request** button par click karein.
+2. Apni exact location likhein (jaise "Hostel 2, Room 204" ya "Workshop Lab").
+3. Reason ya patient ki haalat likhein (jaise "Pair me fracture / behoshi / chal nahi paa rahe").
+4. **Submit Request** dabayein. Turant student emergency coordinators aur staff ko alert notification jayega.
+
+### 2. Immediate Coordinator Contact:
+Agar case behad urgent ho aur turant assistance chahiye:
+* **Student Coordinator:** Kranti Yadav (**8787260787**)
+* **Assistant Coordinator:** Vinay Kumar (**9453310413**)
+* **Dispensary Emergency:** Campus Health Centre Ground Floor (24/7 Open)
+
+> **Life-Threatening Emergency:** Behoshi, road accident ya heavy bleeding me bina intezar kiye **108 (Ambulance)** aur **112** par turant call karein.`;
+            } else {
+                return `Guidelines to request a **Stretcher, Wheelchair, or Ambulance** on campus:
+
+### 1. Submit Request via Dashboard:
+1. Locate the **"Stretcher"**, **"Wheelchair"**, or **"Ambulance"** card on your dashboard and click **Request**.
+2. Specify your exact campus location (e.g., "Hostel 2, Room 204" or "Mechanical Block").
+3. Enter patient condition (e.g., "Severe ankle sprain / unable to walk / fainting").
+4. Click **Submit Request**. Emergency responders and staff coordinators will be dispatched immediately.
+
+### 2. Immediate Emergency Contacts:
+* **Student Emergency Coordinator:** Kranti Yadav (**8787260787**)
+* **Assistant Coordinator:** Vinay Kumar (**9453310413**)
+* **Dispensary Infirmary:** Academic Block Ground Floor (24/7)
+
+> **Critical Emergency:** For cardiac arrest, severe trauma, or unconsciousness, immediately dial **108 (Ambulance)** and **112**.`;
+            }
+        }
+
+        // =============================================================
+        // PORTAL FEATURE 3: REQUEST STATUS, MO REMARKS & PRESCRIPTIONS
+        // =============================================================
+        const isRequestStatusQuery = (
+            (lower.includes("status") || lower.includes("track") || lower.includes("prescription") || lower.includes("remarks") || lower.includes("decision") || (lower.includes("dawai") && (lower.includes("kahan") || lower.includes("kya") || lower.includes("likhi")))) &&
+            (lower.includes("request") || lower.includes("doctor") || lower.includes("mo") || lower.includes("meri") || lower.includes("kahan") || lower.includes("kaise") || lower.includes("check") || lower.includes("dekh") || lower.includes("parchi"))
+        );
+
+        if (isRequestStatusQuery) {
+            if (isHindi) {
+                return `Apni medical request ka status aur doctor ki dawai (**MO Prescription & Remarks**) dekhne ke steps:
+
+### 1. Request Status Kahan Dekhein:
+1. Dashboard ke niche scroll karein aur **"My Medical Requests"** ya **"Active Requests Timeline"** section dekhein.
+2. Har request par uska current status show hota hai:
+* **Pending:** Request submit ho chuki hai, Staff aur Medical Officer review kar rahe hain.
+* **Need Info:** Medical Officer ne aapse kuch extra jaankari mangi hai (jaise allergy ya photo). Us par click karke turant reply karein.
+* **MO Approved / In Progress:** Medical Officer ne review karke request approve kar di hai aur coordinator dawai le kar aa rahe hain.
+* **Resolved:** Request poori ho chuki hai.
+
+### 2. Doctor Prescription & Remarks:
+* Jab Medical Officer request approve karte hain, to request card ke andar **"Doctor's Prescription & Remarks"** box me unki prescribe ki gayi dawaiyan aur medical instructions dikhti hain.
+* Dispensary se dawai lete waqt ye screen dikha sakte hain.`;
+            } else {
+                return `How to track your medical request status, doctor notes, and **MO Prescriptions**:
+
+### 1. Tracking Your Requests:
+1. Scroll down on your dashboard to the **"My Medical Requests"** or **"Active Requests Timeline"** section.
+2. Each request displays its real-time lifecycle status:
+* **Pending:** Awaiting initial staff triage and Medical Officer review.
+* **Need Info:** The Medical Officer has requested clarifying information or images. Click on the card to submit your response.
+* **MO Approved / In Progress:** The Medical Officer has approved the case and dispatched assistance or medications.
+* **Resolved:** Treatment or coordination has been successfully completed.
+
+### 2. Viewing Prescriptions & Remarks:
+* Once approved, the request card displays the official **Medical Remarks** and **Prescription** issued by the campus doctor.`;
+            }
+        }
+
+        // =============================================================
+        // PORTAL FEATURE 4: STUDENT EMERGENCY COORDINATORS & HELPLINES
+        // =============================================================
+        const isCoordinatorQuery = (
+            lower.includes("coordinator") || lower.includes("kranti") || lower.includes("vinay") ||
+            ((lower.includes("contact") || lower.includes("number") || lower.includes("phone") || lower.includes("call") || lower.includes("helpline")) &&
+             (lower.includes("emergency") || lower.includes("kise") || lower.includes("campus") || lower.includes("hostel") || lower.includes("doctor")))
+        );
+
+        if (isCoordinatorQuery) {
+            if (isHindi) {
+                return `REC MedAssist Campus Emergency Helpline & Student Coordinators:
+
+### 1. Student Emergency Coordinators:
+* **Kranti Yadav:** **8787260787** *(Campus Student Emergency Lead)*
+* **Vinay Kumar:** **9453310413** *(Assistant Student Coordinator)*
+
+### 2. Campus Medical Facilities:
+* **Campus Health Centre & Dispensary:** Academic Block Ground Floor (24/7 Open)
+* **Duty Medical Officer (MO):** On-call consultation via REC MedAssist portal
+
+### 3. National Emergency Numbers:
+* **National Emergency:** 112
+* **Ambulance Service:** 108
+* **Women Helpline:** 1090 / 181`;
+            } else {
+                return `REC MedAssist Campus Emergency Helplines & Student Coordinators:
+
+### 1. Student Emergency Coordinators:
+* **Kranti Yadav:** **8787260787** *(Campus Emergency Student Coordinator)*
+* **Vinay Kumar:** **9453310413** *(Assistant Student Coordinator)*
+
+### 2. Campus Health Facilities:
+* **Campus Health Centre & Dispensary:** Academic Block Ground Floor (Open 24/7)
+* **Duty Medical Officer (MO):** Accessible via portal Doctor Consultation
+
+### 3. National Emergency Numbers:
+* **National Emergency:** 112
+* **National Ambulance:** 108
+* **Women Helpline:** 1090 / 181`;
+            }
+        }
+
+        // =============================================================
+        // PORTAL FEATURE 5: HEALTH PASSPORT & MEDICAL ID (BLOOD GROUP, ALLERGIES)
+        // =============================================================
+        const isPassportQuery = (
+            (lower.includes("blood group") || lower.includes("emergency contact") || lower.includes("medical id") || lower.includes("health passport")) &&
+            (lower.includes("update") || lower.includes("change") || lower.includes("kaise") || lower.includes("kahan") || lower.includes("create") || lower.includes("save") || lower.includes("edit") || lower.includes("dale"))
+        );
+
+        if (isPassportQuery) {
+            if (isHindi) {
+                return `Apna **Student Health Passport / Medical ID** update karne ke steps:
+
+### 1. Medical ID Kholein:
+1. Dashboard ke top navigation bar me **"Medical ID"** (ID Card icon) button par click karein.
+2. Ek modal khulega jisme aapki medical profile dikhegi.
+
+### 2. Details Update Karein:
+* **Blood Group:** Apna sahi blood group select karein (A+, B+, O+, AB+, etc.).
+* **Known Allergies:** Kisi dawai (Penicillin, Sulfa) ya food allergy ke baare me likhein.
+* **Chronic Conditions:** Asthma, Migraine ya koi purani bimari ho to likhein.
+* **Emergency Contact:** Apne parents ya guardian ka phone number aur relation bharein.
+* **Past Medical Reports:** Purani parchiyan ya scans upload karein.
+
+3. **Save Button Dabayein:** Niche **"Save Medical ID"** par click karein. Ye details emergency me doctor ko turant madad karti hain.`;
+            } else {
+                return `Steps to update your **Student Health Passport / Medical ID**:
+
+### 1. Open Medical ID:
+1. Click the **"Medical ID"** button in the top navigation bar.
+2. The Health Passport dialog will open with your current health details.
+
+### 2. Update Your Clinical Details:
+* **Blood Group:** Select your accurate blood type (A+, B+, O+, AB+, etc.).
+* **Known Drug / Food Allergies:** Mention any allergies (e.g., Penicillin, Sulfa drugs, Peanuts).
+* **Chronic Conditions:** Mention ongoing conditions such as Asthma, Diabetes, or Migraine.
+* **Emergency Contact:** Enter primary guardian/parent phone number and name.
+* **Pre-existing Reports:** Upload your past medical records and allergy scans.
+
+3. **Save:** Click **"Save Medical ID"** to store your profile securely.`;
+            }
+        }
 
         // -------------------------------------------------------------
         // 1. MENSTRUAL CRAMPS / PERIOD PAIN (Dysmenorrhea)
