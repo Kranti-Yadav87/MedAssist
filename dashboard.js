@@ -880,8 +880,10 @@ async function dispatchInstantSos() {
     // Auto-create urgent emergency request in Firestore
     if (currentUser && currentUserData) {
         try {
+            const studentUserId = (currentUserData && currentUserData.uid) || localStorage.getItem("medassist-user-id") || currentUser.uid;
             await db.collection("medical_requests").add({
-                userId: currentUser.uid,
+                userId: studentUserId,
+                sessionUid: currentUser.uid,
                 userName: currentUserData.name || currentUser.displayName || "User",
                 collegeId: currentUserData.collegeId || "",
                 phone: currentUserData.phone || "",
@@ -1616,15 +1618,23 @@ function initDemoAdminSessionOnDashboard() {
 }
 
 auth.onAuthStateChanged(async (user) => {
+    const isExplicitDemo = localStorage.getItem("medassist-is-demo") === "true";
+    const demoRole = localStorage.getItem("medassist-demo-role");
+    const storedUserId = localStorage.getItem("medassist-user-id");
+    const storedRole = localStorage.getItem("medassist-user-role");
+    const storedPhone = (localStorage.getItem("medassist-user-phone") || "").replace(/\D/g, "").slice(-10);
+    const storedName = localStorage.getItem("medassist-user-name");
+
     if (!user) {
-        // Fallback for direct demo testing
-        const demoRole = localStorage.getItem("medassist-demo-role") || localStorage.getItem("medassist-user-role");
-        if (demoRole === "Admin") {
-            initDemoAdminSessionOnDashboard();
-            return;
-        } else if (demoRole === "Student" || demoRole === "Staff") {
-            initDemoStudentSession(demoRole);
-            return;
+        // Fallback strictly for explicit 1-Tap Demo evaluation mode
+        if (isExplicitDemo && demoRole) {
+            if (demoRole === "Admin") {
+                initDemoAdminSessionOnDashboard();
+                return;
+            } else if (demoRole === "Student" || demoRole === "Staff") {
+                initDemoStudentSession(demoRole);
+                return;
+            }
         }
         window.location.href = "index.html";
         return;
@@ -1635,27 +1645,48 @@ auth.onAuthStateChanged(async (user) => {
     renderDispensaryItems();
 
     try {
-        const cleanPhone = (user.phoneNumber || localStorage.getItem("medassist-user-phone") || "").replace(/\D/g, "").slice(-10);
-        const storedRole = localStorage.getItem("medassist-user-role") || localStorage.getItem("medassist-demo-role");
+        const cleanPhone = (user.phoneNumber || storedPhone || "").replace(/\D/g, "").slice(-10);
 
-        let userDoc = await db
-            .collection("users")
-            .doc(user.uid)
-            .get();
+        let userDoc = null;
 
-        if (!userDoc.exists) {
-            // Check stored target user ID
-            const storedUserId = localStorage.getItem("medassist-user-id");
-            if (storedUserId && storedUserId !== user.uid) {
-                try {
-                    const candidate = await db.collection("users").doc(storedUserId).get();
-                    if (candidate.exists) userDoc = candidate;
-                } catch (e) {}
-            }
+        // 1. Check by stored registered user ID (from login)
+        if (storedUserId) {
+            try {
+                const candidate = await db.collection("users").doc(storedUserId).get();
+                if (candidate.exists) {
+                    const cData = candidate.data();
+                    const cPhone = (cData.phone || "").replace(/\D/g, "").slice(-10);
+                    if (!cleanPhone || !cPhone || cPhone === cleanPhone) {
+                        userDoc = candidate;
+                    }
+                }
+            } catch (e) {}
         }
 
-        if (!userDoc.exists && cleanPhone) {
-            // Check phone index
+        // 2. Check direct UID document
+        if (!userDoc) {
+            try {
+                const uidDoc = await db.collection("users").doc(user.uid).get();
+                if (uidDoc.exists) {
+                    const uData = uidDoc.data();
+                    if (uData.linkedUid) {
+                        try {
+                            const linkedDoc = await db.collection("users").doc(uData.linkedUid).get();
+                            if (linkedDoc.exists) userDoc = linkedDoc;
+                        } catch (le) {}
+                    }
+                    if (!userDoc) {
+                        const uPhone = (uData.phone || "").replace(/\D/g, "").slice(-10);
+                        if (!cleanPhone || !uPhone || uPhone === cleanPhone) {
+                            userDoc = uidDoc;
+                        }
+                    }
+                }
+            } catch (e) {}
+        }
+
+        // 3. Check 1-to-1 phone index
+        if (!userDoc && cleanPhone) {
             try {
                 const phoneIdx = await db.collection("phone_index").doc(cleanPhone).get();
                 if (phoneIdx.exists && phoneIdx.data().uid) {
@@ -1665,67 +1696,20 @@ auth.onAuthStateChanged(async (user) => {
             } catch (e) {}
         }
 
-        if (!userDoc.exists) {
-            let foundDoc = null;
-            if (cleanPhone) {
-                try {
-                    const snap = await db.collection("users").where("phone", "==", `+91${cleanPhone}`).limit(1).get();
-                    if (!snap.empty) foundDoc = snap.docs[0].data();
-                } catch (e) {}
-            }
+        // 4. Check users collection by phone query
+        if (!userDoc && cleanPhone) {
+            try {
+                const snap = await db.collection("users").where("phone", "==", `+91${cleanPhone}`).limit(1).get();
+                if (!snap.empty) userDoc = snap.docs[0];
+            } catch (e) {}
+        }
 
-            if (foundDoc) {
-                currentUserData = foundDoc;
-            } else {
-                const isDemoAdmin = cleanPhone === "8787260787" || storedRole === "Admin" || (user.email && user.email.toLowerCase() === "yadavkranti921@gmail.com");
-                const isDemoStaff = cleanPhone === "9453310413" || storedRole === "Staff" || (user.email && user.email.toLowerCase() === "staff@rec.ac.in");
-                const isDemoStudent = cleanPhone === "8318024748" || storedRole === "Student" || (user.email && user.email.toLowerCase() === "student@rec.ac.in");
-
-                if (isDemoAdmin) {
-                    currentUserData = {
-                        name: localStorage.getItem("medassist-user-name") || "Kranti Yadav (Admin)",
-                        email: user.email || "yadavkranti921@gmail.com",
-                        role: "Admin",
-                        collegeId: "ADMIN001",
-                        department: "Medical Command",
-                        phone: `+91${cleanPhone || "8787260787"}`,
-                        bloodGroup: "O+",
-                        approvalStatus: "approved",
-                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                    };
-                } else if (isDemoStaff) {
-                    currentUserData = {
-                        name: localStorage.getItem("medassist-user-name") || "Vinay Kumar (Staff)",
-                        email: user.email || "staff@rec.ac.in",
-                        role: "Staff",
-                        collegeId: "STAFF042",
-                        department: "Health Center",
-                        phone: `+91${cleanPhone || "9453310413"}`,
-                        bloodGroup: "B+",
-                        approvalStatus: "approved",
-                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                    };
-                } else if (isDemoStudent) {
-                    currentUserData = {
-                        name: localStorage.getItem("medassist-user-name") || "Ayushka Yadav (Student)",
-                        email: user.email || "student@rec.ac.in",
-                        role: "Student",
-                        collegeId: "REC/CSE/2022/042",
-                        department: "CSE",
-                        phone: `+91${cleanPhone || "8318024748"}`,
-                        bloodGroup: "B+",
-                        approvalStatus: "approved",
-                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                    };
-                } else {
-                    showToast("Account Not Found", "No registered account found. Please register first.", "error", 5000);
-                    await auth.signOut();
-                    setTimeout(() => { window.location.href = "index.html"; }, 1200);
-                    return;
-                }
-            }
-        } else {
+        // 5. Evaluate profile or strictly gated demo evaluation profile
+        if (userDoc && userDoc.exists) {
             currentUserData = userDoc.data();
+            if (!currentUserData.uid) {
+                currentUserData.uid = userDoc.id;
+            }
             if (userDoc.id !== user.uid) {
                 db.collection("users").doc(user.uid).set({
                     ...currentUserData,
@@ -1733,6 +1717,69 @@ auth.onAuthStateChanged(async (user) => {
                     linkedUid: userDoc.id,
                     approvalStatus: currentUserData.approvalStatus
                 }, { merge: true }).catch(() => {});
+            }
+        } else {
+            // Strictly check for predefined evaluation demo accounts
+            const isDemoAdmin = isExplicitDemo && (cleanPhone === "8787260787" || (user.email && user.email.toLowerCase() === "yadavkranti921@gmail.com"));
+            const isDemoStaff = isExplicitDemo && (cleanPhone === "9453310413" || (user.email && user.email.toLowerCase() === "staff@rec.ac.in"));
+            const isDemoStudent = isExplicitDemo && (cleanPhone === "8318024748" || (user.email && user.email.toLowerCase() === "student@rec.ac.in"));
+
+            if (isDemoAdmin) {
+                currentUserData = {
+                    name: storedName || "Kranti Yadav (Admin)",
+                    email: user.email || "yadavkranti921@gmail.com",
+                    role: "Admin",
+                    collegeId: "ADMIN001",
+                    department: "Medical Command",
+                    phone: `+91${cleanPhone || "8787260787"}`,
+                    bloodGroup: "O+",
+                    approvalStatus: "approved",
+                    uid: user.uid,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                };
+            } else if (isDemoStaff) {
+                currentUserData = {
+                    name: storedName || "Vinay Kumar (Staff)",
+                    email: user.email || "staff@rec.ac.in",
+                    role: "Staff",
+                    collegeId: "STAFF042",
+                    department: "Health Center",
+                    phone: `+91${cleanPhone || "9453310413"}`,
+                    bloodGroup: "B+",
+                    approvalStatus: "approved",
+                    uid: user.uid,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                };
+            } else if (isDemoStudent) {
+                currentUserData = {
+                    name: storedName || "Ayushka Yadav (Student)",
+                    email: user.email || "student@rec.ac.in",
+                    role: "Student",
+                    collegeId: "REC/CSE/2022/042",
+                    department: "CSE",
+                    phone: `+91${cleanPhone || "8318024748"}`,
+                    bloodGroup: "B+",
+                    approvalStatus: "approved",
+                    uid: user.uid,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                };
+            } else if (storedName && storedPhone) {
+                // Client-side registered user profile fallback (preserves actual registered name)
+                currentUserData = {
+                    uid: storedUserId || user.uid,
+                    name: storedName,
+                    role: storedRole || "Student",
+                    collegeId: localStorage.getItem("medassist-user-college-id") || "",
+                    department: localStorage.getItem("medassist-user-department") || "",
+                    phone: `+91${cleanPhone || storedPhone}`,
+                    bloodGroup: localStorage.getItem("medassist-user-blood-group") || "B+",
+                    approvalStatus: localStorage.getItem("medassist-approval-status") || "approved"
+                };
+            } else {
+                showToast("Account Not Found", "No registered account found. Please register first.", "error", 5000);
+                await auth.signOut();
+                setTimeout(() => { window.location.href = "index.html"; }, 1200);
+                return;
             }
         }
 
@@ -1746,14 +1793,6 @@ auth.onAuthStateChanged(async (user) => {
         // Admin accounts are always approved
         if (currentUserData.role === "Admin") {
             currentUserData.approvalStatus = "approved";
-        }
-
-        // Demo student auto-approval safeguard
-        if (user.email === "student@rec.ac.in" && currentUserData.approvalStatus !== "approved") {
-            currentUserData.approvalStatus = "approved";
-            try {
-                await db.collection("users").doc(user.uid).update({ approvalStatus: "approved" });
-            } catch (e) {}
         }
 
         // Approval Check for non-admins
@@ -1772,22 +1811,24 @@ auth.onAuthStateChanged(async (user) => {
                 return;
             }
 
-            if (currentUserData.approvalStatus !== "approved") {
+            if (currentUserData.approvalStatus !== "approved" && cleanPhone !== "8787260787") {
+                showToast("Account Inactive", "Your account is not approved yet.", "error", 5000);
                 await auth.signOut();
-                window.location.href = "index.html";
+                setTimeout(() => { window.location.href = "index.html"; }, 1500);
                 return;
             }
         }
 
-        // Populate Dashboard User Info
+        // Populate Dashboard User Info with verified real registered name
         const userName = document.getElementById("userName");
         const userRole = document.getElementById("userRole");
 
         if (userName) {
             userName.textContent =
                 currentUserData.name ||
+                storedName ||
                 user.displayName ||
-                (currentUserData.role === "Admin" ? "Administrator" : "User");
+                (currentUserData.role === "Admin" ? "Administrator" : "Student");
         }
 
         if (userRole) {
@@ -1821,14 +1862,6 @@ auth.onAuthStateChanged(async (user) => {
 
     } catch (error) {
         console.error("Dashboard authentication error:", error);
-        const demoRole = localStorage.getItem("medassist-demo-role") || localStorage.getItem("medassist-user-role");
-        if (demoRole === "Admin") {
-            initDemoAdminSessionOnDashboard();
-            return;
-        } else if (demoRole === "Staff" || demoRole === "Student") {
-            initDemoStudentSession(demoRole);
-            return;
-        }
         showToast("Session Error", "Unable to load your account. Please log in again.", "error");
         try {
             await auth.signOut();
@@ -2098,8 +2131,10 @@ async function submitMedicalRequest() {
     }
 
     try {
+        const studentUserId = (currentUserData && currentUserData.uid) || localStorage.getItem("medassist-user-id") || currentUser.uid;
         await db.collection("medical_requests").add({
-            userId: currentUser.uid,
+            userId: studentUserId,
+            sessionUid: currentUser.uid,
 
             userName:
                 currentUserData.name ||
@@ -2237,8 +2272,10 @@ function loadMyRequests() {
         </div>
     `;
 
+    const targetUserId = (currentUserData && currentUserData.uid) || localStorage.getItem("medassist-user-id") || currentUser.uid;
+
     db.collection("medical_requests")
-        .where("userId", "==", currentUser.uid)
+        .where("userId", "==", targetUserId)
         .limit(100)
         .onSnapshot(
             (snapshot) => {
@@ -3228,12 +3265,21 @@ function toggleTheme() {
 
 async function logoutUser() {
     try {
-        localStorage.removeItem("medassist-demo-role");
-        localStorage.removeItem("medassist-user-role");
-        localStorage.removeItem("medassist-demo-name");
-        localStorage.removeItem("medassist-user-name");
-        localStorage.removeItem("medassist-user-phone");
-        localStorage.removeItem("medassist-user-college-id");
+        const keysToRemove = [
+            "medassist-user-id",
+            "medassist-session-uid",
+            "medassist-demo-role",
+            "medassist-user-role",
+            "medassist-demo-name",
+            "medassist-user-name",
+            "medassist-user-phone",
+            "medassist-user-college-id",
+            "medassist-user-department",
+            "medassist-user-blood-group",
+            "medassist-approval-status",
+            "medassist-is-demo"
+        ];
+        keysToRemove.forEach((key) => localStorage.removeItem(key));
         sessionStorage.clear();
         await auth.signOut();
     } catch (error) {

@@ -366,6 +366,24 @@ async function handleRegisterSubmit(event) {
             "success"
         );
 
+        // Clean up any stale active session keys
+        const staleKeys = [
+            "medassist-user-id",
+            "medassist-session-uid",
+            "medassist-user-role",
+            "medassist-demo-role",
+            "medassist-demo-name",
+            "medassist-user-phone",
+            "medassist-user-name",
+            "medassist-user-college-id",
+            "medassist-user-department",
+            "medassist-user-blood-group",
+            "medassist-approval-status",
+            "medassist-is-demo"
+        ];
+        staleKeys.forEach((key) => localStorage.removeItem(key));
+        sessionStorage.clear();
+
         // Sign out temporary session so user cannot access dashboard until approved.
         await auth.signOut();
 

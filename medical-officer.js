@@ -218,13 +218,28 @@ auth.onAuthStateChanged(async (user) => {
 
 function logoutMedicalOfficer() {
     try {
+        const keysToRemove = [
+            "medassist-user-id",
+            "medassist-session-uid",
+            "medassist-demo-role",
+            "medassist-user-role",
+            "medassist-demo-name",
+            "medassist-user-name",
+            "medassist-user-phone",
+            "medassist-user-college-id",
+            "medassist-user-department",
+            "medassist-user-blood-group",
+            "medassist-approval-status",
+            "medassist-is-demo"
+        ];
+        keysToRemove.forEach((key) => localStorage.removeItem(key));
+        sessionStorage.clear();
         auth.signOut();
-    } catch (e) {}
-    localStorage.removeItem("medassist-user-role");
-    localStorage.removeItem("medassist-demo-role");
-    localStorage.removeItem("medassist-user-phone");
-    localStorage.removeItem("medassist-user-name");
-    window.location.href = "index.html";
+    } catch (e) {
+        console.error("MO logout error:", e);
+    } finally {
+        window.location.href = "index.html";
+    }
 }
 
 // ===============================================

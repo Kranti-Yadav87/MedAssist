@@ -243,6 +243,8 @@ function quickDemoPhone(role) {
     else if (role === "Staff") demoNum = "9453310413";
 
     if (phoneInput) phoneInput.value = demoNum;
+    localStorage.setItem("medassist-is-demo", "true");
+    localStorage.setItem("medassist-demo-role", role);
 
     showLoginMessage(`Sending OTP to Demo ${role} (+91 ${demoNum})...`, "success");
     setTimeout(() => { sendPhoneOtp(); }, 200);
@@ -525,6 +527,7 @@ async function verifyEnteredOtp() {
     try {
         let authUser = null;
         const cleanPhone = currentActivePhone;
+        const isActualDemoPhone = ENABLE_DEMO_OTP_MODE && Boolean(DEMO_PHONE_PROFILES[cleanPhone]);
         const expectedSimulatedOtp = (cleanPhone === "8787260787") ? "112233" : DEMO_TEST_OTP;
 
         // 1. Verify code against Firebase or Simulated mode
@@ -542,7 +545,15 @@ async function verifyEnteredOtp() {
                 "9453310413": { email: "staff.demo@rec.ac.in", pass: "DemoStaff@12345" },
                 "8318024748": { email: "student.demo@rec.ac.in", pass: "DemoUser@12345" }
             };
-            const demoAuthCred = demoAuthMap[cleanPhone];
+            const demoAuthCred = isActualDemoPhone ? demoAuthMap[cleanPhone] : null;
+
+            // Clear any lingering session that does not belong to this phone
+            if (auth && auth.currentUser && !demoAuthCred) {
+                try {
+                    await auth.signOut();
+                } catch (e) {}
+            }
+
             if (demoAuthCred && auth) {
                 try {
                     const res = await auth.signInWithEmailAndPassword(demoAuthCred.email, demoAuthCred.pass);
@@ -591,85 +602,96 @@ async function verifyEnteredOtp() {
         const uid = authUser ? authUser.uid : (auth.currentUser ? auth.currentUser.uid : `phone_${cleanPhone}`);
 
         // -------------------------------------------------
-        // 2. FIRESTORE USER LOOKUP BY PHONE (Multi-format)
+        // 2. FIRESTORE USER LOOKUP BY PHONE (Strict Isolation)
         // -------------------------------------------------
         let matchedUserDoc = null;
         let userData = null;
 
-        // Try direct UID lookup first
+        // A. Targeted 1-to-1 phone index lookup (Primary lookup)
         try {
-            const uidDoc = await db.collection("users").doc(uid).get();
-            if (uidDoc.exists) {
-                matchedUserDoc = uidDoc;
-                userData = uidDoc.data();
-            }
-        } catch (e) {}
-
-        // If not found by direct UID, search registered users:
-        if (!userData) {
-            // A. Targeted 1-to-1 phone index lookup (Zero privacy leak - does not list collection)
-            try {
-                const phoneIdxDoc = await db.collection("phone_index").doc(cleanPhone).get();
-                if (phoneIdxDoc.exists) {
-                    const idxData = phoneIdxDoc.data() || {};
-                    const indexedUid = idxData.uid;
-                    if (indexedUid) {
-                        try {
-                            const targetUserDoc = await db.collection("users").doc(indexedUid).get();
-                            if (targetUserDoc.exists) {
-                                matchedUserDoc = targetUserDoc;
-                                userData = targetUserDoc.data();
-                            }
-                        } catch (uErr) {
-                            console.warn("User doc lookup note:", uErr);
-                        }
-                    }
-                    if (!userData && (idxData.phone || idxData.role)) {
-                        userData = {
-                            uid: indexedUid || uid,
-                            phone: idxData.phone || `+91${cleanPhone}`,
-                            role: idxData.role || loginRole,
-                            name: idxData.name || `${idxData.role || loginRole} Member`,
-                            email: idxData.email || "",
-                            approvalStatus: idxData.approvalStatus || "pending"
-                        };
-                    }
-                }
-            } catch (idxErr) {
-                console.warn("phone_index query notice:", idxErr);
-            }
-
-            // B. Direct phone lookup fallback
-            if (!userData) {
-                const phoneVariants = [
-                    `+91${cleanPhone}`,
-                    cleanPhone
-                ];
-                for (const variant of phoneVariants) {
+            const phoneIdxDoc = await db.collection("phone_index").doc(cleanPhone).get();
+            if (phoneIdxDoc.exists) {
+                const idxData = phoneIdxDoc.data() || {};
+                const indexedUid = idxData.uid;
+                if (indexedUid) {
                     try {
-                        const snap = await db.collection("users").where("phone", "==", variant).limit(1).get();
-                        if (!snap.empty) {
-                            matchedUserDoc = snap.docs[0];
-                            userData = matchedUserDoc.data();
-                            break;
+                        const targetUserDoc = await db.collection("users").doc(indexedUid).get();
+                        if (targetUserDoc.exists) {
+                            const tData = targetUserDoc.data();
+                            const docPhone = (tData.phone || "").replace(/\D/g, "").slice(-10);
+                            if (!docPhone || docPhone === cleanPhone) {
+                                matchedUserDoc = targetUserDoc;
+                                userData = tData;
+                            }
                         }
-                    } catch (e) {}
+                    } catch (uErr) {
+                        console.warn("User doc lookup note:", uErr);
+                    }
                 }
+                if (!userData && (idxData.phone || idxData.role)) {
+                    userData = {
+                        uid: indexedUid || uid,
+                        phone: idxData.phone || `+91${cleanPhone}`,
+                        role: idxData.role || loginRole,
+                        name: idxData.name || `${idxData.role || loginRole} Member`,
+                        email: idxData.email || "",
+                        approvalStatus: idxData.approvalStatus || "pending"
+                    };
+                }
+            }
+        } catch (idxErr) {
+            console.warn("phone_index query notice:", idxErr);
+        }
+
+        // B. Direct phone lookup fallback in users collection
+        if (!userData) {
+            const phoneVariants = [
+                `+91${cleanPhone}`,
+                cleanPhone
+            ];
+            for (const variant of phoneVariants) {
+                try {
+                    const snap = await db.collection("users").where("phone", "==", variant).limit(1).get();
+                    if (!snap.empty) {
+                        matchedUserDoc = snap.docs[0];
+                        userData = matchedUserDoc.data();
+                        break;
+                    }
+                } catch (e) {}
             }
         }
 
-        // C. Check local registered user cache for immediate client-side verification
-        if (!userData) {
+        // C. Direct UID lookup (ONLY if document phone strictly matches cleanPhone)
+        if (!userData && uid) {
             try {
-                const localProfile = localStorage.getItem(`rec_registered_user_${cleanPhone}`);
-                if (localProfile) {
-                    userData = JSON.parse(localProfile);
+                const uidDoc = await db.collection("users").doc(uid).get();
+                if (uidDoc.exists) {
+                    const candidate = uidDoc.data();
+                    const candidatePhone = (candidate.phone || "").replace(/\D/g, "").slice(-10);
+                    if (candidatePhone === cleanPhone) {
+                        matchedUserDoc = uidDoc;
+                        userData = candidate;
+                    }
                 }
             } catch (e) {}
         }
 
-        // D. Demo profile fallback for predefined evaluation accounts (strictly gated)
-        if (!userData && ENABLE_DEMO_OTP_MODE && DEMO_PHONE_PROFILES[cleanPhone]) {
+        // D. Check local registered user cache for immediate client-side verification
+        if (!userData) {
+            try {
+                const localProfile = localStorage.getItem(`rec_registered_user_${cleanPhone}`);
+                if (localProfile) {
+                    const parsed = JSON.parse(localProfile);
+                    const parsedPhone = (parsed.phone || "").replace(/\D/g, "").slice(-10);
+                    if (parsedPhone === cleanPhone) {
+                        userData = parsed;
+                    }
+                }
+            } catch (e) {}
+        }
+
+        // E. Demo profile fallback strictly for predefined evaluation accounts
+        if (!userData && isActualDemoPhone) {
             userData = { ...DEMO_PHONE_PROFILES[cleanPhone] };
             if (cleanPhone === "8787260787") {
                 userData.role = loginRole;
@@ -778,12 +800,25 @@ async function verifyEnteredOtp() {
         localStorage.setItem("medassist-user-id", targetDocId);
         localStorage.setItem("medassist-session-uid", uid);
         localStorage.setItem("medassist-user-role", registeredRole || loginRole);
-        localStorage.setItem("medassist-demo-role", registeredRole || loginRole);
         localStorage.setItem("medassist-user-phone", cleanPhone);
         localStorage.setItem("medassist-user-name", userData.name || `${loginRole} Member`);
         localStorage.setItem("medassist-approval-status", "approved");
         if (userData.collegeId) {
             localStorage.setItem("medassist-user-college-id", userData.collegeId);
+        }
+        if (userData.department) {
+            localStorage.setItem("medassist-user-department", userData.department);
+        }
+        if (userData.bloodGroup) {
+            localStorage.setItem("medassist-user-blood-group", userData.bloodGroup);
+        }
+        if (isActualDemoPhone) {
+            localStorage.setItem("medassist-is-demo", "true");
+            localStorage.setItem("medassist-demo-role", registeredRole || loginRole);
+        } else {
+            localStorage.removeItem("medassist-is-demo");
+            localStorage.removeItem("medassist-demo-role");
+            localStorage.removeItem("medassist-demo-name");
         }
 
         // -------------------------------------------------
@@ -881,12 +916,37 @@ function toggleTheme() {
     localStorage.setItem("medassist-theme", next);
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
     initTheme();
     checkLockout();
     if (!ENABLE_DEMO_OTP_MODE) {
         const demoPanel = document.getElementById("demoAccessPanel");
         if (demoPanel) demoPanel.style.display = "none";
+    }
+
+    // Clean up stale or previous session data to ensure fresh, unpolluted login
+    const staleKeys = [
+        "medassist-user-id",
+        "medassist-session-uid",
+        "medassist-user-role",
+        "medassist-demo-role",
+        "medassist-demo-name",
+        "medassist-user-phone",
+        "medassist-user-name",
+        "medassist-user-college-id",
+        "medassist-user-department",
+        "medassist-user-blood-group",
+        "medassist-approval-status",
+        "medassist-is-demo"
+    ];
+    staleKeys.forEach((key) => localStorage.removeItem(key));
+    sessionStorage.removeItem("rec_auth_active_user");
+
+    // Clear any lingering auth session if not explicitly mid-verification
+    if (auth && auth.currentUser) {
+        try {
+            await auth.signOut();
+        } catch (e) {}
     }
 });
 

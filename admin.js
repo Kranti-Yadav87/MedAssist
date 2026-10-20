@@ -916,12 +916,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
 async function logoutAdmin() {
     try {
-        localStorage.removeItem("medassist-demo-role");
-        localStorage.removeItem("medassist-user-role");
-        localStorage.removeItem("medassist-demo-name");
-        localStorage.removeItem("medassist-user-name");
-        localStorage.removeItem("medassist-user-phone");
-        localStorage.removeItem("medassist-user-college-id");
+        const keysToRemove = [
+            "medassist-user-id",
+            "medassist-session-uid",
+            "medassist-demo-role",
+            "medassist-user-role",
+            "medassist-demo-name",
+            "medassist-user-name",
+            "medassist-user-phone",
+            "medassist-user-college-id",
+            "medassist-user-department",
+            "medassist-user-blood-group",
+            "medassist-approval-status",
+            "medassist-is-demo"
+        ];
+        keysToRemove.forEach((key) => localStorage.removeItem(key));
         sessionStorage.clear();
         await auth.signOut();
     } catch (error) {

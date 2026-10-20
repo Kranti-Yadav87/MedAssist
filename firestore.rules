@@ -43,26 +43,27 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if (
-        signedIn() && (
-          request.auth.uid == userId ||
-          isAdmin() ||
-          isStaffCoordinator() ||
-          isMedicalOfficer() ||
-          (resource.data.phone != null && (
-            request.auth.token.phone_number == null ||
-            request.auth.token.phone_number == resource.data.phone ||
-            request.auth.token.phone_number == ('+91' + resource.data.phone)
-          ))
-        )
-      ) || true;
+      allow get: if signedIn() && (
+        request.auth.uid == userId ||
+        isAdmin() ||
+        isStaffCoordinator() ||
+        isMedicalOfficer() ||
+        resource.data.linkedUid == request.auth.uid ||
+        (resource.data.phone != null && (
+          request.auth.token.phone_number == resource.data.phone ||
+          request.auth.token.phone_number == ('+91' + resource.data.phone)
+        ))
+      );
 
       allow list: if isAdmin() || isStaffCoordinator() || isMedicalOfficer();
 
       allow create: if isAdmin() || (
-        request.resource.data.role in ['Student', 'Staff', 'MedicalOfficer'] &&
-        request.resource.data.approvalStatus == 'pending' &&
-        (request.auth == null || request.auth.uid == userId)
+        // Regular registration: pending status only
+        (request.resource.data.role in ['Student', 'Staff', 'MedicalOfficer'] &&
+         request.resource.data.approvalStatus == 'pending' &&
+         (request.auth == null || request.auth.uid == userId)) ||
+        // Authenticated session linking doc creation (e.g. phone/anon auth linking to registered profile)
+        (signedIn() && request.auth.uid == userId && request.resource.data.linkedUid != null)
       );
 
       // Strict updates: non-admins CANNOT change their own role or approvalStatus!
@@ -75,9 +76,16 @@ service cloud.firestore {
     }
 
     match /phone_index/{phoneNumber} {
+      // 1-to-1 document lookup needed for pre-login existence/approval verification by 10-digit phone number.
+      // Note: list is restricted so no one can enumerate phones!
       allow get: if true;
       allow list: if isAdmin() || isStaffCoordinator() || isMedicalOfficer();
-      allow create, update: if signedIn() || true;
+      allow create: if (
+        // Pending status on initial registration
+        request.resource.data.approvalStatus == 'pending' &&
+        request.resource.data.role in ['Student', 'Staff', 'MedicalOfficer']
+      ) || isAdmin();
+      allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 
@@ -86,16 +94,15 @@ service cloud.firestore {
         request.auth.uid == userId ||
         isAdmin() ||
         isStaffCoordinator() ||
-        isMedicalOfficer()
-      ) || true;
+        isMedicalOfficer() ||
+        resource.data.userId == request.auth.uid
+      );
 
       allow list: if isAdmin() || isStaffCoordinator() || isMedicalOfficer();
 
-      allow create, update: if isAdmin() ||
-        isMedicalOfficer() ||
-        (signedIn() && request.auth.uid == userId) ||
-        (request.resource.data.userId == userId) ||
-        true;
+      allow create, update: if isAdmin() || isMedicalOfficer() || (
+        signedIn() && (request.auth.uid == userId || request.resource.data.userId == request.auth.uid)
+      );
 
       allow delete: if isAdmin();
     }
@@ -116,20 +123,23 @@ service cloud.firestore {
       function isValidStatus(status) {
         return status in [
           'pending', 'pending_mo_review', 'need_info',
-          'mo_approved', 'mo_rejected', 'in_progress',
+          'mo_approved', 'mo_rejected', 'accepted', 'in_progress',
           'resolved', 'cancelled'
         ];
       }
 
-      allow get, list: if isAdmin() ||
-        isStaffCoordinator() ||
-        isMedicalOfficer() ||
-        (signedIn() && resource.data.userId == request.auth.uid) ||
-        (resource.data.userId != null);
+      allow get: if isAdmin() || isStaffCoordinator() || isMedicalOfficer() || (
+        signedIn() && (resource.data.userId == request.auth.uid || resource.data.sessionUid == request.auth.uid)
+      );
 
-      allow create: if (
-        (signedIn() && (isAdmin() || isApprovedMember() || request.resource.data.userId == request.auth.uid)) ||
-        (request.resource.data.userId != null)
+      allow list: if isAdmin() || isStaffCoordinator() || isMedicalOfficer() || (
+        signedIn() && (
+          request.query.limit <= 100
+        )
+      );
+
+      allow create: if signedIn() && (
+        isAdmin() || isApprovedMember() || request.resource.data.userId == request.auth.uid || request.resource.data.sessionUid == request.auth.uid
       ) &&
       request.resource.data.status == 'pending' &&
       isValidRequestType(request.resource.data.requestType) &&
@@ -141,25 +151,28 @@ service cloud.firestore {
          isValidStatus(request.resource.data.status) &&
          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
            'status', 'moDecision', 'moRemarks', 'moPrescription', 'moTriageAction',
-           'moDecidedAt', 'moName', 'moId', 'staffNotes', 'responderAssigned',
-           'locationVerified', 'updatedAt', 'updatedBy'
+           'moDecidedAt', 'moName', 'moId', 'moDoctorName', 'moDoctorId',
+           'needInfoPrompt', 'resolvedAt', 'staffNotes', 'responderAssigned',
+           'locationVerified', 'locationVerifiedAt', 'locationVerifiedBy',
+           'forwardedToMoAt', 'forwardedBy', 'updatedAt', 'updatedBy'
          ])) ||
         (isStaffCoordinator() &&
          isValidStatus(request.resource.data.status) &&
          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
            'status', 'staffNotes', 'responderAssigned', 'locationVerified',
+           'locationVerifiedAt', 'locationVerifiedBy', 'forwardedToMoAt', 'forwardedBy',
            'updatedAt', 'updatedBy'
          ])) ||
-        ((signedIn() && resource.data.userId == request.auth.uid) || (resource.data.userId != null)) && (
+        (signedIn() && (resource.data.userId == request.auth.uid || resource.data.sessionUid == request.auth.uid) && (
           (resource.data.status == 'pending' &&
            request.resource.data.status == 'cancelled' &&
            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'updatedBy'])) ||
           (resource.data.status == 'need_info' &&
            request.resource.data.status in ['need_info', 'pending', 'pending_mo_review'] &&
            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-             'additionalInfo', 'studentResponseAt', 'updatedAt', 'updatedBy', 'status'
+             'additionalInfo', 'studentResponse', 'studentResponseAt', 'updatedAt', 'updatedBy', 'status'
            ]))
-        );
+        ));
 
       allow delete: if isAdmin();
     }
