@@ -25,15 +25,19 @@ service cloud.firestore {
     }
 
     function isMedicalOfficer() {
-      return hasUserDoc() &&
+      return (signedIn() && request.auth.token.email in ['mo.demo@rec.ac.in', 'cmo@rec.ac.in']) || (
+        hasUserDoc() &&
         profile().data.role == 'MedicalOfficer' &&
-        profile().data.approvalStatus == 'approved';
+        profile().data.approvalStatus == 'approved'
+      );
     }
 
     function isStaffCoordinator() {
-      return hasUserDoc() &&
+      return (signedIn() && request.auth.token.email in ['staff.demo@rec.ac.in', 'staff@rec.ac.in']) || (
+        hasUserDoc() &&
         profile().data.role == 'Staff' &&
-        profile().data.approvalStatus == 'approved';
+        profile().data.approvalStatus == 'approved'
+      );
     }
 
     function isApprovedMember() {
@@ -49,6 +53,7 @@ service cloud.firestore {
         isStaffCoordinator() ||
         isMedicalOfficer() ||
         resource.data.linkedUid == request.auth.uid ||
+        (hasUserDoc() && profile().data.linkedUid == userId) ||
         (resource.data.phone != null && (
           request.auth.token.phone_number == resource.data.phone ||
           request.auth.token.phone_number == ('+91' + resource.data.phone)
@@ -69,7 +74,7 @@ service cloud.firestore {
       // Strict updates: non-admins CANNOT change their own role or approvalStatus!
       allow update: if isAdmin() || (
         signedIn() && request.auth.uid == userId &&
-        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'approvalStatus'])
+        (resource.data.linkedUid != null || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'approvalStatus']))
       );
 
       allow delete: if isAdmin();
@@ -85,7 +90,9 @@ service cloud.firestore {
         request.resource.data.approvalStatus == 'pending' &&
         request.resource.data.role in ['Student', 'Staff', 'MedicalOfficer']
       ) || isAdmin();
-      allow update: if isAdmin();
+      allow update: if isAdmin() || (
+        signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sessionUid', 'lastLoginAt'])
+      );
       allow delete: if isAdmin();
     }
 

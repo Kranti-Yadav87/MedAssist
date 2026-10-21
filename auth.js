@@ -761,40 +761,45 @@ async function verifyEnteredOtp() {
         // 4. SYNC PROFILE TO SESSION & UPDATE LAST LOGIN
         // -------------------------------------------------
         const targetDocId = matchedUserDoc ? matchedUserDoc.id : (userData.uid || uid);
-        try {
-            await db.collection("users").doc(targetDocId).set({
-                ...userData,
-                uid: targetDocId,
-                phone: `+91${cleanPhone}`,
-                role: registeredRole || loginRole,
-                approvalStatus: "approved",
-                lastLoginAt: firebase.firestore.FieldValue.serverTimestamp(),
-                authMethod: "phone_otp"
-            }, { merge: true });
 
-            if (uid && uid !== targetDocId) {
+        // 1. Always create/update active session user document at users/{uid} FIRST
+        if (uid) {
+            try {
                 await db.collection("users").doc(uid).set({
                     ...userData,
                     uid: uid,
-                    linkedUid: targetDocId,
+                    linkedUid: targetDocId || uid,
                     phone: `+91${cleanPhone}`,
                     role: registeredRole || loginRole,
-                    approvalStatus: "approved",
+                    approvalStatus: userData.approvalStatus || "approved",
                     lastLoginAt: firebase.firestore.FieldValue.serverTimestamp(),
                     authMethod: "phone_otp"
-                }, { merge: true }).catch(() => {});
+                }, { merge: true });
+            } catch (uErr) {
+                console.warn("Session user doc sync notice:", uErr);
             }
+        }
 
-            // Sync phone_index to point to both targetDocId and session uid
+        // 2. If targetDocId is distinct, update its metadata
+        if (targetDocId && targetDocId !== uid) {
+            try {
+                await db.collection("users").doc(targetDocId).set({
+                    linkedUid: uid,
+                    lastLoginAt: firebase.firestore.FieldValue.serverTimestamp()
+                }, { merge: true });
+            } catch (tErr) {
+                console.warn("Target doc update notice:", tErr);
+            }
+        }
+
+        // 3. Update phone_index with session UID
+        try {
             await db.collection("phone_index").doc(cleanPhone).set({
-                uid: targetDocId,
                 sessionUid: uid,
-                phone: `+91${cleanPhone}`,
-                role: registeredRole || loginRole,
-                approvalStatus: "approved"
-            }, { merge: true }).catch(() => {});
-        } catch (e) {
-            console.warn("UID profile sync notice:", e);
+                lastLoginAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+        } catch (pErr) {
+            console.warn("Phone index update notice:", pErr);
         }
 
         localStorage.setItem("medassist-user-id", targetDocId);

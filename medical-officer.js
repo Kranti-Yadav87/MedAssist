@@ -153,21 +153,43 @@ auth.onAuthStateChanged(async (user) => {
             } catch (e) {}
         }
 
-        if (!userDoc.exists && cleanPhone === "7052183114") {
+        const storedRole = localStorage.getItem("medassist-user-role") || localStorage.getItem("medassist-demo-role");
+        const storedName = localStorage.getItem("medassist-user-name");
+        const isDemoMo = cleanPhone === "7052183114" || (user.email && (user.email.toLowerCase() === "mo.demo@rec.ac.in" || user.email.toLowerCase() === "cmo@rec.ac.in"));
+
+        if (!userDoc.exists && isDemoMo) {
             const defaultMo = {
-                name: "Dr. S. K. Sharma",
+                name: storedName || "Dr. S. K. Sharma",
                 email: user.email || "cmo@rec.ac.in",
-                phone: `+917052183114`,
+                phone: `+91${cleanPhone || "7052183114"}`,
                 role: "MedicalOfficer",
                 department: "Health Centre & Dispensary",
                 collegeId: "MCI-UP-48201",
                 approvalStatus: "approved",
+                uid: user.uid,
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()
             };
             try {
                 await db.collection("users").doc(user.uid).set(defaultMo, { merge: true });
             } catch (e) {}
             currentMoData = defaultMo;
+        } else if (!userDoc.exists && storedRole === "MedicalOfficer" && storedName) {
+            const registeredMo = {
+                name: storedName,
+                email: user.email || "",
+                phone: `+91${cleanPhone || ""}`,
+                role: "MedicalOfficer",
+                department: localStorage.getItem("medassist-user-department") || "Health Centre & Dispensary",
+                collegeId: localStorage.getItem("medassist-user-college-id") || "MCI-REG",
+                approvalStatus: localStorage.getItem("medassist-approval-status") || "approved",
+                uid: user.uid,
+                linkedUid: storedUserId || user.uid,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            };
+            try {
+                await db.collection("users").doc(user.uid).set(registeredMo, { merge: true });
+            } catch (e) {}
+            currentMoData = registeredMo;
         } else if (userDoc.exists) {
             currentMoData = userDoc.data();
             if (userDoc.id !== user.uid) {
@@ -179,6 +201,10 @@ auth.onAuthStateChanged(async (user) => {
                 }, { merge: true }).catch(() => {});
             }
         } else {
+            if (storedRole === "MedicalOfficer") {
+                initDemoMedicalOfficerSession();
+                return;
+            }
             showToast("Account Not Found", "No registered Medical Officer account found.", "error");
             await auth.signOut();
             setTimeout(() => { window.location.href = "index.html"; }, 1500);

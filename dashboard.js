@@ -1617,6 +1617,58 @@ function initDemoAdminSessionOnDashboard() {
     showToast("Dispensary Portal", `Viewing as Administrator: ${currentUserData.name}`, "info");
 }
 
+function initDemoMedicalOfficerSessionOnDashboard() {
+    currentUser = {
+        uid: "demo-mo-uid-rec",
+        email: "cmo@rec.ac.in",
+        displayName: "Dr. S. K. Sharma (Medical Officer)"
+    };
+    currentUserData = {
+        name: localStorage.getItem("medassist-user-name") || "Dr. S. K. Sharma (Medical Officer)",
+        email: "cmo@rec.ac.in",
+        role: "MedicalOfficer",
+        collegeId: "MCI-UP-48201",
+        department: "Health Centre & Dispensary",
+        phone: "+91 7052183114",
+        bloodGroup: "O+",
+        approvalStatus: "approved",
+        uid: "demo-mo-uid-rec"
+    };
+
+    if (auth && typeof auth.signInWithEmailAndPassword === "function") {
+        auth.signInWithEmailAndPassword("mo.demo@rec.ac.in", "DemoDoctor@12345").then((res) => {
+            if (res && res.user) currentUser = res.user;
+        }).catch(() => {});
+    }
+
+    initNetworkMonitor();
+    renderDispensaryItems();
+    applyMoDashboardView();
+}
+
+function applyMoDashboardView() {
+    const userName = document.getElementById("userName");
+    const userRole = document.getElementById("userRole");
+    if (userName) userName.textContent = currentUserData.name || "Dr. S. K. Sharma";
+    if (userRole) userRole.textContent = "Medical Officer";
+
+    document.body.classList.add("role-staff", "role-mo");
+
+    const docBtn = document.getElementById("clinicalPortalNavBtn");
+    if (docBtn) {
+        docBtn.style.setProperty("display", "inline-flex", "important");
+    }
+    const cmdBtn = document.getElementById("commandCenterNavBtn");
+    if (cmdBtn) {
+        cmdBtn.style.setProperty("display", "none", "important");
+    }
+
+    loadManageRequests();
+    loadMyRequests();
+    showToast("Dispensary & Services", "Viewing campus dispensary & services as Medical Officer.", "info");
+}
+
+
 auth.onAuthStateChanged(async (user) => {
     const isExplicitDemo = localStorage.getItem("medassist-is-demo") === "true";
     const demoRole = localStorage.getItem("medassist-demo-role");
@@ -1633,6 +1685,9 @@ auth.onAuthStateChanged(async (user) => {
                 return;
             } else if (demoRole === "Student" || demoRole === "Staff") {
                 initDemoStudentSession(demoRole);
+                return;
+            } else if (demoRole === "MedicalOfficer") {
+                initDemoMedicalOfficerSessionOnDashboard();
                 return;
             }
         }
@@ -1720,9 +1775,10 @@ auth.onAuthStateChanged(async (user) => {
             }
         } else {
             // Strictly check for predefined evaluation demo accounts
-            const isDemoAdmin = isExplicitDemo && (cleanPhone === "8787260787" || (user.email && user.email.toLowerCase() === "yadavkranti921@gmail.com"));
-            const isDemoStaff = isExplicitDemo && (cleanPhone === "9453310413" || (user.email && user.email.toLowerCase() === "staff@rec.ac.in"));
-            const isDemoStudent = isExplicitDemo && (cleanPhone === "8318024748" || (user.email && user.email.toLowerCase() === "student@rec.ac.in"));
+            const isDemoAdmin = (cleanPhone === "8787260787" || (user.email && (user.email.toLowerCase() === "yadavkranti921@gmail.com" || user.email.toLowerCase() === "admin.demo@rec.ac.in")));
+            const isDemoStaff = (cleanPhone === "9453310413" || (user.email && (user.email.toLowerCase() === "staff@rec.ac.in" || user.email.toLowerCase() === "staff.demo@rec.ac.in")));
+            const isDemoStudent = (cleanPhone === "8318024748" || (user.email && (user.email.toLowerCase() === "student@rec.ac.in" || user.email.toLowerCase() === "student.demo@rec.ac.in")));
+            const isDemoMo = (cleanPhone === "7052183114" || (user.email && (user.email.toLowerCase() === "mo.demo@rec.ac.in" || user.email.toLowerCase() === "cmo@rec.ac.in")));
 
             if (isDemoAdmin) {
                 currentUserData = {
@@ -1732,6 +1788,19 @@ auth.onAuthStateChanged(async (user) => {
                     collegeId: "ADMIN001",
                     department: "Medical Command",
                     phone: `+91${cleanPhone || "8787260787"}`,
+                    bloodGroup: "O+",
+                    approvalStatus: "approved",
+                    uid: user.uid,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                };
+            } else if (isDemoMo) {
+                currentUserData = {
+                    name: storedName || "Dr. S. K. Sharma (Medical Officer)",
+                    email: user.email || "cmo@rec.ac.in",
+                    role: "MedicalOfficer",
+                    collegeId: "MCI-UP-48201",
+                    department: "Health Centre & Dispensary",
+                    phone: `+91${cleanPhone || "7052183114"}`,
                     bloodGroup: "O+",
                     approvalStatus: "approved",
                     uid: user.uid,
@@ -1783,20 +1852,20 @@ auth.onAuthStateChanged(async (user) => {
             }
         }
 
-        // Validate allowed roles: Student, Staff, and Admin
-        if (!["Student", "Staff", "Admin"].includes(currentUserData.role)) {
+        // Validate allowed roles: Student, Staff, Admin, and MedicalOfficer
+        if (!["Student", "Staff", "Admin", "MedicalOfficer"].includes(currentUserData.role)) {
             await auth.signOut();
             window.location.href = "index.html";
             return;
         }
 
-        // Admin accounts are always approved
-        if (currentUserData.role === "Admin") {
+        // Admin and MedicalOfficer accounts are always approved
+        if (currentUserData.role === "Admin" || currentUserData.role === "MedicalOfficer") {
             currentUserData.approvalStatus = "approved";
         }
 
         // Approval Check for non-admins
-        if (currentUserData.role !== "Admin") {
+        if (currentUserData.role !== "Admin" && currentUserData.role !== "MedicalOfficer") {
             if (currentUserData.approvalStatus === "pending") {
                 showToast("Approval Pending", "Your account is awaiting Admin approval.", "warning", 6000);
                 await auth.signOut();
@@ -1828,28 +1897,47 @@ auth.onAuthStateChanged(async (user) => {
                 currentUserData.name ||
                 storedName ||
                 user.displayName ||
-                (currentUserData.role === "Admin" ? "Administrator" : "Student");
+                (currentUserData.role === "Admin" ? "Administrator" : (currentUserData.role === "MedicalOfficer" ? "Medical Officer" : "Student"));
         }
 
         if (userRole) {
             userRole.textContent =
-                currentUserData.role || "Student";
+                currentUserData.role === "MedicalOfficer" ? "Medical Officer" : (currentUserData.role || "Student");
         }
 
         // Load Student Medical Profile
         loadSavedHealthProfile();
 
-        // Enable staff and admin tools / Command Center switcher
+        // Enable staff, MO and admin tools / Command Center switcher
         document.body.classList.toggle(
             "role-staff",
-            currentUserData.role === "Staff" || currentUserData.role === "Admin"
+            currentUserData.role === "Staff" || currentUserData.role === "Admin" || currentUserData.role === "MedicalOfficer"
         );
         document.body.classList.toggle(
             "role-admin",
             currentUserData.role === "Admin"
         );
+        document.body.classList.toggle(
+            "role-mo",
+            currentUserData.role === "MedicalOfficer"
+        );
 
-        if (currentUserData.role === "Staff" || currentUserData.role === "Admin") {
+        // Configure portal switch buttons for current role
+        const docBtn = document.getElementById("clinicalPortalNavBtn");
+        const cmdBtn = document.getElementById("commandCenterNavBtn");
+
+        if (currentUserData.role === "MedicalOfficer") {
+            if (docBtn) docBtn.style.setProperty("display", "inline-flex", "important");
+            if (cmdBtn) cmdBtn.style.setProperty("display", "none", "important");
+        } else if (currentUserData.role === "Staff") {
+            if (cmdBtn) cmdBtn.style.setProperty("display", "inline-flex", "important");
+            if (docBtn) docBtn.style.setProperty("display", "none", "important");
+        } else if (currentUserData.role === "Admin") {
+            if (cmdBtn) cmdBtn.style.setProperty("display", "inline-flex", "important");
+            if (docBtn) docBtn.style.setProperty("display", "inline-flex", "important");
+        }
+
+        if (currentUserData.role === "Staff" || currentUserData.role === "Admin" || currentUserData.role === "MedicalOfficer") {
             loadManageRequests();
         }
 
@@ -1858,6 +1946,8 @@ auth.onAuthStateChanged(async (user) => {
 
         if (currentUserData.role === "Admin") {
             showToast("Dispensary & Services", "Viewing campus services as Administrator.", "info");
+        } else if (currentUserData.role === "MedicalOfficer") {
+            showToast("Dispensary & Services", `Viewing campus dispensary & services as Medical Officer.`, "info");
         }
 
     } catch (error) {

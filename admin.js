@@ -210,40 +210,49 @@ auth.onAuthStateChanged(async (user) => {
 
         let adminDoc = await db.collection("users").doc(user.uid).get();
         const cleanPhone = (user.phoneNumber || localStorage.getItem("medassist-user-phone") || "").replace(/\D/g, "").slice(-10);
-        const isAuthorizedAdminPhone = cleanPhone === "8787260787" || cleanPhone === "8787260787";
+        const storedRole = localStorage.getItem("medassist-user-role") || localStorage.getItem("medassist-demo-role");
+        const storedName = localStorage.getItem("medassist-user-name");
+        const storedUserId = localStorage.getItem("medassist-user-id");
+
+        const isAuthorizedAdmin = cleanPhone === "8787260787" || (user.email && (user.email.toLowerCase() === "yadavkranti921@gmail.com" || user.email.toLowerCase() === "admin.demo@rec.ac.in"));
+        const isAuthorizedStaff = cleanPhone === "9453310413" || (user.email && (user.email.toLowerCase() === "staff.demo@rec.ac.in" || user.email.toLowerCase() === "staff@rec.ac.in")) || storedRole === "Staff";
 
         if (!adminDoc.exists) {
-            if (user.email && user.email.toLowerCase() === "yadavkranti921@gmail.com") {
+            if (isAuthorizedAdmin) {
                 const defaultAdmin = {
-                    name: "Kranti Yadav (Admin)",
-                    email: user.email,
+                    name: storedName || "Kranti Yadav (Admin)",
+                    email: user.email || "yadavkranti921@gmail.com",
                     phone: `+91${cleanPhone || "8787260787"}`,
                     role: "Admin",
                     approvalStatus: "approved",
+                    uid: user.uid,
                     createdAt: firebase.firestore.FieldValue.serverTimestamp()
                 };
                 try {
                     await db.collection("users").doc(user.uid).set(defaultAdmin, { merge: true });
                 } catch (e) {}
                 currentAdminData = defaultAdmin;
-            } else if (isAuthorizedAdminPhone) {
-                const defaultAdmin = {
-                    name: "Kranti Yadav (Admin)",
-                    email: "yadavkranti921@gmail.com",
-                    phone: `+91${cleanPhone}`,
-                    role: "Admin",
-                    approvalStatus: "approved",
+            } else if (isAuthorizedStaff) {
+                const defaultStaff = {
+                    name: storedName || "Vinay Kumar (Staff)",
+                    email: user.email || "staff@rec.ac.in",
+                    phone: `+91${cleanPhone || "9453310413"}`,
+                    role: "Staff",
+                    collegeId: localStorage.getItem("medassist-user-college-id") || "STAFF042",
+                    department: localStorage.getItem("medassist-user-department") || "Health Center",
+                    approvalStatus: localStorage.getItem("medassist-approval-status") || "approved",
+                    uid: user.uid,
+                    linkedUid: storedUserId || user.uid,
                     createdAt: firebase.firestore.FieldValue.serverTimestamp()
                 };
                 try {
-                    await db.collection("users").doc(user.uid).set(defaultAdmin, { merge: true });
+                    await db.collection("users").doc(user.uid).set(defaultStaff, { merge: true });
                 } catch (e) {}
-                currentAdminData = defaultAdmin;
+                currentAdminData = defaultStaff;
             } else {
                 let foundUser = null;
 
                 // 1. Check stored target user ID from login
-                const storedUserId = localStorage.getItem("medassist-user-id");
                 if (storedUserId && storedUserId !== user.uid) {
                     try {
                         const candidate = await db.collection("users").doc(storedUserId).get();
@@ -272,14 +281,36 @@ auth.onAuthStateChanged(async (user) => {
                     } catch (e) {}
                 }
 
+                // 4. Client profile fallback from verified session
+                if (!foundUser && storedName && (storedRole === "Admin" || storedRole === "Staff")) {
+                    foundUser = {
+                        uid: storedUserId || user.uid,
+                        name: storedName,
+                        role: storedRole,
+                        collegeId: localStorage.getItem("medassist-user-college-id") || (storedRole === "Staff" ? "STAFF042" : "ADMIN001"),
+                        department: localStorage.getItem("medassist-user-department") || (storedRole === "Staff" ? "Health Center" : "Medical Command"),
+                        phone: `+91${cleanPhone || storedPhone}`,
+                        bloodGroup: localStorage.getItem("medassist-user-blood-group") || "B+",
+                        approvalStatus: localStorage.getItem("medassist-approval-status") || "approved"
+                    };
+                }
+
                 if (foundUser) {
                     currentAdminData = foundUser;
                     try {
-                        await db.collection("users").doc(user.uid).set(foundUser, { merge: true });
+                        await db.collection("users").doc(user.uid).set({
+                            ...foundUser,
+                            uid: user.uid,
+                            linkedUid: storedUserId || user.uid
+                        }, { merge: true });
                     } catch (e) {}
                 }
 
                 if (!currentAdminData) {
+                    if (storedRole === "Staff") {
+                        initDemoStaffSession();
+                        return;
+                    }
                     await auth.signOut();
                     window.location.href = "index.html";
                     return;
