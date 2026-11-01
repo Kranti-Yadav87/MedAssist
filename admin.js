@@ -750,8 +750,9 @@ function renderAdminUsers() {
 function createUserCard(id, data) {
     const cleanPhone = (data.phone || "").replace(/\D/g, "").slice(-10);
     const role = data.role || "Student";
-    const roleLabel = role === "MedicalOfficer" ? "🩺 Medical Officer (Doctor)" : (role === "Staff" ? "🛡️ Staff Coordinator" : "🎓 Student");
+    const roleLabel = role === "MedicalOfficer" ? "🩺 Medical Officer (Doctor)" : (role === "Staff" ? "🛡️ Staff Coordinator" : (data.isFresher ? "🎓 1st Year Student (Fresher)" : "🎓 Student"));
     const idLabel = role === "MedicalOfficer" ? "Medical License / Reg. No." : (role === "Staff" ? "Employee ID" : "Roll Number");
+    const isRollPending = data.rollNumber === "PENDING_1ST_YEAR" || (!data.rollNumber && data.admissionNumber);
 
     return `
         <div class="admin-card">
@@ -759,19 +760,31 @@ function createUserCard(id, data) {
             <div class="admin-card-header">
                 <div>
                     <h3>${escapeHTML(data.name || "Unknown User")}</h3>
-                    <span class="status-badge ${role === 'MedicalOfficer' ? 'resolved' : 'pending'}">
-                        ${escapeHTML(roleLabel)}
-                    </span>
+                    <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px;">
+                        <span class="status-badge ${role === 'MedicalOfficer' ? 'resolved' : 'pending'}">
+                            ${escapeHTML(roleLabel)}
+                        </span>
+                        ${data.year ? `<span class="status-badge" style="background: rgba(139, 92, 246, 0.12); color: #7c3aed;">${escapeHTML(data.year)}</span>` : ""}
+                        ${data.authProvider === 'google.com' ? `<span class="status-badge" style="background: rgba(66, 133, 244, 0.1); color: #2563eb;">Google Verified</span>` : ""}
+                    </div>
                 </div>
             </div>
 
             <div class="admin-card-body">
-                <p><strong>${idLabel}:</strong> ${escapeHTML(data.collegeId || "-")}</p>
-                <p><strong>Department:</strong> ${escapeHTML(data.department || "-")}</p>
+                ${data.collegeName ? `<p><strong>College / Campus:</strong> 🏛️ ${escapeHTML(data.collegeName)}</p>` : ""}
+                ${data.admissionNumber ? `<p><strong>Admission / App No:</strong> <span style="font-weight:700; color:var(--primary); font-family:monospace; font-size:13.5px;">${escapeHTML(data.admissionNumber)}</span></p>` : ""}
+                <p>
+                    <strong>${idLabel}:</strong> 
+                    ${isRollPending 
+                        ? `<span style="color:#d97706; font-weight:600;">⚠️ Not Issued Yet (1st Year - Match via Admission No.)</span>` 
+                        : escapeHTML(data.collegeId || data.rollNumber || "-")}
+                </p>
+                <p><strong>Department / Branch:</strong> ${escapeHTML(data.department || "-")}</p>
+                ${data.residenceType ? `<p><strong>Residence:</strong> ${data.residenceType === 'hostel' ? '🏠 Hosteler (' + escapeHTML(data.hostelDetails || '-') + ')' : '🚶 Day Scholar'}</p>` : ""}
                 <p><strong>Email:</strong> ${escapeHTML(data.email || "-")}</p>
                 <p><strong>Phone:</strong> ${escapeHTML(data.phone || "-")}</p>
                 ${data.bloodGroup ? `<p><strong>Blood Group:</strong> 🩸 ${escapeHTML(data.bloodGroup)}</p>` : ""}
-                ${data.emergencyContact ? `<p><strong>Emergency Kin:</strong> 📞 ${escapeHTML(data.emergencyContact)}</p>` : ""}
+                ${data.emergencyContactPhone ? `<p><strong>Emergency Kin:</strong> 📞 ${escapeHTML(data.emergencyContactPhone)}</p>` : ""}
 
                 ${cleanPhone ? `
                     <div class="contact-links">

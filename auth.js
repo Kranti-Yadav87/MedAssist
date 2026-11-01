@@ -1019,3 +1019,402 @@ function closeTermsModal() {
         modal.classList.remove("active");
     }
 }
+
+// =====================================================
+// HELPER UTILITIES: TOAST & HTML ESCAPE
+// =====================================================
+
+function escapeHTML(str) {
+    if (str === null || str === undefined) return "";
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
+function showToast(title, message, type = "info", duration = 4500) {
+    const container = document.getElementById("toastContainer");
+    if (!container) {
+        console.log(`[Toast ${type}] ${title}: ${message}`);
+        return;
+    }
+
+    const toast = document.createElement("div");
+    toast.className = `toast-item toast-${type}`;
+
+    let iconSvg = '<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (type === "success") {
+        iconSvg = '<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+    } else if (type === "error") {
+        iconSvg = '<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    } else if (type === "warning") {
+        iconSvg = '<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    }
+
+    toast.innerHTML = `
+        ${iconSvg}
+        <div class="toast-content">
+            <div class="toast-title">${escapeHTML(title)}</div>
+            <div class="toast-message">${escapeHTML(message)}</div>
+        </div>
+        <button class="toast-close" onclick="this.parentElement.remove()" aria-label="Close">×</button>
+    `;
+
+    container.appendChild(toast);
+    setTimeout(() => {
+        toast.classList.add("toast-leaving");
+        setTimeout(() => toast.remove(), 300);
+    }, duration);
+}
+
+// =====================================================
+// PUBLIC EMERGENCY SPEED DIAL & PROTOCOLS (NO LOGIN REQUIRED)
+// =====================================================
+
+function openPublicEmergencyModal() {
+    const modal = document.getElementById("publicEmergencyModal");
+    if (modal) modal.classList.add("active");
+}
+
+function closePublicEmergencyModal() {
+    const modal = document.getElementById("publicEmergencyModal");
+    if (modal) modal.classList.remove("active");
+}
+
+// =====================================================
+// PENDING VERIFICATION MODAL
+// =====================================================
+
+function openPendingModal(userData = null) {
+    const modal = document.getElementById("pendingModal");
+    const detailsBox = document.getElementById("pendingDetailsBox");
+    if (detailsBox && userData) {
+        detailsBox.innerHTML = `
+            <div><strong>Student / Member:</strong> ${escapeHTML(userData.name || 'Applicant')}</div>
+            <div><strong>College:</strong> ${escapeHTML(userData.collegeName || 'Rajkiya Engineering College')}</div>
+            <div><strong>Year of Study:</strong> ${escapeHTML(userData.year || '1st Year (Freshers)')}</div>
+            <div><strong>Admission / App No:</strong> ${escapeHTML(userData.admissionNumber || userData.collegeId || 'Submitted')}</div>
+            <div><strong>Roll Number:</strong> ${userData.rollNumber === 'PENDING_1ST_YEAR' ? '<span style="color:#d97706;font-weight:600;">Not issued yet (1st Year)</span>' : escapeHTML(userData.rollNumber || 'Under verification')}</div>
+            <div><strong>Department:</strong> ${escapeHTML(userData.department || '-')}</div>
+            <div><strong>Registered Phone:</strong> ${escapeHTML(userData.phone || '-')}</div>
+            <div><strong>Verification Status:</strong> <span style="color:#d97706;font-weight:700;">Awaiting Campus Coordinator Roster Approval</span></div>
+        `;
+    }
+    if (modal) modal.classList.add("active");
+}
+
+function closePendingModal() {
+    const modal = document.getElementById("pendingModal");
+    if (modal) modal.classList.remove("active");
+}
+
+// =====================================================
+// FRESHERS & CAMPUS ONBOARDING MODAL
+// =====================================================
+
+let currentGoogleAuthUser = null;
+
+function openOnboardingModal(user) {
+    currentGoogleAuthUser = user;
+    const modal = document.getElementById("onboardingModal");
+    const nameInput = document.getElementById("onboardName");
+    const emailInput = document.getElementById("onboardEmail");
+
+    if (nameInput) nameInput.value = user.displayName || "";
+    if (emailInput) emailInput.value = user.email || "";
+
+    if (typeof populateCollegeDropdown === "function") {
+        populateCollegeDropdown("onboardCollege", "rec_sonbhadra");
+    }
+
+    if (modal) modal.classList.add("active");
+}
+
+function closeOnboardingModal() {
+    const modal = document.getElementById("onboardingModal");
+    if (modal) modal.classList.remove("active");
+}
+
+function handleOnboardRoleChange(role) {
+    const yearGroup = document.getElementById("onboardYearGroup");
+    const admGroup = document.getElementById("onboardAdmissionGroup");
+    const rollGroup = document.getElementById("onboardRollGroup");
+
+    if (role === "Student") {
+        if (yearGroup) yearGroup.style.display = "flex";
+        if (admGroup) admGroup.style.display = "flex";
+        if (rollGroup) rollGroup.style.display = "flex";
+    } else {
+        if (yearGroup) yearGroup.style.display = "none";
+        if (admGroup) admGroup.style.display = "none";
+        if (rollGroup) rollGroup.style.display = "none";
+    }
+}
+
+function handleOnboardYearChange(year) {
+    const checkbox = document.getElementById("onboardNoRollCheckbox");
+    if (year === "1st Year (Freshers)") {
+        if (checkbox) {
+            checkbox.checked = true;
+            toggleNoRollCheckbox(true);
+        }
+    }
+}
+
+function toggleNoRollCheckbox(isChecked) {
+    const rollInput = document.getElementById("onboardRollNo");
+    if (rollInput) {
+        if (isChecked) {
+            rollInput.disabled = true;
+            rollInput.value = "";
+            rollInput.placeholder = "Not Issued Yet (Pending 1st Year)";
+            rollInput.style.background = "var(--surface)";
+        } else {
+            rollInput.disabled = false;
+            rollInput.placeholder = "e.g. 220042010001";
+            rollInput.style.background = "var(--card-bg)";
+            rollInput.focus();
+        }
+    }
+}
+
+function toggleResidenceType(type) {
+    const label = document.getElementById("onboardResidenceLabel");
+    const input = document.getElementById("onboardHostelDetails");
+    if (type === "hostel") {
+        if (label) label.textContent = "Hostel Name & Room Number *";
+        if (input) input.placeholder = "e.g. Hostel H-2 (Aryabhatta), Room 214";
+    } else {
+        if (label) label.textContent = "Day Scholar Locality / Address *";
+        if (input) input.placeholder = "e.g. Robertsganj / Local City Residence";
+    }
+}
+
+async function handleOnboardSubmit(event) {
+    event.preventDefault();
+    if (!currentGoogleAuthUser) {
+        showToast("Session Error", "Please sign in with Google first.", "error");
+        return;
+    }
+
+    const submitBtn = document.getElementById("onboardSubmitBtn");
+    const name = document.getElementById("onboardName")?.value.trim();
+    const email = currentGoogleAuthUser.email;
+    const collegeName = document.getElementById("onboardCollege")?.value;
+    const role = document.getElementById("onboardRole")?.value || "Student";
+    const year = document.getElementById("onboardYear")?.value || "1st Year (Freshers)";
+    const admissionNo = document.getElementById("onboardAdmissionNo")?.value.trim();
+    const isNoRoll = document.getElementById("onboardNoRollCheckbox")?.checked;
+    const rollNo = isNoRoll ? "PENDING_1ST_YEAR" : (document.getElementById("onboardRollNo")?.value.trim() || "PENDING_1ST_YEAR");
+    const department = document.getElementById("onboardDepartment")?.value;
+    const phone = (document.getElementById("onboardPhone")?.value || "").replace(/\D/g, "").slice(-10);
+    const residenceType = document.querySelector('input[name="onboardResidence"]:checked')?.value || "hostel";
+    const hostelDetails = document.getElementById("onboardHostelDetails")?.value.trim() || "";
+    const bloodGroup = document.getElementById("onboardBloodGroup")?.value || "";
+    const emergencyKin = (document.getElementById("onboardEmergencyKin")?.value || "").replace(/\D/g, "").slice(-10);
+
+    if (!name || name.length < 2) {
+        showToast("Invalid Name", "Please enter your full name.", "warning");
+        return;
+    }
+    if (role === "Student" && !admissionNo) {
+        showToast("Admission No. Required", "Please enter your Admission / Application Number.", "warning");
+        return;
+    }
+    if (!phone || phone.length !== 10) {
+        showToast("Invalid Mobile", "Please enter a valid 10-digit mobile number.", "warning");
+        return;
+    }
+
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Submitting Verification...";
+    }
+
+    try {
+        const uid = currentGoogleAuthUser.uid;
+        const collegeId = isNoRoll ? `ADM-${admissionNo}` : (rollNo || `ADM-${admissionNo}`);
+
+        const profileData = {
+            uid: uid,
+            name: name,
+            email: email,
+            phone: `+91${phone}`,
+            role: role,
+            collegeName: collegeName,
+            year: year,
+            isFresher: year === "1st Year (Freshers)",
+            admissionNumber: admissionNo || "",
+            collegeId: collegeId,
+            rollNumber: rollNo,
+            department: department,
+            residenceType: residenceType,
+            hostelDetails: hostelDetails,
+            bloodGroup: bloodGroup,
+            emergencyContactPhone: emergencyKin ? `+91${emergencyKin}` : "",
+            approvalStatus: "pending",
+            authProvider: "google.com",
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        };
+
+        // 1. Create user document
+        await db.collection("users").doc(uid).set(profileData, { merge: true });
+
+        // 2. Index phone for quick lookup
+        try {
+            await db.collection("phone_index").doc(phone).set({
+                uid: uid,
+                sessionUid: uid,
+                phone: `+91${phone}`,
+                role: role,
+                name: name,
+                email: email,
+                admissionNumber: admissionNo || "",
+                collegeName: collegeName,
+                approvalStatus: "pending",
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+        } catch (pe) {
+            console.warn("phone_index creation notice:", pe);
+        }
+
+        // 3. Initialize medical profile
+        try {
+            await db.collection("medical_profiles").doc(uid).set({
+                userId: uid,
+                name: name,
+                collegeId: collegeId,
+                bloodGroup: bloodGroup,
+                emergencyContactPhone: emergencyKin ? `+91${emergencyKin}` : "",
+                residenceType: residenceType,
+                hostelDetails: hostelDetails,
+                allergies: "",
+                conditions: "",
+                reports: [],
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+        } catch (me) {
+            console.warn("medical_profile init notice:", me);
+        }
+
+        closeOnboardingModal();
+        openPendingModal(profileData);
+        showToast("Profile Submitted", "Your verification request has been sent to the college coordinator.", "success");
+
+    } catch (err) {
+        console.error("Onboarding submission error:", err);
+        showToast("Submission Failed", err.message || "Failed to submit profile. Please try again.", "error");
+    } finally {
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Submit Verification & Create Profile";
+        }
+    }
+}
+
+// =====================================================
+// GOOGLE 1-TAP AUTHENTICATION (PERSONAL GMAIL SUPPORT)
+// =====================================================
+
+async function signInWithGoogle() {
+    const googleBtn = document.getElementById("googleSignInBtn");
+    const googleBtnText = document.getElementById("googleBtnText");
+
+    if (googleBtn) googleBtn.disabled = true;
+    if (googleBtnText) googleBtnText.textContent = "Connecting to Google...";
+
+    try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+
+        const result = await auth.signInWithPopup(provider);
+        const user = result.user;
+
+        if (!user) {
+            throw new Error("Unable to authenticate with Google.");
+        }
+
+        showLoginMessage(`Google verified: ${user.email}. Checking campus registration...`, "info");
+
+        // 1. Check if user document already exists by UID
+        let userDoc = null;
+        try {
+            const uidDoc = await db.collection("users").doc(user.uid).get();
+            if (uidDoc.exists) userDoc = uidDoc;
+        } catch (e) {}
+
+        // 2. Check if user document exists by Email
+        if (!userDoc && user.email) {
+            try {
+                const snap = await db.collection("users").where("email", "==", user.email).limit(1).get();
+                if (!snap.empty) userDoc = snap.docs[0];
+            } catch (e) {}
+        }
+
+        // Case A: User profile exists
+        if (userDoc && userDoc.exists) {
+            const uData = userDoc.data();
+            const uRole = uData.role || "Student";
+            const uStatus = uData.approvalStatus || "pending";
+            const cleanPhone = (uData.phone || "").replace(/\D/g, "").slice(-10);
+
+            if (uStatus === "rejected") {
+                showToast("Account Declined", "Your registration was declined by the administrator.", "error", 6000);
+                await auth.signOut();
+                return;
+            }
+
+            if (uStatus === "pending") {
+                openPendingModal(uData);
+                return;
+            }
+
+            // Approved user! Setup session keys
+            const targetDocId = userDoc.id;
+            localStorage.setItem("medassist-user-id", targetDocId);
+            localStorage.setItem("medassist-session-uid", user.uid);
+            localStorage.setItem("medassist-user-role", uRole);
+            if (cleanPhone) localStorage.setItem("medassist-user-phone", cleanPhone);
+            localStorage.setItem("medassist-user-name", uData.name || user.displayName || `${uRole} Member`);
+            localStorage.setItem("medassist-approval-status", "approved");
+            if (uData.collegeId) localStorage.setItem("medassist-user-college-id", uData.collegeId);
+            if (uData.department) localStorage.setItem("medassist-user-department", uData.department);
+            if (uData.bloodGroup) localStorage.setItem("medassist-user-blood-group", uData.bloodGroup);
+
+            // Sync last login
+            db.collection("users").doc(user.uid).set({
+                lastLoginAt: firebase.firestore.FieldValue.serverTimestamp(),
+                authMethod: "google_signin"
+            }, { merge: true }).catch(() => {});
+
+            showLoginMessage(`Welcome back, ${uData.name || "User"}! Redirecting...`, "success");
+
+            setTimeout(() => {
+                if (uRole === "Admin") window.location.href = "admin.html";
+                else if (uRole === "MedicalOfficer") window.location.href = "medical-officer.html";
+                else if (uRole === "Staff") window.location.href = "admin.html";
+                else window.location.href = "dashboard.html";
+            }, 500);
+            return;
+        }
+
+        // Case B: Brand new user! Open Freshers & Campus Profile Modal
+        openOnboardingModal(user);
+
+    } catch (error) {
+        console.error("Google sign-in error:", error);
+        if (error.code === "auth/popup-closed-by-user" || error.code === "auth/cancelled-popup-request") {
+            showLoginMessage("Google sign-in was closed before completion.", "warning");
+        } else if (error.code === "auth/popup-blocked") {
+            showLoginMessage("Popup blocked by browser. Please allow popups or use Mobile OTP.", "error");
+        } else {
+            showLoginMessage(error.message || "Failed to sign in with Google. Please try again.", "error");
+        }
+    } finally {
+        if (googleBtn) googleBtn.disabled = false;
+        if (googleBtnText) googleBtnText.textContent = "Continue with Google";
+    }
+}
+

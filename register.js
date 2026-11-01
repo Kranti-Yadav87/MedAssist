@@ -30,14 +30,56 @@ function selectRegisterRole(button) {
 
     if (idLabel) {
         if (role === "Student") {
-            idLabel.textContent = "Roll Number";
+            idLabel.textContent = "University Roll Number";
             if (idInput) idInput.placeholder = "Enter Roll Number";
+            document.getElementById("regYearWrap")?.style.setProperty("display", "block");
+            document.getElementById("regAdmissionWrap")?.style.setProperty("display", "block");
+            document.getElementById("regNoRollToggleWrap")?.style.setProperty("display", "inline-flex");
         } else if (role === "MedicalOfficer") {
             idLabel.textContent = "Medical License / Reg. No.";
-            if (idInput) idInput.placeholder = "Enter Medical License / Reg. No.";
+            if (idInput) {
+                idInput.disabled = false;
+                idInput.placeholder = "Enter Medical License / Reg. No.";
+            }
+            document.getElementById("regYearWrap")?.style.setProperty("display", "none");
+            document.getElementById("regAdmissionWrap")?.style.setProperty("display", "none");
+            document.getElementById("regNoRollToggleWrap")?.style.setProperty("display", "none");
         } else {
             idLabel.textContent = "Employee ID";
-            if (idInput) idInput.placeholder = "Enter Employee ID";
+            if (idInput) {
+                idInput.disabled = false;
+                idInput.placeholder = "Enter Employee ID";
+            }
+            document.getElementById("regYearWrap")?.style.setProperty("display", "none");
+            document.getElementById("regAdmissionWrap")?.style.setProperty("display", "none");
+            document.getElementById("regNoRollToggleWrap")?.style.setProperty("display", "none");
+        }
+    }
+}
+
+function handleRegisterYearChange(year) {
+    const noRollCheckbox = document.getElementById("regNoRollCheckbox");
+    if (year === "1st Year (Freshers)") {
+        if (noRollCheckbox) {
+            noRollCheckbox.checked = true;
+            handleRegisterNoRollToggle(true);
+        }
+    }
+}
+
+function handleRegisterNoRollToggle(isChecked) {
+    const idInput = document.getElementById("regCollegeId");
+    if (idInput) {
+        if (isChecked) {
+            idInput.disabled = true;
+            idInput.value = "";
+            idInput.placeholder = "Not Issued Yet (Pending 1st Year)";
+            idInput.style.background = "var(--surface)";
+        } else {
+            idInput.disabled = false;
+            idInput.placeholder = "Enter Roll Number";
+            idInput.style.background = "var(--card-bg)";
+            idInput.focus();
         }
     }
 }
@@ -138,6 +180,10 @@ async function handleRegisterSubmit(event) {
     clearRegisterMessage();
 
     const nameInput = document.getElementById("regName");
+    const collegeNameInput = document.getElementById("regCollegeName");
+    const yearInput = document.getElementById("regYear");
+    const admissionNumberInput = document.getElementById("regAdmissionNumber");
+    const noRollCheckbox = document.getElementById("regNoRollCheckbox");
     const collegeIdInput = document.getElementById("regCollegeId");
     const departmentInput = document.getElementById("regDepartment");
     const emailInput = document.getElementById("regEmail");
@@ -150,6 +196,10 @@ async function handleRegisterSubmit(event) {
     const submitButton = document.getElementById("regSubmitBtn");
 
     const name = nameInput?.value.trim() || "";
+    const collegeName = collegeNameInput?.value || "Rajkiya Engineering College";
+    const year = yearInput?.value || "1st Year (Freshers)";
+    const admissionNumber = admissionNumberInput?.value.trim() || "";
+    const isNoRoll = Boolean(noRollCheckbox?.checked);
     const collegeId = collegeIdInput?.value.trim() || "";
     const department = departmentInput?.value.trim() || "";
     const email = emailInput?.value.trim().toLowerCase() || "";
@@ -174,10 +224,16 @@ async function handleRegisterSubmit(event) {
         return;
     }
 
-    if (!collegeId) {
+    if (selectedRegisterRole === "Student" && !admissionNumber) {
+        showRegisterMessage("Please enter your Admission / Application Number.");
+        admissionNumberInput?.focus();
+        return;
+    }
+
+    if (!isNoRoll && !collegeId) {
         showRegisterMessage(
             selectedRegisterRole === "Student"
-                ? "Please enter your roll number."
+                ? "Please enter your roll number (or check 'Not issued yet' if in 1st year)."
                 : (selectedRegisterRole === "MedicalOfficer"
                     ? "Please enter your Medical License / Reg. No."
                     : "Please enter your employee ID.")
@@ -279,6 +335,9 @@ async function handleRegisterSubmit(event) {
         // --------------------------------
         // Create Firestore User Profile
         // --------------------------------
+        const finalCollegeId = isNoRoll ? `ADM-${admissionNumber}` : (collegeId || `ADM-${admissionNumber}`);
+        const finalRollNumber = isNoRoll ? "PENDING_1ST_YEAR" : collegeId;
+
         await db.collection("users")
             .doc(createdAuthUser.uid)
             .set({
@@ -286,7 +345,12 @@ async function handleRegisterSubmit(event) {
                 name: name,
                 email: email,
                 phone: `+91${phone}`,
-                collegeId: collegeId,
+                collegeName: collegeName,
+                year: year,
+                isFresher: year === "1st Year (Freshers)",
+                admissionNumber: admissionNumber,
+                collegeId: finalCollegeId,
+                rollNumber: finalRollNumber,
                 department: department,
                 bloodGroup: bloodGroup,
                 emergencyContactPhone: emergencyKin ? `+91${emergencyKin}` : "",
@@ -311,6 +375,8 @@ async function handleRegisterSubmit(event) {
                 role: selectedRegisterRole,
                 name: name,
                 email: email,
+                admissionNumber: admissionNumber,
+                collegeName: collegeName,
                 approvalStatus: "pending",
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()
             });
@@ -499,6 +565,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (form) {
         form.setAttribute("autocomplete", "on");
+    }
+
+    if (typeof populateCollegeDropdown === "function") {
+        populateCollegeDropdown("regCollegeName", "rec_sonbhadra");
     }
 });
 // --------------------------------

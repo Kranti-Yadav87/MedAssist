@@ -6138,3 +6138,516 @@ body.role-admin button.staff-only {
     }
 }
 
+/* ========================================================
+   MEDASSIST STARTUP UPGRADE: GOOGLE AUTH, EMERGENCY & ONBOARDING
+   ======================================================== */
+
+.top-nav-bar {
+    position: fixed;
+    top: 14px;
+    right: 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    z-index: 999;
+}
+
+.emergency-quick-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+    color: #ffffff;
+    border: none;
+    border-radius: 30px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35);
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.emergency-quick-pill-btn:hover {
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: 0 6px 20px rgba(239, 68, 68, 0.45);
+}
+
+.emergency-pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 0 0 rgba(255, 255, 255, 0.7);
+    animation: pulseGlow 1.6s infinite;
+}
+
+@keyframes pulseGlow {
+    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.8); }
+    70% { transform: scale(1.15); box-shadow: 0 0 0 8px rgba(255, 255, 255, 0); }
+    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+}
+
+.emergency-badge-free {
+    font-size: 10px;
+    background: rgba(0, 0, 0, 0.25);
+    padding: 2px 7px;
+    border-radius: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 600;
+}
+
+/* Intro Emergency Banner */
+.intro-emergency-banner {
+    margin-top: 18px;
+    padding: 14px 18px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.08) 0%, rgba(220, 38, 38, 0.03) 100%);
+    border: 1px solid rgba(239, 68, 68, 0.28);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 480px;
+}
+
+.intro-emergency-banner:hover {
+    transform: translateY(-2px);
+    border-color: #ef4444;
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.14) 0%, rgba(220, 38, 38, 0.06) 100%);
+    box-shadow: 0 6px 20px rgba(239, 68, 68, 0.12);
+}
+
+.emergency-banner-badge {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #ef4444;
+    letter-spacing: 0.08em;
+}
+
+.emergency-banner-content strong {
+    font-size: 14px;
+    color: var(--text);
+    display: block;
+    margin-bottom: 2px;
+}
+
+.emergency-banner-content p {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin: 0;
+    line-height: 1.4;
+}
+
+.emergency-call-chip {
+    align-self: flex-start;
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #ef4444;
+}
+
+/* Google Sign In Component */
+.google-auth-box {
+    margin-bottom: 16px;
+}
+
+.google-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 12px 18px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+.google-btn:hover {
+    background: var(--card-bg);
+    border-color: #4285F4;
+    transform: translateY(-1.5px);
+    box-shadow: 0 4px 14px rgba(66, 133, 244, 0.15);
+}
+
+.google-svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+
+.google-badge-subtext {
+    text-align: center;
+    margin-top: 7px;
+    font-size: 11.5px;
+    color: var(--primary);
+    font-weight: 600;
+}
+
+/* Onboarding Modal Styling */
+.onboarding-modal-card {
+    max-width: 680px;
+    width: 94%;
+    max-height: 90vh;
+    overflow-y: auto;
+    border-radius: 20px;
+    padding: 26px 28px;
+    background: var(--card-bg);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+.modal-badge-tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: var(--primary-light);
+    color: var(--primary);
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.onboard-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.onboard-grid .full-width {
+    grid-column: 1 / -1;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-group label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.label-with-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.toggle-pill-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-size: 11px !important;
+    color: var(--primary) !important;
+    font-weight: 600;
+}
+
+.field-hint {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.onboard-terms {
+    margin: 18px 0 14px 0;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.45;
+}
+
+.terms-checkbox-wrap {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.submit-onboard-btn {
+    width: 100%;
+    padding: 13px;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 12px;
+}
+
+/* Public Emergency Speed Dials */
+.emergency-modal-card {
+    max-width: 650px;
+    width: 94%;
+    max-height: 90vh;
+    overflow-y: auto;
+    border-radius: 20px;
+    background: var(--card-bg);
+}
+
+.emergency-header-bg {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.12) 0%, rgba(220, 38, 38, 0.04) 100%);
+    border-bottom: 1px solid rgba(239, 68, 68, 0.2);
+    padding: 20px 24px;
+}
+
+.emergency-modal-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.emergency-alarm-icon {
+    font-size: 32px;
+    animation: alarmBeat 1.2s infinite;
+}
+
+@keyframes alarmBeat {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+}
+
+.emergency-dial-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    padding: 20px 24px 10px 24px;
+}
+
+.emergency-dial-card {
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    border-radius: 14px;
+    text-decoration: none;
+    transition: all 0.25s ease;
+    border: 1.5px solid transparent;
+}
+
+.emergency-dial-card.national-112 {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.08) 0%, rgba(37, 99, 235, 0.04) 100%);
+    border-color: rgba(59, 130, 246, 0.25);
+}
+
+.emergency-dial-card.ambulance-108 {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(220, 38, 38, 0.05) 100%);
+    border-color: rgba(239, 68, 68, 0.3);
+}
+
+.emergency-dial-card.campus-dispensary {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(5, 150, 105, 0.04) 100%);
+    border-color: rgba(16, 185, 129, 0.25);
+}
+
+.emergency-dial-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.dial-card-badge {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+    color: var(--muted);
+}
+
+.dial-number {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 4px;
+}
+
+.dial-title {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    flex: 1;
+}
+
+.dial-action {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+/* First Aid Accordion */
+.first-aid-section {
+    padding: 10px 24px 24px 24px;
+}
+
+.first-aid-header h4 {
+    margin: 0;
+    font-size: 15px;
+    color: var(--text);
+}
+
+.first-aid-sub {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.first-aid-accordion {
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.aid-item {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    overflow: hidden;
+}
+
+.aid-summary {
+    padding: 12px 16px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--text);
+    user-select: none;
+    transition: background 0.15s ease;
+}
+
+.aid-summary:hover {
+    background: var(--border);
+}
+
+.aid-content {
+    padding: 10px 18px 14px 18px;
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    color: var(--text);
+    line-height: 1.5;
+}
+
+.aid-content ol {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.aid-content li {
+    margin-bottom: 6px;
+}
+
+/* Pending Approval Modal */
+.pending-modal-card {
+    max-width: 520px;
+    width: 92%;
+    border-radius: 20px;
+    text-align: center;
+    padding: 28px;
+}
+
+.status-clock-badge {
+    padding: 4px 12px;
+    background: #fef3c7;
+    color: #92400e;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+[data-theme="dark"] .status-clock-badge {
+    background: rgba(245, 158, 11, 0.2);
+    color: #fbbf24;
+}
+
+.pending-avatar-circle {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: rgba(245, 158, 11, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    margin: 0 auto 14px auto;
+}
+
+.pending-info-box {
+    margin: 16px 0;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pending-info-box .info-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+}
+
+.pending-info-box .label {
+    color: var(--muted);
+}
+
+.status-pill-pending {
+    padding: 2px 8px;
+    background: #fef3c7;
+    color: #b45309;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.pending-notice-text {
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--primary-light);
+    padding: 10px 14px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    text-align: left;
+    line-height: 1.45;
+}
+
+.pending-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.pending-actions > * {
+    flex: 1;
+}
+
+@media (max-width: 600px) {
+    .onboard-grid {
+        grid-template-columns: 1fr;
+    }
+    .emergency-dial-grid {
+        grid-template-columns: 1fr;
+    }
+    .top-nav-bar {
+        top: 10px;
+        right: 12px;
+    }
+    .emergency-quick-pill-btn {
+        padding: 6px 12px;
+        font-size: 11.5px;
+    }
+    .emergency-badge-free {
+        display: none;
+    }
+}
+
+

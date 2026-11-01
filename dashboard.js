@@ -3542,3 +3542,38 @@ function closeTermsModal() {
         modal.classList.remove("active");
     }
 }
+
+// ========================================
+// 1ST YEAR FRESHERS ROLL NUMBER UPDATE
+// ========================================
+
+async function updateStudentRollNumber(newRoll) {
+    if (!newRoll || newRoll.trim().length < 4) {
+        showToast("Invalid Roll Number", "Please enter a valid university roll number.", "warning");
+        return;
+    }
+    const targetUid = (currentUserData && currentUserData.uid) || (currentUser && currentUser.uid);
+    if (!targetUid) return;
+
+    try {
+        const cleanRoll = newRoll.trim();
+        await db.collection("users").doc(targetUid).update({
+            rollNumber: cleanRoll,
+            collegeId: cleanRoll,
+            isFresher: false,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+        if (currentUserData) {
+            currentUserData.rollNumber = cleanRoll;
+            currentUserData.collegeId = cleanRoll;
+            currentUserData.isFresher = false;
+        }
+
+        localStorage.setItem("medassist-user-college-id", cleanRoll);
+        showToast("Roll Number Updated", `Official University Roll Number ${cleanRoll} saved successfully!`, "success");
+    } catch (e) {
+        console.error("Roll number update error:", e);
+        showToast("Update Failed", "Unable to update roll number at this time.", "error");
+    }
+}

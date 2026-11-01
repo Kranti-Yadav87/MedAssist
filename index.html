@@ -36,16 +36,29 @@
 
     <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-    <button
-        type="button"
-        class="theme-toggle theme-toggle-fixed"
-        onclick="toggleTheme()"
-        aria-label="Toggle dark mode"
-        title="Toggle dark mode"
-    >
-        <svg class="icon-sun" aria-hidden="true"><use href="#icon-sun"></use></svg>
-        <svg class="icon-moon" aria-hidden="true"><use href="#icon-moon"></use></svg>
-    </button>
+    <!-- TOP NAVIGATION BAR WITH INSTANT EMERGENCY ACCESS -->
+    <header class="top-nav-bar">
+        <div class="top-nav-inner">
+            <a href="index.html" class="top-nav-brand">
+                <img src="assets/rec-medassist-icon.svg" alt="REC MedAssist" class="top-nav-logo">
+                <div class="top-nav-brand-text">
+                    <span class="top-nav-title">REC MedAssist</span>
+                    <span class="top-nav-badge">Campus Safety</span>
+                </div>
+            </a>
+            <div class="top-nav-actions">
+                <button type="button" class="emergency-quick-pill-btn" onclick="openPublicEmergencyModal()" title="Instant Emergency Help (No Login Required)">
+                    <span class="emergency-pulse-dot"></span>
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 3l10 18H2L12 3z"/><path d="M12 9v5M12 17h.01"/></svg>
+                    <span>Emergency Help (112 / 108)</span>
+                </button>
+                <button type="button" class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark mode" title="Toggle dark mode">
+                    <svg class="icon-sun" aria-hidden="true"><use href="#icon-sun"></use></svg>
+                    <svg class="icon-moon" aria-hidden="true"><use href="#icon-moon"></use></svg>
+                </button>
+            </div>
+        </div>
+    </header>
 
     <div class="auth-container">
 
@@ -74,6 +87,15 @@
                 medical assistance and accessing emergency
                 healthcare resources on campus.
             </p>
+
+            <div class="intro-emergency-banner" onclick="openPublicEmergencyModal()" role="button" tabindex="0" title="Click for Emergency Help (No Login Required)">
+                <div class="emergency-banner-icon">🚨</div>
+                <div class="emergency-banner-info">
+                    <strong>Need Immediate Medical Help?</strong>
+                    <span>Call 112 / 108 or Campus Emergency Dispatch — No login required</span>
+                </div>
+                <span class="emergency-banner-action">Tap Here →</span>
+            </div>
 
             <div class="intro-features">
 
@@ -222,6 +244,26 @@
 
                 </button>
 
+            </div>
+
+            <!-- GOOGLE SIGN IN (PERSONAL GMAIL / 1-TAP LOGIN) -->
+            <div class="google-auth-box">
+                <button type="button" class="google-btn" id="googleSignInBtn" onclick="signInWithGoogle()" title="Sign in with your personal Google account">
+                    <svg class="google-svg" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
+                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.24v3.15C3.26 21.36 7.33 24 12 24z"/>
+                        <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.24C.45 8.15 0 9.99 0 12s.45 3.85 1.24 5.42l4.04-3.15z"/>
+                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.24 6.58l4.04 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
+                    </svg>
+                    <span id="googleBtnText">Continue with Google</span>
+                </button>
+                <div class="google-badge-subtext">
+                    <span>✨ Personal Gmail accepted • No college email required</span>
+                </div>
+            </div>
+
+            <div class="auth-divider">
+                <span>or sign in with mobile OTP</span>
             </div>
 
             <!-- DEMO LOGIN QUICK ACCESS (PHONE OTP) -->
@@ -512,6 +554,365 @@
     </div>
 
 
+    <!-- ======================================
+         PUBLIC EMERGENCY SPEED DIAL & PROTOCOLS MODAL (NO LOGIN REQUIRED)
+    ======================================= -->
+    <div
+        id="publicEmergencyModal"
+        class="modal-overlay"
+        onclick="if(event.target===this)closePublicEmergencyModal()"
+    >
+        <div
+            class="modal-card emergency-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="publicEmergencyTitle"
+        >
+            <div class="emergency-header-bg">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
+                    <div class="emergency-modal-title-wrap">
+                        <span class="emergency-alarm-icon">🚨</span>
+                        <div>
+                            <span class="emergency-banner-badge">PUBLIC EMERGENCY DISPATCH • 24/7 HELPLINE</span>
+                            <h3 id="publicEmergencyTitle" style="margin: 2px 0 0; font-size: 20px; color: var(--text);">Emergency Helpline (112 / 108)</h3>
+                            <p class="muted" style="margin: 4px 0 0; font-size: 13px;">Instant access — no login, registration, or college ID required.</p>
+                        </div>
+                    </div>
+                    <button type="button" class="modal-close" onclick="closePublicEmergencyModal()" aria-label="Close">×</button>
+                </div>
+            </div>
+
+            <!-- Direct Speed Dials -->
+            <div class="emergency-dial-grid">
+                <a href="tel:112" class="emergency-dial-card national-112">
+                    <span class="dial-card-badge">National All-in-One Emergency</span>
+                    <span class="dial-number">📞 112</span>
+                    <span class="dial-title">Police, Fire & Immediate Trauma Dispatch</span>
+                    <span class="dial-action">Tap to Call 112 →</span>
+                </a>
+
+                <a href="tel:108" class="emergency-dial-card ambulance-108">
+                    <span class="dial-card-badge">Free Govt. Ambulance</span>
+                    <span class="dial-number">🚑 108</span>
+                    <span class="dial-title">Emergency Medical & Road Ambulance</span>
+                    <span class="dial-action">Tap to Call 108 →</span>
+                </a>
+
+                <a href="tel:102" class="emergency-dial-card" style="background: linear-gradient(135deg, rgba(168, 85, 247, 0.08) 0%, rgba(147, 51, 234, 0.04) 100%); border-color: rgba(168, 85, 247, 0.3);">
+                    <span class="dial-card-badge">Patient Transport Service</span>
+                    <span class="dial-number">🏥 102</span>
+                    <span class="dial-title">Hospital Patient & Maternal Transport</span>
+                    <span class="dial-action" style="color: #9333ea;">Tap to Call 102 →</span>
+                </a>
+
+                <a href="tel:+918787260787" class="emergency-dial-card campus-dispensary">
+                    <span class="dial-card-badge">Campus Health Desk / MO</span>
+                    <span class="dial-number">🩺 Campus Desk</span>
+                    <span class="dial-title">REC Medical Command & Stretcher Dispatch</span>
+                    <span class="dial-action" style="color: #059669;">Call Campus Help →</span>
+                </a>
+            </div>
+
+            <!-- First Aid Protocols -->
+            <div class="first-aid-section">
+                <div class="first-aid-header">
+                    <h4>📋 Life-Saving Emergency Instructions (While Ambulance Arrives)</h4>
+                    <span class="first-aid-sub">Standard first aid procedures for high-risk campus incidents:</span>
+                </div>
+
+                <div class="first-aid-accordion">
+                    <details class="aid-item" open>
+                        <summary class="aid-summary">🫀 Unconsciousness & Cardiac Arrest (CPR)</summary>
+                        <div class="aid-content">
+                            <ol>
+                                <li>Tap shoulders firmly and shout: "Are you okay?". Check if breathing normally.</li>
+                                <li>Call <strong>112 / 108</strong> immediately and call campus responders for immediate stretcher support.</li>
+                                <li>Place heels of both hands interlocked in center of victim's chest.</li>
+                                <li>Push hard and fast: 100–120 compressions per minute (depth ~2 inches).</li>
+                                <li>Do not stop compressions until emergency medical personnel arrive.</li>
+                            </ol>
+                        </div>
+                    </details>
+
+                    <details class="aid-item">
+                        <summary class="aid-summary">🩸 Severe Bleeding & Trauma Dressing</summary>
+                        <div class="aid-content">
+                            <ol>
+                                <li>Apply direct, firm pressure on the wound with a clean cloth or sterile bandage.</li>
+                                <li>Do NOT remove cloth if it soaks through; add another layer on top and press harder.</li>
+                                <li>Elevate the injured limb above heart level if no fracture is suspected.</li>
+                                <li>Keep the student warm and lying flat to counter hypovolemic shock.</li>
+                            </ol>
+                        </div>
+                    </details>
+
+                    <details class="aid-item">
+                        <summary class="aid-summary">☀️ Fainting, Heat Stroke & Dehydration</summary>
+                        <div class="aid-content">
+                            <ol>
+                                <li>Move victim immediately to a cool, shaded area or air-conditioned room.</li>
+                                <li>Lay them on their back and elevate legs slightly (~12 inches).</li>
+                                <li>Loosen tight collars/belts and apply cool, damp cloths to neck and forehead.</li>
+                                <li>If conscious, give sips of ORS (Oral Rehydration Salts) or water. Never force liquids if semi-conscious.</li>
+                            </ol>
+                        </div>
+                    </details>
+
+                    <details class="aid-item">
+                        <summary class="aid-summary">🌬️ Severe Asthma Attack or Breathing Difficulty</summary>
+                        <div class="aid-content">
+                            <ol>
+                                <li>Help the student sit upright in a comfortable position (do not let them lie flat).</li>
+                                <li>Ask if they carry an inhaler (Salbutamol / Asthalin) and assist with 2 to 4 puffs.</li>
+                                <li>Ensure fresh air circulation; loosen restrictive clothing around chest and neck.</li>
+                                <li>If lips turn bluish or student is gasping, dial <strong>108</strong> without delay.</li>
+                            </ol>
+                        </div>
+                    </details>
+
+                    <details class="aid-item">
+                        <summary class="aid-summary">🐍 Snake Bite / Insect Sting (Ground Incident Protocol)</summary>
+                        <div class="aid-content">
+                            <ol>
+                                <li>Keep victim completely calm and still. Movement accelerates venom circulation.</li>
+                                <li>Immobilize the bitten limb below heart level with a splint or loose sling.</li>
+                                <li><strong>DO NOT</strong> cut, suck venom, apply ice, or tie a tight tourniquet.</li>
+                                <li>Rush directly to District Hospital / CHC for Anti-Snake Venom (ASV).</li>
+                            </ol>
+                        </div>
+                    </details>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ======================================
+         FRESHERS & CAMPUS ONBOARDING MODAL (1ST YEAR READY)
+    ======================================= -->
+    <div
+        id="onboardingModal"
+        class="modal-overlay"
+        onclick="if(event.target===this)closeOnboardingModal()"
+    >
+        <div
+            class="modal-card onboarding-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="onboardModalTitle"
+        >
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+                <div>
+                    <span class="modal-badge-tag">CAMPUS VERIFICATION • 1ST YEAR / ALL BATCHES</span>
+                    <h3 id="onboardModalTitle" style="margin: 0; font-size: 20px; color: var(--text);">Complete Your Campus Profile</h3>
+                    <p class="muted" style="margin: 4px 0 0; font-size: 13px;">
+                        Quick setup with your personal Gmail. 1st-year freshers can register with their Admission / Application No.
+                    </p>
+                </div>
+                <button type="button" class="modal-close" onclick="closeOnboardingModal()" aria-label="Close">×</button>
+            </div>
+
+            <form id="onboardForm" onsubmit="handleOnboardSubmit(event)" novalidate>
+                <div class="onboard-grid">
+
+                    <!-- FULL NAME -->
+                    <div class="form-group">
+                        <label for="onboardName">Full Name *</label>
+                        <input id="onboardName" type="text" class="form-input" placeholder="Your full name" required>
+                    </div>
+
+                    <!-- EMAIL (VERIFIED VIA GOOGLE) -->
+                    <div class="form-group">
+                        <label for="onboardEmail">Personal Email (Verified) *</label>
+                        <input id="onboardEmail" type="email" class="form-input" readonly style="background: var(--surface); cursor: not-allowed;">
+                    </div>
+
+                    <!-- COLLEGE SELECTION (PAN-INDIA READY) -->
+                    <div class="form-group full-width">
+                        <label for="onboardCollege">College / Institute *</label>
+                        <select id="onboardCollege" class="form-select" required>
+                            <option value="Rajkiya Engineering College (REC) Sonbhadra">Rajkiya Engineering College (REC) Sonbhadra (AKTU)</option>
+                            <option value="Rajkiya Engineering College (REC) Banda">Rajkiya Engineering College (REC) Banda (AKTU)</option>
+                            <option value="Rajkiya Engineering College (REC) Bijnor">Rajkiya Engineering College (REC) Bijnor (AKTU)</option>
+                            <option value="Rajkiya Engineering College (REC) Kannauj">Rajkiya Engineering College (REC) Kannauj (AKTU)</option>
+                            <option value="Rajkiya Engineering College (REC) Mainpuri">Rajkiya Engineering College (REC) Mainpuri (AKTU)</option>
+                            <option value="Rajkiya Engineering College (REC) Ambedkar Nagar">Rajkiya Engineering College (REC) Ambedkar Nagar (AKTU)</option>
+                            <option value="Rajkiya Engineering College (REC) Azamgarh">Rajkiya Engineering College (REC) Azamgarh (AKTU)</option>
+                            <option value="Institute of Engineering & Technology (IET) Lucknow">IET Lucknow (AKTU Autonomous)</option>
+                            <option value="KNIT Sultanpur / BIET Jhansi">KNIT Sultanpur / BIET Jhansi</option>
+                            <option value="AKTU Affiliated Engineering / Pharmacy College">AKTU Affiliated College (Uttar Pradesh)</option>
+                            <option value="Other Engineering / Medical / Polytechnic College">Other Engineering / Medical College (Pan-India)</option>
+                        </select>
+                    </div>
+
+                    <!-- ROLE -->
+                    <div class="form-group">
+                        <label for="onboardRole">Your Role *</label>
+                        <select id="onboardRole" class="form-select" onchange="handleOnboardRoleChange(this.value)" required>
+                            <option value="Student" selected>Student</option>
+                            <option value="Staff">Staff / Coordinator</option>
+                            <option value="MedicalOfficer">Medical Officer (Doctor)</option>
+                        </select>
+                    </div>
+
+                    <!-- YEAR OF STUDY -->
+                    <div class="form-group" id="onboardYearGroup">
+                        <label for="onboardYear">Year of Study *</label>
+                        <select id="onboardYear" class="form-select" onchange="handleOnboardYearChange(this.value)" required>
+                            <option value="1st Year (Freshers)" selected>1st Year (Freshers - 2024/2025)</option>
+                            <option value="2nd Year">2nd Year</option>
+                            <option value="3rd Year">3rd Year</option>
+                            <option value="4th Year">4th Year</option>
+                            <option value="Postgraduate / Staff">Postgraduate / Research / Staff</option>
+                        </select>
+                    </div>
+
+                    <!-- ADMISSION / APPLICATION NUMBER (COMPULSORY FOR 1ST YEAR) -->
+                    <div class="form-group" id="onboardAdmissionGroup">
+                        <label for="onboardAdmissionNo">
+                            Admission / Application No. *
+                            <span class="field-hint">(JEE Main / CUET / UPCET / AKTU Allotment No.)</span>
+                        </label>
+                        <input id="onboardAdmissionNo" type="text" class="form-input" placeholder="e.g. 240310123456 or AKTU-2024-987" required>
+                    </div>
+
+                    <!-- UNIVERSITY ROLL NUMBER WITH CHECKBOX -->
+                    <div class="form-group" id="onboardRollGroup">
+                        <div class="label-with-toggle">
+                            <label for="onboardRollNo">University Roll Number</label>
+                            <label class="toggle-pill-label">
+                                <input type="checkbox" id="onboardNoRollCheckbox" onchange="toggleNoRollCheckbox(this.checked)" checked>
+                                <span>Not issued yet (1st Year)</span>
+                            </label>
+                        </div>
+                        <input id="onboardRollNo" type="text" class="form-input" placeholder="Not Issued Yet (Pending 1st Year)" disabled style="background: var(--surface);">
+                        <span class="field-hint">1st-year students can update this once university releases official roll numbers.</span>
+                    </div>
+
+                    <!-- DEPARTMENT / BRANCH -->
+                    <div class="form-group">
+                        <label for="onboardDepartment">Branch / Department *</label>
+                        <select id="onboardDepartment" class="form-select" required>
+                            <option value="CSE" selected>Computer Science & Engineering (CSE)</option>
+                            <option value="IT">Information Technology (IT)</option>
+                            <option value="ECE">Electronics & Communication (ECE)</option>
+                            <option value="EE">Electrical Engineering (EE)</option>
+                            <option value="ME">Mechanical Engineering (ME)</option>
+                            <option value="CE">Civil Engineering (CE)</option>
+                            <option value="AI-ML">Artificial Intelligence & ML</option>
+                            <option value="Health Center">Campus Health Center (Staff/MO)</option>
+                            <option value="Other">Other Department</option>
+                        </select>
+                    </div>
+
+                    <!-- PERSONAL MOBILE NUMBER -->
+                    <div class="form-group">
+                        <label for="onboardPhone">Contact Mobile Number *</label>
+                        <div class="input-icon has-prefix" style="margin-top: 0;">
+                            <span class="phone-code">+91</span>
+                            <input id="onboardPhone" type="tel" maxlength="10" inputmode="numeric" placeholder="10-digit mobile number" required>
+                        </div>
+                        <span class="field-hint">Used by Campus Medical Staff to reach you in emergencies.</span>
+                    </div>
+
+                    <!-- RESIDENCE TYPE -->
+                    <div class="form-group full-width">
+                        <label>Campus Residence *</label>
+                        <div style="display: flex; gap: 20px; align-items: center; margin-top: 4px;">
+                            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13.5px;">
+                                <input type="radio" name="onboardResidence" value="hostel" checked onchange="toggleResidenceType('hostel')">
+                                <span>🏠 Hosteler</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13.5px;">
+                                <input type="radio" name="onboardResidence" value="day_scholar" onchange="toggleResidenceType('day_scholar')">
+                                <span>🚶 Day Scholar</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- HOSTEL DETAILS / LOCALITY -->
+                    <div class="form-group full-width" id="onboardHostelWrap">
+                        <label for="onboardHostelDetails" id="onboardResidenceLabel">Hostel Name & Room Number *</label>
+                        <input id="onboardHostelDetails" type="text" class="form-input" placeholder="e.g. Hostel H-2 (Aryabhatta), Room 214" required>
+                    </div>
+
+                    <!-- BLOOD GROUP (OPTIONAL) -->
+                    <div class="form-group">
+                        <label for="onboardBloodGroup">Blood Group (Optional)</label>
+                        <select id="onboardBloodGroup" class="form-select">
+                            <option value="">Select Blood Group (Optional)</option>
+                            <option value="A+">A+</option>
+                            <option value="A-">A-</option>
+                            <option value="B+">B+</option>
+                            <option value="B-">B-</option>
+                            <option value="AB+">AB+</option>
+                            <option value="AB-">AB-</option>
+                            <option value="O+">O+</option>
+                            <option value="O-">O-</option>
+                        </select>
+                    </div>
+
+                    <!-- EMERGENCY GUARDIAN PHONE -->
+                    <div class="form-group">
+                        <label for="onboardEmergencyKin">Guardian / Emergency Mobile</label>
+                        <div class="input-icon has-prefix" style="margin-top: 0;">
+                            <span class="phone-code">+91</span>
+                            <input id="onboardEmergencyKin" type="tel" maxlength="10" inputmode="numeric" placeholder="Parents / Guardian number">
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="onboard-terms">
+                    <label class="terms-checkbox-wrap">
+                        <input type="checkbox" id="onboardTerms" required checked>
+                        <span>I confirm that the admission and personal details provided are authentic. I understand my account will be activated upon college coordinator roster verification.</span>
+                    </label>
+                </div>
+
+                <button id="onboardSubmitBtn" type="submit" class="primary-btn submit-onboard-btn">
+                    Submit Verification & Create Profile
+                </button>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- ======================================
+         PENDING APPROVAL NOTIFICATION MODAL
+    ======================================= -->
+    <div
+        id="pendingModal"
+        class="modal-overlay"
+        onclick="if(event.target===this)closePendingModal()"
+    >
+        <div class="modal-card pending-modal-card" role="dialog" aria-modal="true">
+            <div style="text-align: center; padding: 24px 18px;">
+                <div style="width: 68px; height: 68px; border-radius: 50%; background: rgba(245, 158, 11, 0.12); color: #f59e0b; display: inline-flex; align-items: center; justify-content: center; font-size: 32px; margin-bottom: 14px;">
+                    ⏳
+                </div>
+                <h3 style="font-size: 21px; margin-bottom: 6px; color: var(--text);">Account Under Verification</h3>
+                <p style="font-size: 13.5px; color: var(--muted); line-height: 1.5; margin-bottom: 16px;" id="pendingModalDesc">
+                    Your profile has been submitted and is currently awaiting approval by the Campus Medical Coordinator against the official admission list.
+                </p>
+
+                <div id="pendingDetailsBox" style="background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: left; font-size: 13px; margin-bottom: 20px; line-height: 1.6;">
+                    <!-- Dynamically populated with student verification details -->
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <button type="button" class="primary-btn" onclick="openPublicEmergencyModal()" style="background: #ef4444; border-color: #ef4444;">
+                        🚨 In Emergency? Call 112 / 108 (No Login Required)
+                    </button>
+                    <button type="button" class="secondary-btn" onclick="closePendingModal()">
+                        Close & Check Later
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
     <!-- SVG ICONS -->
     <svg width="0" height="0" class="svg-defs">
 
@@ -572,6 +973,7 @@
 
 
 <script src="firebase-config.js?v=otp-auth-v1"></script>
+<script src="colleges.js"></script>
 <script src="auth.js?v=otp-auth-v1"></script>
 
 </body>
