@@ -1543,34 +1543,6 @@ function initDemoStudentSession(role = "Student") {
 
     initNetworkMonitor();
     renderDispensaryItems();
-
-// Only use the name stored in the authenticated Firestore profile.
-const userName = document.getElementById("userName");
-const userRole = document.getElementById("userRole");
-
-const registeredName = String(currentUserData?.name || "").trim();
-
-if (!registeredName) {
-    showToast(
-        "Profile Name Missing",
-        "Your registered name was not found. Please contact the college administrator.",
-        "error"
-    );
-
-    await auth.signOut();
-    window.location.replace("index.html");
-    return;
-}
-
-if (userName) {
-    userName.textContent = registeredName;
-}
-
-if (userRole) {
-    userRole.textContent =
-        currentUserData.role === "MedicalOfficer"
-            ? "Medical Officer"
-            : currentUserData.role;
 }
 
 function initDemoAdminSessionOnDashboard() {
