@@ -19,47 +19,7 @@ const RESEND_COOLDOWN_SEC = 60;
 // =====================================================
 // Set to false for live production launch to disable simulated test OTP logins
 // and demo profiles, enforcing real carrier SMS verification for all users.
-const ENABLE_DEMO_OTP_MODE = true;
-const DEMO_PHONE_PROFILES = {
-    "8787260787": {
-        role: "Admin",
-        name: "Kranti Yadav (Admin)",
-        email: "yadavkranti921@gmail.com",
-        collegeId: "ADMIN001",
-        department: "Administration",
-        phone: "+918787260787",
-        approvalStatus: "approved"
-    },
-    "7052183114": {
-        role: "MedicalOfficer",
-        name: "Dr. S. K. Sharma (Medical Officer)",
-        email: "mo@rec.ac.in",
-        collegeId: "MO-REC-01",
-        department: "Campus Health Centre",
-        phone: "+917052183114",
-        approvalStatus: "approved"
-    },
-    "9453310413": {
-        role: "Staff",
-        name: "Vinay Kumar (Staff)",
-        email: "staff@rec.ac.in",
-        collegeId: "STAFF042",
-        department: "Health Center",
-        phone: "+919453310413",
-        approvalStatus: "approved"
-    },
-    "8318024748": {
-        role: "Student",
-        name: "Ayushka Yadav (Student)",
-        email: "student@rec.ac.in",
-        collegeId: "REC/CSE/2022/042",
-        department: "CSE",
-        phone: "+918318024748",
-        bloodGroup: "B+",
-        approvalStatus: "approved"
-    }
-};
-const DEMO_TEST_OTP = "123456";
+
 
 // Phone Auth State
 let appVerifier = null;
@@ -306,93 +266,78 @@ async function sendPhoneOtp() {
 
     const phoneInput = document.getElementById("loginPhone");
     const sendBtn = document.getElementById("sendOtpBtn");
-    const phone = phoneInput ? extractClean10DigitPhone(phoneInput.value) : "";
 
-    if (!phone || phone.length !== 10) {
-        showLoginMessage("Please enter a valid 10-digit mobile number.", "error");
-        if (phoneInput) phoneInput.focus();
-        return;
-    }
+    const phone = phoneInput
+        ? extractClean10DigitPhone(phoneInput.value)
+        : "";
 
     if (!/^[6-9]\d{9}$/.test(phone)) {
-        showLoginMessage("Please enter a valid Indian mobile number starting with 6, 7, 8, or 9.", "error");
-        if (phoneInput) phoneInput.focus();
+        showLoginMessage(
+            "Please enter a valid 10-digit Indian mobile number.",
+            "error"
+        );
         return;
     }
 
     loginSubmitting = true;
+
     if (sendBtn) {
         sendBtn.disabled = true;
-        sendBtn.textContent = "Sending Verification Code...";
+        sendBtn.textContent = "Sending OTP...";
     }
+
     showLoginMessage("Sending verification code...", "info");
 
     try {
         currentActivePhone = phone;
+        phoneConfirmationResult = null;
+        isSimulatedOtp = false;
 
-        // Mock evaluation numbers bypass network SMS delay (only if ENABLE_DEMO_OTP_MODE is true)
-        const isMockDemo = ENABLE_DEMO_OTP_MODE && (phone === "8787260787" || phone === "9453310413" || phone === "8318024748" || phone === "7052183114");
-
-        if (isMockDemo) {
-            isSimulatedOtp = true;
-            phoneConfirmationResult = null;
-
-            showOtpVerifySection(phone, DEMO_TEST_OTP);
-            showLoginMessage(`OTP sent successfully! Demo Code: ${DEMO_TEST_OTP}`, "success");
-            startResendCountdown(RESEND_COOLDOWN_SEC);
-
-            // Auto-fill demo OTP after 350ms for convenience
-            setTimeout(() => {
-                fillOtpInputs(DEMO_TEST_OTP);
-            }, 350);
-
-            return;
-        }
-
-        // Live Firebase Phone Authentication (including configured Firebase test phone 8787260787)
         const fullPhoneNumber = `+91${phone}`;
         const verifier = getRecaptchaVerifier();
 
         if (!verifier) {
-            throw new Error("reCAPTCHA initialization failed. Falling back to test verification.");
+            throw new Error(
+                "Security verification could not be initialized. Please refresh and try again."
+            );
         }
 
-        try {
-            const confirmation = await auth.signInWithPhoneNumber(fullPhoneNumber, verifier);
-            phoneConfirmationResult = confirmation;
-            isSimulatedOtp = false;
+        phoneConfirmationResult = await auth.signInWithPhoneNumber(
+            fullPhoneNumber,
+            verifier
+        );
 
-            const isTestPhone = phone === "8787260787";
-            showOtpVerifySection(phone, isTestPhone ? "112233" : null);
-            showLoginMessage(`6-digit verification code sent to +91 ${phone}${isTestPhone ? " (Firebase Test Code: 112233)" : ""}.`, "success");
-            startResendCountdown(RESEND_COOLDOWN_SEC);
+        showOtpVerifySection(phone, null);
 
-            if (isTestPhone) {
-                setTimeout(() => { fillOtpInputs("112233"); }, 400);
-            }
+        showLoginMessage(
+            `Verification code sent to +91 ${phone}.`,
+            "success"
+        );
 
-        } catch (phoneErr) {
-            console.warn("Firebase phone auth error, activating resilient test code mode:", phoneErr);
-
-            // Graceful fallback for quota exhaustion, unverified domain, or testing
-            isSimulatedOtp = true;
-            phoneConfirmationResult = null;
-            const fallbackCode = (phone === "8787260787") ? "112233" : DEMO_TEST_OTP;
-
-            showOtpVerifySection(phone, fallbackCode);
-            showLoginMessage(`SMS limit reached on free tier. Test OTP generated: ${fallbackCode}`, "success");
-            startResendCountdown(RESEND_COOLDOWN_SEC);
-
-            setTimeout(() => {
-                fillOtpInputs(fallbackCode);
-            }, 450);
-        }
+        startResendCountdown(RESEND_COOLDOWN_SEC);
 
     } catch (error) {
-        console.error("sendPhoneOtp error:", error);
-        showLoginMessage(error.message || "Failed to send verification code. Please try again.", "error");
+        console.error("Firebase Phone Authentication Error:", error);
+
+        phoneConfirmationResult = null;
+        isSimulatedOtp = false;
+
+        showLoginMessage(
+            error.message || "Unable to send OTP. Please try again.",
+            "error"
+        );
+
+        if (appVerifier) {
+            try {
+                appVerifier.clear();
+            } catch (e) {}
+
+            appVerifier = null;
+        }
+
     } finally {
         loginSubmitting = false;
+
         if (sendBtn) {
             sendBtn.disabled = false;
             sendBtn.textContent = "Send Verification Code (OTP)";
@@ -527,9 +472,7 @@ async function verifyEnteredOtp() {
     try {
         let authUser = null;
         const cleanPhone = currentActivePhone;
-        const isActualDemoPhone = ENABLE_DEMO_OTP_MODE && Boolean(DEMO_PHONE_PROFILES[cleanPhone]);
-        const expectedSimulatedOtp = (cleanPhone === "8787260787") ? "112233" : DEMO_TEST_OTP;
-
+       
         // 1. Verify code against Firebase or Simulated mode
         if (isSimulatedOtp) {
             if (digits !== expectedSimulatedOtp) {
@@ -586,13 +529,7 @@ async function verifyEnteredOtp() {
             } catch (confirmErr) {
                 console.error("Confirmation error:", confirmErr);
                 // Allow configured Firebase test number fallback if confirm was interrupted
-                if (cleanPhone === "8787260787" && digits === "112233") {
-                    console.log("Firebase test phone code 112233 verified via fallback");
-                } else {
-                    recordFailedAttempt();
-                    shakeOtpGrid();
-                    return;
-                }
+               
             }
         }
 
@@ -688,14 +625,6 @@ async function verifyEnteredOtp() {
                     }
                 }
             } catch (e) {}
-        }
-
-        // E. Demo profile fallback strictly for predefined evaluation accounts
-        if (!userData && isActualDemoPhone) {
-            userData = { ...DEMO_PHONE_PROFILES[cleanPhone] };
-            if (cleanPhone === "8787260787") {
-                userData.role = loginRole;
-            }
         }
 
         // -------------------------------------------------

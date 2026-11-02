@@ -1544,16 +1544,33 @@ function initDemoStudentSession(role = "Student") {
     initNetworkMonitor();
     renderDispensaryItems();
 
-    const userName = document.getElementById("userName");
-    const userRole = document.getElementById("userRole");
-    if (userName) userName.textContent = currentUserData.name;
-    if (userRole) userRole.textContent = currentUserData.role;
+// Only use the name stored in the authenticated Firestore profile.
+const userName = document.getElementById("userName");
+const userRole = document.getElementById("userRole");
 
-    loadSavedHealthProfile();
-    document.body.classList.toggle("role-staff", role === "Staff");
-    if (role === "Staff") loadManageRequests();
-    showToast("Portal Active", `Welcome back, ${currentUserData.name}!`, "success");
-    loadMyRequests();
+const registeredName = String(currentUserData?.name || "").trim();
+
+if (!registeredName) {
+    showToast(
+        "Profile Name Missing",
+        "Your registered name was not found. Please contact the college administrator.",
+        "error"
+    );
+
+    await auth.signOut();
+    window.location.replace("index.html");
+    return;
+}
+
+if (userName) {
+    userName.textContent = registeredName;
+}
+
+if (userRole) {
+    userRole.textContent =
+        currentUserData.role === "MedicalOfficer"
+            ? "Medical Officer"
+            : currentUserData.role;
 }
 
 function initDemoAdminSessionOnDashboard() {
@@ -1649,7 +1666,9 @@ function initDemoMedicalOfficerSessionOnDashboard() {
 function applyMoDashboardView() {
     const userName = document.getElementById("userName");
     const userRole = document.getElementById("userRole");
-    if (userName) userName.textContent = currentUserData.name || "Dr. S. K. Sharma";
+    if (userName) {
+    userName.textContent = currentUserData.name;
+    }
     if (userRole) userRole.textContent = "Medical Officer";
 
     document.body.classList.add("role-staff", "role-mo");
@@ -1677,21 +1696,11 @@ auth.onAuthStateChanged(async (user) => {
     const storedPhone = (localStorage.getItem("medassist-user-phone") || "").replace(/\D/g, "").slice(-10);
     const storedName = localStorage.getItem("medassist-user-name");
 
-    if (!user) {
-        // Fallback strictly for explicit 1-Tap Demo evaluation mode
-        if (isExplicitDemo && demoRole) {
-            if (demoRole === "Admin") {
-                initDemoAdminSessionOnDashboard();
-                return;
-            } else if (demoRole === "Student" || demoRole === "Staff") {
-                initDemoStudentSession(demoRole);
-                return;
-            } else if (demoRole === "MedicalOfficer") {
-                initDemoMedicalOfficerSessionOnDashboard();
-                return;
-            }
-        }
-        window.location.href = "index.html";
+   if (!user) {
+       localStorage.removeItem("medassist-is-demo");
+       localStorage.removeItem("medassist-demo-role");
+
+        window.location.replace("index.html");
         return;
     }
 
@@ -1759,98 +1768,40 @@ auth.onAuthStateChanged(async (user) => {
             } catch (e) {}
         }
 
-        // 5. Evaluate profile or strictly gated demo evaluation profile
-        if (userDoc && userDoc.exists) {
-            currentUserData = userDoc.data();
-            if (!currentUserData.uid) {
-                currentUserData.uid = userDoc.id;
-            }
-            if (userDoc.id !== user.uid) {
-                db.collection("users").doc(user.uid).set({
-                    ...currentUserData,
-                    uid: user.uid,
-                    linkedUid: userDoc.id,
-                    approvalStatus: currentUserData.approvalStatus
-                }, { merge: true }).catch(() => {});
-            }
-        } else {
-            // Strictly check for predefined evaluation demo accounts
-            const isDemoAdmin = (cleanPhone === "8787260787" || (user.email && (user.email.toLowerCase() === "yadavkranti921@gmail.com" || user.email.toLowerCase() === "admin.demo@rec.ac.in")));
-            const isDemoStaff = (cleanPhone === "9453310413" || (user.email && (user.email.toLowerCase() === "staff@rec.ac.in" || user.email.toLowerCase() === "staff.demo@rec.ac.in")));
-            const isDemoStudent = (cleanPhone === "8318024748" || (user.email && (user.email.toLowerCase() === "student@rec.ac.in" || user.email.toLowerCase() === "student.demo@rec.ac.in")));
-            const isDemoMo = (cleanPhone === "7052183114" || (user.email && (user.email.toLowerCase() === "mo.demo@rec.ac.in" || user.email.toLowerCase() === "cmo@rec.ac.in")));
-
-            if (isDemoAdmin) {
-                currentUserData = {
-                    name: storedName || "Kranti Yadav (Admin)",
-                    email: user.email || "yadavkranti921@gmail.com",
-                    role: "Admin",
-                    collegeId: "ADMIN001",
-                    department: "Medical Command",
-                    phone: `+91${cleanPhone || "8787260787"}`,
-                    bloodGroup: "O+",
-                    approvalStatus: "approved",
-                    uid: user.uid,
-                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                };
-            } else if (isDemoMo) {
-                currentUserData = {
-                    name: storedName || "Dr. S. K. Sharma (Medical Officer)",
-                    email: user.email || "cmo@rec.ac.in",
-                    role: "MedicalOfficer",
-                    collegeId: "MCI-UP-48201",
-                    department: "Health Centre & Dispensary",
-                    phone: `+91${cleanPhone || "7052183114"}`,
-                    bloodGroup: "O+",
-                    approvalStatus: "approved",
-                    uid: user.uid,
-                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                };
-            } else if (isDemoStaff) {
-                currentUserData = {
-                    name: storedName || "Vinay Kumar (Staff)",
-                    email: user.email || "staff@rec.ac.in",
-                    role: "Staff",
-                    collegeId: "STAFF042",
-                    department: "Health Center",
-                    phone: `+91${cleanPhone || "9453310413"}`,
-                    bloodGroup: "B+",
-                    approvalStatus: "approved",
-                    uid: user.uid,
-                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                };
-            } else if (isDemoStudent) {
-                currentUserData = {
-                    name: storedName || "Ayushka Yadav (Student)",
-                    email: user.email || "student@rec.ac.in",
-                    role: "Student",
-                    collegeId: "REC/CSE/2022/042",
-                    department: "CSE",
-                    phone: `+91${cleanPhone || "8318024748"}`,
-                    bloodGroup: "B+",
-                    approvalStatus: "approved",
-                    uid: user.uid,
-                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                };
-            } else if (storedName && storedPhone) {
-                // Client-side registered user profile fallback (preserves actual registered name)
-                currentUserData = {
-                    uid: storedUserId || user.uid,
-                    name: storedName,
-                    role: storedRole || "Student",
-                    collegeId: localStorage.getItem("medassist-user-college-id") || "",
-                    department: localStorage.getItem("medassist-user-department") || "",
-                    phone: `+91${cleanPhone || storedPhone}`,
-                    bloodGroup: localStorage.getItem("medassist-user-blood-group") || "B+",
-                    approvalStatus: localStorage.getItem("medassist-approval-status") || "approved"
-                };
+        // 5. Load only the authenticated user's registered Firestore profile.
+              if (userDoc && userDoc.exists) {
+              currentUserData = {
+              ...userDoc.data(),
+              uid: userDoc.id
+        };
             } else {
-                showToast("Account Not Found", "No registered account found. Please register first.", "error", 5000);
-                await auth.signOut();
-                setTimeout(() => { window.location.href = "index.html"; }, 1200);
-                return;
+            showToast(
+            "Profile Not Found",
+            "Your registered profile could not be found. Please contact your college administrator.",
+            "error",
+            5000
+        );
+
+            await auth.signOut();
+            window.location.replace("index.html");
+            return;
             }
-        }
+
+        // A registered name is mandatory.
+           currentUserData.name = String(currentUserData.name || "").trim();
+
+           if (!currentUserData.name) {
+           showToast(
+           "Name Missing",
+           "Your registered name is missing from your profile.",
+           "error",
+           5000
+       );
+
+           await auth.signOut();
+           window.location.replace("index.html");
+           return;
+           }
 
         // Validate allowed roles: Student, Staff, Admin, and MedicalOfficer
         if (!["Student", "Staff", "Admin", "MedicalOfficer"].includes(currentUserData.role)) {
@@ -1888,22 +1839,20 @@ auth.onAuthStateChanged(async (user) => {
             }
         }
 
-        // Populate Dashboard User Info with verified real registered name
-        const userName = document.getElementById("userName");
-        const userRole = document.getElementById("userRole");
+// Display the exact name saved in the user's Firestore profile.
+const userName = document.getElementById("userName");
+const userRole = document.getElementById("userRole");
 
-        if (userName) {
-            userName.textContent =
-                currentUserData.name ||
-                storedName ||
-                user.displayName ||
-                (currentUserData.role === "Admin" ? "Administrator" : (currentUserData.role === "MedicalOfficer" ? "Medical Officer" : "Student"));
-        }
+if (userName) {
+    userName.textContent = currentUserData.name;
+}
 
-        if (userRole) {
-            userRole.textContent =
-                currentUserData.role === "MedicalOfficer" ? "Medical Officer" : (currentUserData.role || "Student");
-        }
+if (userRole) {
+    userRole.textContent =
+        currentUserData.role === "MedicalOfficer"
+            ? "Medical Officer"
+            : currentUserData.role;
+}
 
         // Load Student Medical Profile
         loadSavedHealthProfile();
