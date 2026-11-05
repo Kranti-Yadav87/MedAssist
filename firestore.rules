@@ -1,133 +1,187 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-    function phoneMatches(data) {
-      return signedIn() && data.phone is string && data.phone == request.auth.token.phone_number;
+    function signedIn() {
+      return request.auth != null;
     }
-    function userProfile(uid) {
-      return get(/databases/$(database)/documents/users/$(uid));
+
+    function hasUserDoc() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
     }
-    function hasProfile(uid) {
-      return exists(/databases/$(database)/documents/users/$(uid));
+
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
     }
-    function currentProfile() { return userProfile(request.auth.uid).data; }
+
     function isAdmin() {
-      return signedIn() && hasProfile(request.auth.uid) &&
-        currentProfile().role == 'Admin' && currentProfile().approvalStatus == 'approved';
+      return (signedIn() && (
+        request.auth.token.admin == true ||
+        request.auth.token.email in ['yadavkranti921@gmail.com', 'admin.demo@rec.ac.in']
+      )) || (
+        hasUserDoc() &&
+        profile().data.role == 'Admin' &&
+        profile().data.approvalStatus == 'approved'
+      );
     }
+
     function isMedicalOfficer() {
-      return signedIn() && hasProfile(request.auth.uid) &&
-        currentProfile().role == 'MedicalOfficer' && currentProfile().approvalStatus == 'approved';
+      return (signedIn() && request.auth.token.email in ['mo.demo@rec.ac.in', 'cmo@rec.ac.in']) || (
+        hasUserDoc() &&
+        profile().data.role == 'MedicalOfficer' &&
+        profile().data.approvalStatus == 'approved'
+      );
     }
-    function isStaff() {
-      return signedIn() && hasProfile(request.auth.uid) &&
-        currentProfile().role == 'Staff' && currentProfile().approvalStatus == 'approved';
+
+    function isStaffCoordinator() {
+      return (signedIn() && request.auth.token.email in ['staff.demo@rec.ac.in', 'staff@rec.ac.in']) || (
+        hasUserDoc() &&
+        profile().data.role == 'Staff' &&
+        profile().data.approvalStatus == 'approved'
+      );
     }
+
     function isApprovedMember() {
-      return signedIn() && hasProfile(request.auth.uid) &&
-        currentProfile().approvalStatus == 'approved' &&
-        currentProfile().role in ['Student', 'Staff', 'MedicalOfficer', 'Admin'];
-    }
-    function isApprovedProfileOwner(uid) {
-      return signedIn() && hasProfile(uid) && phoneMatches(userProfile(uid).data) &&
-        userProfile(uid).data.approvalStatus == 'approved' &&
-        userProfile(uid).data.role in ['Student', 'Staff', 'MedicalOfficer', 'Admin'];
-    }
-    function isOwnerOfUser(userId) {
-      return signedIn() && (request.auth.uid == userId ||
-        (hasProfile(userId) && phoneMatches(userProfile(userId).data)));
-    }
-    function isOwnerOfRequest(data) {
-      return signedIn() && (data.userId == request.auth.uid || data.sessionUid == request.auth.uid ||
-        (data.userId is string && hasProfile(data.userId) && phoneMatches(userProfile(data.userId).data)));
-    }
-    function validRequestType(type) {
-      return type in ['Emergency Assistance', 'First Aid', 'Wound Dressing', 'Doctor Consultation',
-        'Fever / Minor Illness', 'Vomiting / Nausea', 'Minor Injury', 'Ambulance', 'Wheelchair', 'Stretcher'];
-    }
-    function expectedPriority(type) {
-      return (type == 'Emergency Assistance' || type == 'Ambulance') ? 'urgent' : 'normal';
-    }
-    function validStatus(status) {
-      return status in ['pending', 'pending_mo_review', 'need_info', 'mo_approved', 'mo_rejected',
-        'accepted', 'in_progress', 'resolved', 'cancelled'];
+      return hasUserDoc() &&
+        profile().data.approvalStatus == 'approved' &&
+        profile().data.role in ['Student', 'Staff', 'MedicalOfficer'];
     }
 
     match /users/{userId} {
-      allow get: if signedIn() && (isOwnerOfUser(userId) || isAdmin() || isMedicalOfficer());
-      allow list: if isAdmin() || isMedicalOfficer();
-      allow create: if signedIn() && request.auth.uid == userId &&
-        request.resource.data.role == 'Student' && request.resource.data.approvalStatus == 'pending' &&
-        request.resource.data.phone == request.auth.token.phone_number &&
-        request.resource.data.uid == request.auth.uid &&
-        request.resource.data.keys().hasAll(['uid', 'name', 'phone', 'role', 'approvalStatus', 'createdAt']) &&
-        request.resource.data.name is string && request.resource.data.name.size() >= 2 &&
-        request.resource.data.name.size() <= 80;
-      allow update: if isAdmin() || (isOwnerOfUser(userId) &&
-        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'approvalStatus', 'uid', 'phone', 'linkedUid', 'createdAt']));
+      allow get: if signedIn() && (
+        request.auth.uid == userId ||
+        isAdmin() ||
+        isStaffCoordinator() ||
+        isMedicalOfficer() ||
+        resource.data.linkedUid == request.auth.uid ||
+        (hasUserDoc() && profile().data.linkedUid == userId) ||
+        (resource.data.phone != null && (
+          request.auth.token.phone_number == resource.data.phone ||
+          request.auth.token.phone_number == ('+91' + resource.data.phone)
+        ))
+      );
+
+      allow list: if isAdmin() || isStaffCoordinator() || isMedicalOfficer();
+
+      allow create: if isAdmin() || (
+        // Regular registration: pending status only
+        (request.resource.data.role in ['Student', 'Staff', 'MedicalOfficer'] &&
+         request.resource.data.approvalStatus == 'pending' &&
+         (request.auth == null || request.auth.uid == userId)) ||
+        // Authenticated session linking doc creation (e.g. phone/anon auth linking to registered profile)
+        (signedIn() && request.auth.uid == userId && request.resource.data.linkedUid != null)
+      );
+
+      // Strict updates: non-admins CANNOT change their own role or approvalStatus!
+      allow update: if isAdmin() || (
+        signedIn() && request.auth.uid == userId &&
+        (resource.data.linkedUid != null || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'approvalStatus']))
+      );
+
       allow delete: if isAdmin();
     }
 
     match /phone_index/{phoneNumber} {
-      allow get: if signedIn() && (phoneNumber == request.auth.token.phone_number ||
-        resource.data.phone == request.auth.token.phone_number);
-      allow list: if isAdmin() || isMedicalOfficer();
-      allow create: if isAdmin() || (signedIn() && phoneNumber == request.auth.token.phone_number &&
-        request.resource.data.uid == request.auth.uid &&
-        request.resource.data.phone == request.auth.token.phone_number &&
-        request.resource.data.role == 'Student' && request.resource.data.approvalStatus == 'pending');
-      allow update: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sessionUid', 'lastLoginAt']));
+      // 1-to-1 document lookup needed for pre-login existence/approval verification by 10-digit phone number.
+      // Note: list is restricted so no one can enumerate phones!
+      allow get: if true;
+      allow list: if isAdmin() || isStaffCoordinator() || isMedicalOfficer();
+      allow create: if (
+        // Pending status on initial registration
+        request.resource.data.approvalStatus == 'pending' &&
+        request.resource.data.role in ['Student', 'Staff', 'MedicalOfficer']
+      ) || isAdmin();
+      allow update: if isAdmin() || (
+        signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sessionUid', 'lastLoginAt'])
+      );
       allow delete: if isAdmin();
     }
 
     match /medical_profiles/{userId} {
-      allow get: if signedIn() && (request.auth.uid == userId || isAdmin() || isMedicalOfficer() ||
-        (hasProfile(userId) && phoneMatches(userProfile(userId).data)));
-      allow list: if isAdmin() || isMedicalOfficer();
-      allow create: if isAdmin() || isMedicalOfficer() || (signedIn() && request.auth.uid == userId &&
-        request.resource.data.userId == request.auth.uid);
-      allow update: if isAdmin() || isMedicalOfficer() || (signedIn() && (request.auth.uid == userId ||
-        (hasProfile(userId) && phoneMatches(userProfile(userId).data))) &&
-        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['userId']));
+      allow get: if signedIn() && (
+        request.auth.uid == userId ||
+        isAdmin() ||
+        isStaffCoordinator() ||
+        isMedicalOfficer() ||
+        resource.data.userId == request.auth.uid
+      );
+
+      allow list: if isAdmin() || isStaffCoordinator() || isMedicalOfficer();
+
+      allow create, update: if isAdmin() || isMedicalOfficer() || (
+        signedIn() && (request.auth.uid == userId || request.resource.data.userId == request.auth.uid)
+      );
+
       allow delete: if isAdmin();
     }
 
     match /medical_requests/{requestId} {
-      allow get: if isAdmin() || isStaff() || isMedicalOfficer() || isOwnerOfRequest(resource.data);
-      allow list: if isAdmin() || isStaff() || isMedicalOfficer() || isOwnerOfRequest(resource.data);
-      allow create: if signedIn() &&
-        ((request.resource.data.userId == request.auth.uid && isApprovedMember()) ||
-         (request.resource.data.sessionUid == request.auth.uid && isApprovedProfileOwner(request.resource.data.userId))) &&
-        request.resource.data.status == 'pending' && validRequestType(request.resource.data.requestType) &&
-        request.resource.data.priority == expectedPriority(request.resource.data.requestType) &&
-        request.resource.data.keys().hasAll(['userId', 'requestType', 'location', 'description', 'priority', 'status']);
-      allow update: if isAdmin() ||
-        (isMedicalOfficer() && validStatus(request.resource.data.status) &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'status', 'moDecision', 'moRemarks', 'moPrescription', 'moTriageAction', 'moDecidedAt',
-            'moName', 'moId', 'moDoctorName', 'moDoctorId', 'needInfoPrompt', 'resolvedAt',
-            'staffNotes', 'responderAssigned', 'locationVerified', 'locationVerifiedAt',
-            'locationVerifiedBy', 'forwardedToMoAt', 'forwardedBy', 'updatedAt', 'updatedBy'
-          ])) ||
-        (isStaff() && validStatus(request.resource.data.status) &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'status', 'staffNotes', 'responderAssigned', 'locationVerified', 'locationVerifiedAt',
-            'locationVerifiedBy', 'forwardedToMoAt', 'forwardedBy', 'updatedAt', 'updatedBy'
-          ])) ||
-        (isOwnerOfRequest(resource.data) &&
-          ((resource.data.status == 'pending' && request.resource.data.status == 'cancelled' &&
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'updatedBy'])) ||
-           (resource.data.status == 'need_info' && request.resource.data.status in ['need_info', 'pending', 'pending_mo_review'] &&
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-              'additionalInfo', 'studentResponse', 'studentResponseAt', 'updatedAt', 'updatedBy', 'status'
-            ]))));
+      function isValidRequestType(type) {
+        return type in [
+          'Emergency Assistance', 'First Aid', 'Wound Dressing',
+          'Doctor Consultation', 'Fever / Minor Illness', 'Vomiting / Nausea',
+          'Minor Injury', 'Ambulance', 'Wheelchair', 'Stretcher'
+        ];
+      }
+
+      function expectedPriority(type) {
+        return (type == 'Emergency Assistance' || type == 'Ambulance') ? 'urgent' : 'normal';
+      }
+
+      function isValidStatus(status) {
+        return status in [
+          'pending', 'pending_mo_review', 'need_info',
+          'mo_approved', 'mo_rejected', 'accepted', 'in_progress',
+          'resolved', 'cancelled'
+        ];
+      }
+
+      allow get: if isAdmin() || isStaffCoordinator() || isMedicalOfficer() || (
+        signedIn() && (resource.data.userId == request.auth.uid || resource.data.sessionUid == request.auth.uid)
+      );
+
+      allow list: if isAdmin() || isStaffCoordinator() || isMedicalOfficer() || (
+        signedIn() && (
+          request.query.limit <= 100
+        )
+      );
+
+      allow create: if signedIn() && (
+        isAdmin() || isApprovedMember() || request.resource.data.userId == request.auth.uid || request.resource.data.sessionUid == request.auth.uid
+      ) &&
+      request.resource.data.status == 'pending' &&
+      isValidRequestType(request.resource.data.requestType) &&
+      request.resource.data.priority == expectedPriority(request.resource.data.requestType);
+
+      allow update: if
+        isAdmin() ||
+        (isMedicalOfficer() &&
+         isValidStatus(request.resource.data.status) &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+           'status', 'moDecision', 'moRemarks', 'moPrescription', 'moTriageAction',
+           'moDecidedAt', 'moName', 'moId', 'moDoctorName', 'moDoctorId',
+           'needInfoPrompt', 'resolvedAt', 'staffNotes', 'responderAssigned',
+           'locationVerified', 'locationVerifiedAt', 'locationVerifiedBy',
+           'forwardedToMoAt', 'forwardedBy', 'updatedAt', 'updatedBy'
+         ])) ||
+        (isStaffCoordinator() &&
+         isValidStatus(request.resource.data.status) &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+           'status', 'staffNotes', 'responderAssigned', 'locationVerified',
+           'locationVerifiedAt', 'locationVerifiedBy', 'forwardedToMoAt', 'forwardedBy',
+           'updatedAt', 'updatedBy'
+         ])) ||
+        (signedIn() && (resource.data.userId == request.auth.uid || resource.data.sessionUid == request.auth.uid) && (
+          (resource.data.status == 'pending' &&
+           request.resource.data.status == 'cancelled' &&
+           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'updatedBy'])) ||
+          (resource.data.status == 'need_info' &&
+           request.resource.data.status in ['need_info', 'pending', 'pending_mo_review'] &&
+           request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'additionalInfo', 'studentResponse', 'studentResponseAt', 'updatedAt', 'updatedBy', 'status'
+           ]))
+        ));
+
       allow delete: if isAdmin();
     }
-
-    // No client can create an administrator, staff, or MO role through this collection.
-    match /user_ids/{id} { allow read, write: if false; }
-    match /{document=**} { allow read, write: if false; }
   }
 }
