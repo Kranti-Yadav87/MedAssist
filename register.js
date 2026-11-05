@@ -1,595 +1,379 @@
-// ================================
-// REC MedAssist - Registration
-// ================================
-
+// REC MedAssist registration: Firebase Phone Auth only.
+// Public self-registration is Student-only. Staff/MO/Admin roles are assigned by an administrator.
 let selectedRegisterRole = "Student";
 let registrationSubmitting = false;
+let registrationConfirmationResult = null;
+let registrationRecaptchaVerifier = null;
+let pendingRegistrationData = null;
 
-// --------------------------------
-// Role Selection
-// --------------------------------
+(function configureLocalFirebaseTestNumbers() {
+    try {
+        const params = new URLSearchParams(window.location.search);
+        const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+        if (isLocalHost && params.get("firebaseTestMode") === "1" && auth) {
+            auth.settings.appVerificationDisabledForTesting = true;
+            console.info("Firebase Auth test-number mode enabled for local development only.");
+        }
+    } catch (error) {
+        console.warn("Firebase test-mode setup skipped:", error);
+    }
+})();
+
+function getLocalFirebaseTestSuffix() {
+    return ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("firebaseTestMode") === "1" ? "?firebaseTestMode=1" : "";
+}
+
 function selectRegisterRole(button) {
-    const role = button?.dataset?.role;
-
-    if (!["Student", "Staff", "MedicalOfficer"].includes(role)) {
+    if (!button || button.dataset.role !== "Student") {
+        showRegisterMessage("Staff and Medical Officer accounts are created or assigned by the REC MedAssist administrator.", "warning");
         return;
     }
-
-    selectedRegisterRole = role;
-
-    document.querySelectorAll(".role-btn").forEach((btn) => {
-        btn.classList.remove("active");
-    });
-
-    if (button) {
-        button.classList.add("active");
-    }
-
-    const idLabel = document.getElementById("regIdLabel");
-    const idInput = document.getElementById("regCollegeId");
-
-    if (idLabel) {
-        if (role === "Student") {
-            idLabel.textContent = "University Roll Number";
-            if (idInput) idInput.placeholder = "Enter Roll Number";
-            document.getElementById("regYearWrap")?.style.setProperty("display", "block");
-            document.getElementById("regAdmissionWrap")?.style.setProperty("display", "block");
-            document.getElementById("regNoRollToggleWrap")?.style.setProperty("display", "inline-flex");
-        } else if (role === "MedicalOfficer") {
-            idLabel.textContent = "Medical License / Reg. No.";
-            if (idInput) {
-                idInput.disabled = false;
-                idInput.placeholder = "Enter Medical License / Reg. No.";
-            }
-            document.getElementById("regYearWrap")?.style.setProperty("display", "none");
-            document.getElementById("regAdmissionWrap")?.style.setProperty("display", "none");
-            document.getElementById("regNoRollToggleWrap")?.style.setProperty("display", "none");
-        } else {
-            idLabel.textContent = "Employee ID";
-            if (idInput) {
-                idInput.disabled = false;
-                idInput.placeholder = "Enter Employee ID";
-            }
-            document.getElementById("regYearWrap")?.style.setProperty("display", "none");
-            document.getElementById("regAdmissionWrap")?.style.setProperty("display", "none");
-            document.getElementById("regNoRollToggleWrap")?.style.setProperty("display", "none");
-        }
-    }
+    selectedRegisterRole = "Student";
+    document.querySelectorAll(".role-btn").forEach((btn) => btn.classList.toggle("active", btn === button));
 }
 
 function handleRegisterYearChange(year) {
-    const noRollCheckbox = document.getElementById("regNoRollCheckbox");
-    if (year === "1st Year (Freshers)") {
-        if (noRollCheckbox) {
-            noRollCheckbox.checked = true;
-            handleRegisterNoRollToggle(true);
-        }
+    const checkbox = document.getElementById("regNoRollCheckbox");
+    if (year === "1st Year (Freshers)" && checkbox) {
+        checkbox.checked = true;
+        handleRegisterNoRollToggle(true);
     }
 }
 
 function handleRegisterNoRollToggle(isChecked) {
-    const idInput = document.getElementById("regCollegeId");
-    if (idInput) {
-        if (isChecked) {
-            idInput.disabled = true;
-            idInput.value = "";
-            idInput.placeholder = "Not Issued Yet (Pending 1st Year)";
-            idInput.style.background = "var(--surface)";
-        } else {
-            idInput.disabled = false;
-            idInput.placeholder = "Enter Roll Number";
-            idInput.style.background = "var(--card-bg)";
-            idInput.focus();
-        }
-    }
+    const input = document.getElementById("regCollegeId");
+    if (!input) return;
+    input.disabled = Boolean(isChecked);
+    input.value = isChecked ? "" : input.value;
+    input.placeholder = isChecked ? "Not Issued Yet (Pending 1st Year)" : "Enter Roll Number";
+    input.style.background = isChecked ? "var(--surface)" : "var(--card-bg)";
 }
 
-// --------------------------------
-// Password Visibility
-// --------------------------------
-function togglePasswordVisibility(inputId, button) {
-    const input = document.getElementById(inputId);
-
-    if (!input || !button) {
-        return;
-    }
-
-    const isPassword = input.type === "password";
-    input.type = isPassword ? "text" : "password";
-
-    const svgIcon = button.querySelector("use");
-
-    if (svgIcon) {
-        svgIcon.setAttribute(
-            "href",
-            isPassword ? "#icon-eye-off" : "#icon-eye"
-        );
-    }
-}
-
-// --------------------------------
-// Phone Input Formatting
-// --------------------------------
 function handlePhoneInput(input) {
-    if (!input) {
-        return;
-    }
-
+    if (!input) return;
     let value = input.value.replace(/\D/g, "");
-
-    // Remove country code if entered
-    if (value.startsWith("91") && value.length > 10) {
-        value = value.substring(2);
-    }
-
-    // Remove leading zero
-    if (value.startsWith("0")) {
-        value = value.substring(1);
-    }
-
-    value = value.substring(0, 10);
-
-    input.value = value;
+    if (value.length > 10 && value.startsWith("91")) value = value.slice(2);
+    if (value.startsWith("0") && value.length === 11) value = value.slice(1);
+    input.value = value.slice(0, 10);
 }
 
-// --------------------------------
-// Validation Helpers
-// --------------------------------
-function isValidEmail(email) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
-
-function isValidIndianMobile(phone) {
-    return /^[6-9]\d{9}$/.test(phone);
-}
+function isValidEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
+function isValidIndianMobile(phone) { return /^[6-9]\d{9}$/.test(phone); }
 
 function showRegisterMessage(message, type = "error") {
-    const messageBox = document.getElementById("registerMessage");
-
-    if (!messageBox) {
-        return;
-    }
-
-    messageBox.textContent = message;
-    messageBox.className = `message ${type}`;
-    messageBox.style.display = "block";
+    const box = document.getElementById("registerMessage");
+    if (!box) return;
+    box.textContent = String(message || "");
+    box.className = `message ${type}`;
+    box.style.display = message ? "block" : "none";
 }
-
 function clearRegisterMessage() {
-    const messageBox = document.getElementById("registerMessage");
+    const box = document.getElementById("registerMessage");
+    if (box) { box.textContent = ""; box.className = "message"; box.style.display = "none"; }
+}
 
-    if (!messageBox) {
+function getRegistrationRecaptchaVerifier() {
+    if (registrationRecaptchaVerifier) return registrationRecaptchaVerifier;
+    registrationRecaptchaVerifier = new firebase.auth.RecaptchaVerifier("regRecaptchaContainer", {
+        size: "invisible",
+        callback: () => console.info("Registration reCAPTCHA verified."),
+        "expired-callback": () => showRegisterMessage("Security verification expired. Please try again.", "warning")
+    });
+    return registrationRecaptchaVerifier;
+}
+
+function handleCustomCollegeChange() {
+
+    const collegeSelect =
+        document.getElementById("regCollegeName");
+
+    const customCollegeWrap =
+        document.getElementById("customCollegeWrap");
+
+    const customCollegeInput =
+        document.getElementById("regCustomCollegeName");
+
+    if (!collegeSelect || !customCollegeWrap || !customCollegeInput) {
         return;
     }
 
-    messageBox.textContent = "";
-    messageBox.className = "message";
-    messageBox.style.display = "none";
+    const isOther = collegeSelect.value === "__other__";
+
+    customCollegeWrap.style.display =
+        isOther ? "block" : "none";
+
+    customCollegeInput.required = isOther;
+
+    if (!isOther) {
+        customCollegeInput.value = "";
+    }
 }
 
-// --------------------------------
-// Registration Submit
-// --------------------------------
+function readRegistrationForm() {
+    const name = document.getElementById("regName")?.value.trim() || "";
+    const selectedCollege =
+        document.getElementById("regCollegeName")?.value || "";
+
+    const customCollege =
+        document.getElementById("regCustomCollegeName")?.value.trim() || "";
+
+    const collegeName =
+        selectedCollege === "__other__"
+            ? customCollege
+            : selectedCollege;
+    const year = document.getElementById("regYear")?.value || "1st Year (Freshers)";
+    const admissionNumber = document.getElementById("regAdmissionNumber")?.value.trim() || "";
+    const isNoRoll = Boolean(document.getElementById("regNoRollCheckbox")?.checked);
+    const collegeIdInput = document.getElementById("regCollegeId");
+    const collegeId = isNoRoll ? "" : (collegeIdInput?.value.trim() || "");
+    const department = document.getElementById("regDepartment")?.value || "";
+    const email = document.getElementById("regEmail")?.value.trim().toLowerCase() || "";
+    const phone = document.getElementById("regPhone")?.value.replace(/\D/g, "") || "";
+    const bloodGroup = document.getElementById("regBloodGroup")?.value || "";
+    const emergencyKin = document.getElementById("regEmergencyKin")?.value.replace(/\D/g, "") || "";
+    return { name, collegeName, year, admissionNumber, isNoRoll, collegeId, department, email, phone, bloodGroup, emergencyKin };
+}
+
+function validateRegistration(data) {
+    if (data.name.length < 2) return "Please enter your full name (at least 2 characters).";
+    if (!data.collegeName || data.collegeName.trim().length < 3) {
+    return "Please select or enter your college name.";
+    }
+    if (!data.admissionNumber) return "Please enter your Admission / Application Number.";
+    if (!data.isNoRoll && !data.collegeId) return "Please enter your University Roll Number, or select Not issued yet.";
+    if (!data.department) return "Please select your department.";
+    if (!isValidEmail(data.email)) return "Please enter a valid email address.";
+    if (!isValidIndianMobile(data.phone)) return "Please enter a valid 10-digit Indian mobile number.";
+    if (data.emergencyKin && !isValidIndianMobile(data.emergencyKin)) return "Please enter a valid 10-digit emergency contact number.";
+    return "";
+}
+
+function setRegistrationFormLocked(locked) {
+    const form = document.getElementById("registerForm");
+    if (!form) return;
+    form.querySelectorAll("input, select").forEach((el) => {
+        if (el.id !== "regOtpCode") el.disabled = Boolean(locked);
+    });
+    const submit = document.getElementById("regSubmitBtn");
+    if (submit) submit.disabled = Boolean(locked);
+}
+
 async function handleRegisterSubmit(event) {
     event.preventDefault();
-
-    if (registrationSubmitting) {
-        return;
-    }
-
+    if (registrationSubmitting) return;
     clearRegisterMessage();
 
-    const nameInput = document.getElementById("regName");
-    const collegeNameInput = document.getElementById("regCollegeName");
-    const yearInput = document.getElementById("regYear");
-    const admissionNumberInput = document.getElementById("regAdmissionNumber");
-    const noRollCheckbox = document.getElementById("regNoRollCheckbox");
-    const collegeIdInput = document.getElementById("regCollegeId");
-    const departmentInput = document.getElementById("regDepartment");
-    const emailInput = document.getElementById("regEmail");
-    const phoneInput = document.getElementById("regPhone");
-    const bloodGroupInput = document.getElementById("regBloodGroup");
-    const emergencyKinInput = document.getElementById("regEmergencyKin");
-    const passwordInput = document.getElementById("regPassword");
-    const confirmPasswordInput =
-        document.getElementById("regConfirmPassword");
-    const submitButton = document.getElementById("regSubmitBtn");
-
-    const name = nameInput?.value.trim() || "";
-    const collegeName = collegeNameInput?.value || "Rajkiya Engineering College";
-    const year = yearInput?.value || "1st Year (Freshers)";
-    const admissionNumber = admissionNumberInput?.value.trim() || "";
-    const isNoRoll = Boolean(noRollCheckbox?.checked);
-    const collegeId = collegeIdInput?.value.trim() || "";
-    const department = departmentInput?.value.trim() || "";
-    const email = emailInput?.value.trim().toLowerCase() || "";
-    const phone = phoneInput?.value.replace(/\D/g, "") || "";
-    const bloodGroup = bloodGroupInput?.value.trim() || "";
-    const emergencyKin = emergencyKinInput?.value.replace(/\D/g, "") || "";
-    const password = passwordInput?.value || "";
-    const confirmPassword = confirmPasswordInput?.value || "";
-
-    // --------------------------------
-    // Basic Validation
-    // --------------------------------
-    if (!name) {
-        showRegisterMessage("Please enter your full name.");
-        nameInput?.focus();
-        return;
-    }
-
-    if (name.length < 2) {
-        showRegisterMessage("Please enter a valid name.");
-        nameInput?.focus();
-        return;
-    }
-
-    if (selectedRegisterRole === "Student" && !admissionNumber) {
-        showRegisterMessage("Please enter your Admission / Application Number.");
-        admissionNumberInput?.focus();
-        return;
-    }
-
-    if (!isNoRoll && !collegeId) {
-        showRegisterMessage(
-            selectedRegisterRole === "Student"
-                ? "Please enter your roll number (or check 'Not issued yet' if in 1st year)."
-                : (selectedRegisterRole === "MedicalOfficer"
-                    ? "Please enter your Medical License / Reg. No."
-                    : "Please enter your employee ID.")
-        );
-        collegeIdInput?.focus();
-        return;
-    }
-
-    if (!department) {
-        showRegisterMessage("Please select your department.");
-        departmentInput?.focus();
-        return;
-    }
-
-    if (!email) {
-        showRegisterMessage("Please enter your email address.");
-        emailInput?.focus();
-        return;
-    }
-
-    if (!isValidEmail(email)) {
-        showRegisterMessage("Please enter a valid email address.");
-        emailInput?.focus();
-        return;
-    }
-
-    if (!phone) {
-        showRegisterMessage("Please enter your mobile number.");
-        phoneInput?.focus();
-        return;
-    }
-
-    if (!isValidIndianMobile(phone)) {
-        showRegisterMessage(
-            "Please enter a valid 10-digit Indian mobile number."
-        );
-        phoneInput?.focus();
-        return;
-    }
-
-    if (password.length < 6) {
-        showRegisterMessage(
-            "Password must contain at least 6 characters."
-        );
-        passwordInput?.focus();
-        return;
-    }
-
-    if (password !== confirmPassword) {
-        showRegisterMessage("Passwords do not match.");
-        confirmPasswordInput?.focus();
-        return;
-    }
-
-    // --------------------------------
-    // Security Check
-    // --------------------------------
-    // Admin registration is NEVER allowed
-    // from the public registration page.
-    if (!["Student", "Staff", "MedicalOfficer"].includes(selectedRegisterRole)) {
-        showRegisterMessage("Invalid registration role.");
+    const data = readRegistrationForm();
+    const validation = validateRegistration(data);
+    if (validation) { showRegisterMessage(validation, "error"); return; }
+    if (selectedRegisterRole !== "Student") {
+        showRegisterMessage("Only Student self-registration is available. Staff/MO accounts must be created by Admin.", "error");
         return;
     }
 
     registrationSubmitting = true;
-
-    if (submitButton) {
-        submitButton.disabled = true;
-        submitButton.dataset.originalText =
-            submitButton.textContent || "Create Account";
-        submitButton.textContent = "Creating Account...";
-    }
-
-    let createdAuthUser = null;
+    const submit = document.getElementById("regSubmitBtn");
+    if (submit) { submit.disabled = true; submit.textContent = "Sending Verification Code..."; }
 
     try {
-        // --------------------------------
-        // Create Firebase Authentication User
-        // --------------------------------
-        const credential =
-            await auth.createUserWithEmailAndPassword(
-                email,
-                password
-            );
+        pendingRegistrationData = data;
+        const verifier = getRegistrationRecaptchaVerifier();
+        registrationConfirmationResult = await auth.signInWithPhoneNumber(`+91${data.phone}`, verifier);
+        const otpSection = document.getElementById("regOtpSection");
+        if (otpSection) otpSection.style.display = "block";
+        setRegistrationFormLocked(true);
+        const otp = document.getElementById("regOtpCode");
+        if (otp) otp.focus();
+        if (submit) { submit.textContent = "Verification Code Sent"; }
+        showRegisterMessage("Firebase verification code requested. For a Firebase test number, enter the fixed code configured in Firebase Console; no SMS will be sent.", "success");
+    } catch (error) {
+        console.error("Registration OTP send error:", error);
+        registrationConfirmationResult = null;
+        if (registrationRecaptchaVerifier) { try { registrationRecaptchaVerifier.clear(); } catch (_) {} registrationRecaptchaVerifier = null; }
+        showRegisterMessage(getFirebaseAuthErrorMessage(error), "error");
+        if (submit) { submit.disabled = false; submit.textContent = "Send Verification Code"; }
+    } finally {
+        registrationSubmitting = false;
+    }
+}
 
-        createdAuthUser = credential.user;
+function getFirebaseAuthErrorMessage(error) {
+    const code = error?.code || "";
+    if (code === "auth/invalid-phone-number") return "This mobile number is invalid. Please check the 10 digits.";
+    if (code === "auth/too-many-requests") return "Too many attempts. Please wait before trying again.";
+    if (code === "auth/operation-not-allowed") return "Phone Authentication is not enabled in Firebase Console.";
+    if (code === "auth/unauthorized-domain") return "This domain is not authorized in Firebase Authentication settings.";
+    if (code === "auth/captcha-check-failed") return "Security verification failed. Refresh the page and try again.";
+    return error?.message || "Could not start phone verification. Please try again.";
+}
 
-        if (!createdAuthUser) {
-            throw new Error("Unable to create authentication account.");
+async function verifyRegistrationOtp() {
+    if (registrationSubmitting || !registrationConfirmationResult || !pendingRegistrationData) return;
+    const code = document.getElementById("regOtpCode")?.value.trim() || "";
+    if (!/^\d{6}$/.test(code)) { showRegisterMessage("Enter the 6-digit verification code.", "error"); return; }
+
+    registrationSubmitting = true;
+    const verifyBtn = document.getElementById("regVerifyOtpBtn");
+    if (verifyBtn) { verifyBtn.disabled = true; verifyBtn.textContent = "Verifying..."; }
+
+    try {
+        const result = await registrationConfirmationResult.confirm(code);
+        const user = result?.user;
+        if (!user || !user.uid || user.phoneNumber !== `+91${pendingRegistrationData.phone}`) {
+            throw new Error("Firebase verified a different phone number. Please restart registration.");
         }
 
-        // --------------------------------
-        // Update Firebase Display Name
-        // --------------------------------
-        await createdAuthUser.updateProfile({
-            displayName: name
+        const data = pendingRegistrationData;
+        const phoneIndexRef = db.collection("phone_index").doc(user.phoneNumber);
+        const existingIndex = await phoneIndexRef.get();
+        if (existingIndex.exists && existingIndex.data().uid !== user.uid) {
+            await auth.signOut();
+            showRegisterMessage("This mobile number is already registered. Please use the Login page.", "warning");
+            setTimeout(() => { window.location.href = `index.html${getLocalFirebaseTestSuffix()}`; }, 1800);
+            return;
+        }
+        // Older releases used the 10-digit number as the document ID.
+        try {
+            const legacyIndex = await db.collection("phone_index").doc(data.phone).get();
+            if (legacyIndex.exists && legacyIndex.data().uid !== user.uid) {
+                await auth.signOut();
+                showRegisterMessage("This mobile number already has an account. Please use the Login page.", "warning");
+                setTimeout(() => { window.location.href = `index.html${getLocalFirebaseTestSuffix()}`; }, 1800);
+                return;
+            }
+        } catch (_) { /* Missing legacy index is expected; new records use E.164 IDs. */ }
+
+        const userRef = db.collection("users").doc(user.uid);
+        const existingProfile = await userRef.get();
+        if (existingProfile.exists) {
+            await auth.signOut();
+            showRegisterMessage("An account already exists for this verified number. Please log in instead.", "warning");
+            setTimeout(() => { window.location.href = `index.html${getLocalFirebaseTestSuffix()}`; }, 1800);
+            return;
+        }
+
+        const finalCollegeId = data.isNoRoll ? `ADM-${data.admissionNumber}` : data.collegeId;
+        const profile = {
+            uid: user.uid,
+            name: data.name,
+            email: data.email,
+            phone: user.phoneNumber,
+            collegeName: data.collegeName,
+            year: data.year,
+            isFresher: data.year === "1st Year (Freshers)",
+            admissionNumber: data.admissionNumber,
+            collegeId: finalCollegeId,
+            rollNumber: data.isNoRoll ? "PENDING_1ST_YEAR" : data.collegeId,
+            department: data.department,
+            bloodGroup: data.bloodGroup,
+            emergencyContactPhone: data.emergencyKin ? `+91${data.emergencyKin}` : "",
+            allergies: "",
+            conditions: "",
+            role: "Student",
+            approvalStatus: "pending",
+            authProvider: "phone",
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        };
+
+        // User and index writes are atomic. Medical profile is a separate, retryable write.
+        const batch = db.batch();
+        batch.set(userRef, profile);
+        batch.set(phoneIndexRef, {
+            uid: user.uid,
+            phone: user.phoneNumber,
+            role: "Student",
+            name: data.name,
+            email: data.email,
+            admissionNumber: data.admissionNumber,
+            collegeName: data.collegeName,
+            approvalStatus: "pending",
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
+        await batch.commit();
 
-        // --------------------------------
-        // Create Firestore User Profile
-        // --------------------------------
-        const finalCollegeId = isNoRoll ? `ADM-${admissionNumber}` : (collegeId || `ADM-${admissionNumber}`);
-        const finalRollNumber = isNoRoll ? "PENDING_1ST_YEAR" : collegeId;
-
-        await db.collection("users")
-            .doc(createdAuthUser.uid)
-            .set({
-                uid: createdAuthUser.uid,
-                name: name,
-                email: email,
-                phone: `+91${phone}`,
-                collegeName: collegeName,
-                year: year,
-                isFresher: year === "1st Year (Freshers)",
-                admissionNumber: admissionNumber,
+        try {
+            await db.collection("medical_profiles").doc(user.uid).set({
+                userId: user.uid,
+                name: data.name,
                 collegeId: finalCollegeId,
-                rollNumber: finalRollNumber,
-                department: department,
-                bloodGroup: bloodGroup,
-                emergencyContactPhone: emergencyKin ? `+91${emergencyKin}` : "",
-                allergies: "",
-                conditions: "",
-
-                // Only Student / Staff / MedicalOfficer can be
-                // created through registration.
-                // All newly registered accounts require Administrator
-                // approval before they can sign in to the portal.
-                role: ["Student", "Staff", "MedicalOfficer"].includes(selectedRegisterRole) ? selectedRegisterRole : "Student",
-                approvalStatus: "pending",
-
-                createdAt: firebase.firestore.FieldValue.serverTimestamp()
-            });
-
-        // Create 1-to-1 phone index for secure OTP lookup (avoids collection listing)
-        try {
-            await db.collection("phone_index").doc(phone).set({
-                uid: createdAuthUser.uid,
-                phone: `+91${phone}`,
-                role: selectedRegisterRole,
-                name: name,
-                email: email,
-                admissionNumber: admissionNumber,
-                collegeName: collegeName,
-                approvalStatus: "pending",
-                createdAt: firebase.firestore.FieldValue.serverTimestamp()
-            });
-        } catch (idxErr) {
-            console.warn("Phone index notice:", idxErr);
-        }
-
-        // Initialize Medical Profile collection for students/users
-        try {
-            await db.collection("medical_profiles").doc(createdAuthUser.uid).set({
-                userId: createdAuthUser.uid,
-                name: name,
-                collegeId: collegeId,
-                bloodGroup: bloodGroup,
+                admissionNumber: data.admissionNumber,
+                bloodGroup: data.bloodGroup,
                 emergencyContactName: "",
-                emergencyContactPhone: emergencyKin ? `+91${emergencyKin}` : "",
+                emergencyContactPhone: data.emergencyKin ? `+91${data.emergencyKin}` : "",
                 allergies: "",
                 conditions: "",
                 reports: [],
                 updatedAt: firebase.firestore.FieldValue.serverTimestamp()
             });
-        } catch (mErr) {
-            console.warn("Medical profile init notice:", mErr);
+        } catch (medicalError) {
+            console.error("Medical profile initialization failed:", medicalError);
+            showRegisterMessage("Your account was submitted, but the Health Passport could not be initialized. Please contact the administrator.", "warning");
         }
 
-        // Cache initial health passport
-        try {
-            localStorage.setItem(`rec_health_passport_${createdAuthUser.uid}`, JSON.stringify({
-                bloodGroup: bloodGroup,
-                emergencyContactName: "",
-                emergencyContactPhone: emergencyKin ? `+91${emergencyKin}` : "",
-                allergies: "",
-                conditions: ""
-            }));
-            localStorage.setItem(`rec_registered_user_${phone}`, JSON.stringify({
-                uid: createdAuthUser.uid,
-                name: name,
-                collegeId: collegeId,
-                email: email,
-                phone: `+91${phone}`,
-                department: department,
-                bloodGroup: bloodGroup,
-                role: selectedRegisterRole,
-                approvalStatus: "pending"
-            }));
-        } catch (e) {}
-
-        // --------------------------------
-        // Registration Successful
-        // --------------------------------
-        showRegisterMessage(
-            "Registration submitted successfully! Your account is awaiting Administrator approval. You will be able to log in once your registration is approved.",
-            "success"
-        );
-
-        // Clean up any stale active session keys
-        const staleKeys = [
-            "medassist-user-id",
-            "medassist-session-uid",
-            "medassist-user-role",
-            "medassist-demo-role",
-            "medassist-demo-name",
-            "medassist-user-phone",
-            "medassist-user-name",
-            "medassist-user-college-id",
-            "medassist-user-department",
-            "medassist-user-blood-group",
-            "medassist-approval-status",
-            "medassist-is-demo"
-        ];
-        staleKeys.forEach((key) => localStorage.removeItem(key));
-        sessionStorage.clear();
-
-        // Sign out temporary session so user cannot access dashboard until approved.
-        await auth.signOut();
-
-        // Give the success message a moment
-        // before redirecting.
-        setTimeout(() => {
-            window.location.href = "index.html";
+        localStorage.removeItem("medassist-user-id");
+        localStorage.removeItem("medassist-session-uid");
+        ["medassist-user-role", "medassist-user-phone", "medassist-user-name", "medassist-approval-status", "medassist-is-demo", "medassist-demo-role"].forEach((key) => localStorage.removeItem(key));
+        showRegisterMessage("Phone verified. Your Student registration has been submitted and is awaiting administrator approval.", "success");
+        setTimeout(async () => {
+            try { await auth.signOut(); } catch (_) {}
+            window.location.href = `index.html${getLocalFirebaseTestSuffix()}`;
         }, 1800);
-
     } catch (error) {
-        console.error("Registration error:", error);
-
-        // --------------------------------
-        // Firebase Error Handling
-        // --------------------------------
-        let message =
-            "Registration failed. Please try again.";
-
-        switch (error.code) {
-            case "auth/email-already-in-use":
-                message =
-                    "This email is already registered. Please login or use Forgot Password.";
-                break;
-
-            case "auth/invalid-email":
-                message =
-                    "Please enter a valid email address.";
-                break;
-
-            case "auth/weak-password":
-                message =
-                    "Password is too weak. Please use at least 6 characters.";
-                break;
-
-            case "auth/operation-not-allowed":
-                message =
-                    "Email/Password authentication is not enabled in Firebase.";
-                break;
-
-            case "auth/network-request-failed":
-                message =
-                    "Network error. Please check your internet connection.";
-                break;
-
-            case "permission-denied":
-                message =
-                    "Registration was blocked by database security rules.";
-                break;
-
-            default:
-                if (
-                    error.message &&
-                    error.message.toLowerCase().includes("permission")
-                ) {
-                    message =
-                        "Registration was blocked by database security rules.";
-                }
-                break;
+        console.error("Registration verification error:", error);
+        const expectedPhone = pendingRegistrationData ? `+91${pendingRegistrationData.phone}` : "";
+        if (auth.currentUser && expectedPhone && auth.currentUser.phoneNumber === expectedPhone) {
+            try { await auth.signOut(); } catch (_) {}
+            registrationConfirmationResult = null;
+            pendingRegistrationData = null;
+            setRegistrationFormLocked(false);
+            document.getElementById("regOtpSection")?.style.setProperty("display", "none");
+            document.getElementById("regOtpCode").value = "";
+            const submit = document.getElementById("regSubmitBtn");
+            if (submit) { submit.disabled = false; submit.textContent = "Send Verification Code"; }
+            showRegisterMessage("Phone verification succeeded, but the profile could not be saved. Please request a fresh code and try again. Check that the latest Firestore rules are deployed.", "error");
+        } else {
+            showRegisterMessage(getFirebaseAuthErrorMessage(error), "error");
         }
-
-        showRegisterMessage(message);
-
-        // --------------------------------
-        // Cleanup orphan Firebase Auth
-        // --------------------------------
-        // If Authentication account was created
-        // but Firestore profile failed, try removing
-        // the newly created account.
-        if (
-            createdAuthUser &&
-            error.code !== "auth/email-already-in-use"
-        ) {
-            try {
-                await createdAuthUser.delete();
-            } catch (deleteError) {
-                console.warn(
-                    "Could not remove incomplete Auth account:",
-                    deleteError
-                );
-            }
-        }
-
     } finally {
         registrationSubmitting = false;
-
-        if (submitButton) {
-            submitButton.disabled = false;
-            submitButton.textContent =
-                submitButton.dataset.originalText ||
-                "Create Account";
-        }
+        if (verifyBtn) { verifyBtn.disabled = false; verifyBtn.textContent = "Verify OTP & Create Account"; }
     }
 }
 
-// --------------------------------
-// Page Initialization
-// --------------------------------
-document.addEventListener("DOMContentLoaded", () => {
-    // Default role = Student
-    selectedRegisterRole = "Student";
+function changeRegistrationPhone() {
+    if (registrationSubmitting) return;
+    registrationConfirmationResult = null;
+    pendingRegistrationData = null;
+    document.getElementById("regOtpSection")?.style.setProperty("display", "none");
+    document.getElementById("regOtpCode").value = "";
+    setRegistrationFormLocked(false);
+    const submit = document.getElementById("regSubmitBtn");
+    if (submit) { submit.disabled = false; submit.textContent = "Send Verification Code"; }
+    if (registrationRecaptchaVerifier) { try { registrationRecaptchaVerifier.clear(); } catch (_) {} registrationRecaptchaVerifier = null; }
+    showRegisterMessage("You can now edit your mobile number and request a new verification code.", "info");
+}
 
-    const studentRoleButton =
-        document.querySelector(
-            '.role-btn[data-role="Student"]'
-        );
-
-    if (studentRoleButton) {
-        studentRoleButton.classList.add("active");
-    }
-
-    // Prevent browser restoring old form values
-    const form = document.getElementById("registerForm");
-
-    if (form) {
-        form.setAttribute("autocomplete", "on");
-    }
-
-    if (typeof populateCollegeDropdown === "function") {
-        populateCollegeDropdown("regCollegeName", "rec_sonbhadra");
-    }
-});
-// --------------------------------
-// Dark Mode Toggle
-// --------------------------------
 function initTheme() {
     const saved = localStorage.getItem("medassist-theme");
-
-    if (saved === "dark" || saved === "light") {
-        document.documentElement.setAttribute("data-theme", saved);
-    }
+    if (saved === "dark" || saved === "light") document.documentElement.setAttribute("data-theme", saved);
 }
-
 function toggleTheme() {
-    const isDark =
-        document.documentElement.getAttribute("data-theme") === "dark";
-
-    const next = isDark ? "light" : "dark";
-
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
     localStorage.setItem("medassist-theme", next);
 }
 
-document.addEventListener("DOMContentLoaded", initTheme);
+document.addEventListener("DOMContentLoaded", () => {
+    selectedRegisterRole = "Student";
+    document.querySelectorAll('.role-btn[data-role="Staff"], .role-btn[data-role="MedicalOfficer"]').forEach((button) => {
+        button.disabled = true;
+        button.setAttribute("aria-disabled", "true");
+    });
+    const studentButton = document.querySelector('.role-btn[data-role="Student"]');
+    if (studentButton) studentButton.classList.add("active");
+    document.getElementById("registerForm")?.setAttribute("autocomplete", "on");
+    if (typeof populateCollegeDropdown === "function") {
+        populateCollegeDropdown("regCollegeName");
+    }
+    initTheme();
+});

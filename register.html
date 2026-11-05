@@ -161,6 +161,8 @@
             <button
                 class="role-btn"
                 data-role="Staff"
+                disabled
+                title="Staff accounts are assigned by the administrator"
                 onclick="selectRegisterRole(this)">
 
                 <svg class="icon">
@@ -174,6 +176,8 @@
             <button
                 class="role-btn"
                 data-role="MedicalOfficer"
+                disabled
+                title="Medical Officer accounts are assigned by the administrator"
                 onclick="selectRegisterRole(this)">
 
                 <svg class="icon">
@@ -185,6 +189,7 @@
             </button>
 
         </div>
+        <p class="muted" style="font-size:12px; margin-top:-8px;">Staff and Medical Officer access is provisioned by the administrator; public self-registration is for students.</p>
 
         <form id="registerForm" onsubmit="handleRegisterSubmit(event)" novalidate>
 
@@ -208,24 +213,47 @@
 
             </div>
 
-            <!-- COLLEGE SELECTION (PAN-INDIA MULTI-COLLEGE READY) -->
-            <label for="regCollegeName">
-                College / Institute
-            </label>
+            <!-- COLLEGE SELECTION -->
+            <div class="form-group">
 
-            <select id="regCollegeName" required>
-                <option value="Rajkiya Engineering College (REC) Sonbhadra">Rajkiya Engineering College (REC) Sonbhadra (AKTU)</option>
-                <option value="Rajkiya Engineering College (REC) Banda">Rajkiya Engineering College (REC) Banda (AKTU)</option>
-                <option value="Rajkiya Engineering College (REC) Bijnor">Rajkiya Engineering College (REC) Bijnor (AKTU)</option>
-                <option value="Rajkiya Engineering College (REC) Kannauj">Rajkiya Engineering College (REC) Kannauj (AKTU)</option>
-                <option value="Rajkiya Engineering College (REC) Mainpuri">Rajkiya Engineering College (REC) Mainpuri (AKTU)</option>
-                <option value="Rajkiya Engineering College (REC) Ambedkar Nagar">Rajkiya Engineering College (REC) Ambedkar Nagar (AKTU)</option>
-                <option value="Rajkiya Engineering College (REC) Azamgarh">Rajkiya Engineering College (REC) Azamgarh (AKTU)</option>
-                <option value="Institute of Engineering & Technology (IET) Lucknow">IET Lucknow (AKTU Autonomous)</option>
-                <option value="KNIT Sultanpur / BIET Jhansi">KNIT Sultanpur / BIET Jhansi</option>
-                <option value="AKTU Affiliated Engineering / Pharmacy College">AKTU Affiliated College (Uttar Pradesh)</option>
-                <option value="Other Engineering / Medical / Polytechnic College">Other Engineering / Medical College (Pan-India)</option>
-            </select>
+                 <label for="regCollegeName">
+                     College / Institute
+                 </label>
+
+                <select
+                    id="regCollegeName"
+                    onchange="handleCustomCollegeChange()"
+                    required>
+
+                    <option value="" selected disabled>
+                        Please select your college
+                    </option>
+
+                </select>
+
+                <!-- MANUAL COLLEGE ENTRY -->
+                <div
+                   id="customCollegeWrap"
+                   style="display: none; margin-top: 12px;">
+
+                   <label for="regCustomCollegeName">
+                       Enter Your College Name
+                   </label>
+
+                   <input
+                       type="text"
+                       id="regCustomCollegeName"
+                       placeholder="Type your college's full name"
+                       maxlength="150"
+                       autocomplete="organization">
+
+                    <small style="display:block; margin-top:6px;">
+                        If your college is not listed, enter its full name here.
+                    </small>
+
+                </div>
+
+            </div>
 
             <!-- YEAR OF STUDY -->
             <div id="regYearWrap">
@@ -238,8 +266,7 @@
                     <option value="2nd Year">2nd Year</option>
                     <option value="3rd Year">3rd Year</option>
                     <option value="4th Year">4th Year</option>
-                    <option value="Staff / Faculty">Staff / Faculty</option>
-                </select>
+                    </select>
             </div>
 
             <!-- ADMISSION / APPLICATION NUMBER (FOR 1ST YEAR FRESHERS) -->
@@ -403,66 +430,16 @@
                     oninput="handlePhoneInput(this)">
             </div>
 
-            <!-- PASSWORD -->
-            <label for="regPassword">
-                Password (min. 6 characters)
-            </label>
-
-            <div class="input-icon has-toggle">
-
-                <svg class="icon">
-                    <use href="#icon-lock"></use>
-                </svg>
-
-                <input
-                    id="regPassword"
-                    type="password"
-                    autocomplete="new-password"
-                    placeholder="Create a password"
-                    required>
-
-                <button
-                    type="button"
-                    class="toggle-pwd"
-                    onclick="togglePasswordVisibility('regPassword', this)"
-                    title="Show/Hide Password"
-                    aria-label="Show or hide password">
-                    <svg class="icon">
-                        <use href="#icon-eye"></use>
-                    </svg>
-                </button>
-
-            </div>
-
-            <!-- CONFIRM PASSWORD -->
-            <label for="regConfirmPassword">
-                Confirm Password
-            </label>
-
-            <div class="input-icon has-toggle">
-
-                <svg class="icon">
-                    <use href="#icon-lock"></use>
-                </svg>
-
-                <input
-                    id="regConfirmPassword"
-                    type="password"
-                    autocomplete="new-password"
-                    placeholder="Confirm your password"
-                    required>
-
-                <button
-                    type="button"
-                    class="toggle-pwd"
-                    onclick="togglePasswordVisibility('regConfirmPassword', this)"
-                    title="Show/Hide Password"
-                    aria-label="Show or hide password">
-                    <svg class="icon">
-                        <use href="#icon-eye"></use>
-                    </svg>
-                </button>
-
+            <!-- FIREBASE PHONE VERIFICATION -->
+            <div id="regRecaptchaContainer" style="margin: 12px 0;"></div>
+            <div id="regOtpSection" style="display:none; margin-top:16px;">
+                <label for="regOtpCode">6-Digit Verification Code</label>
+                <div class="input-icon">
+                    <input id="regOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter Firebase verification code">
+                </div>
+                <p class="muted" id="regOtpHint">Enter the code configured for this test number in Firebase Console, or the SMS code received on a real number.</p>
+                <button type="button" id="regVerifyOtpBtn" class="primary-btn" onclick="verifyRegistrationOtp()">Verify OTP & Create Account</button>
+                <button type="button" id="regChangePhoneBtn" class="secondary-btn" onclick="changeRegistrationPhone()">Change Mobile Number</button>
             </div>
 
             <!-- SUBMIT BUTTON -->
@@ -470,7 +447,7 @@
                 id="regSubmitBtn"
                 type="submit"
                 class="primary-btn">
-                Create Account
+                Send Verification Code
             </button>
 
         </form>
@@ -559,9 +536,9 @@
 </svg>
 
 
-<script src="firebase-config.js?v=email-pwd-2"></script>
-<script src="colleges.js"></script>
-<script src="register.js?v=email-pwd-2"></script>
+<script src="firebase-config.js?v=firebase-phone-auth-v2"></script>
+<script src="colleges.js?v=college-directory-v3"></script>
+<script src="register.js?v=college-directory-v3"></script>
 
 </body>
 </html>
