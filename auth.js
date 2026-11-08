@@ -15,6 +15,7 @@ const RESEND_COOLDOWN_SEC = 60;
 
 // Phone Auth State
 let appVerifier = null;
+let recaptchaVerified = false;
 let phoneConfirmationResult = null;
 let currentActivePhone = "";
 let resendTimerInterval = null;
@@ -63,6 +64,8 @@ function selectLoginRole(button) {
         otpSection.style.display = "none";
         phoneSection.style.display = "block";
     }
+    const sendBtn = document.getElementById("sendOtpBtn");
+    if (sendBtn) sendBtn.style.display = "";
 
     // Reset OTP digit inputs
     document.querySelectorAll(".otp-digit").forEach((digit) => {
@@ -116,7 +119,7 @@ function checkLockout() {
     }
 
     if (banner) banner.style.display = "none";
-    if (sendBtn && !loginSubmitting) sendBtn.disabled = false;
+    if (sendBtn && !loginSubmitting) sendBtn.disabled = !recaptchaVerified;
     if (verifyBtn && !loginSubmitting) verifyBtn.disabled = false;
     return false;
 }
@@ -194,16 +197,19 @@ function getRecaptchaVerifier() {
 
     try {
         appVerifier = new firebase.auth.RecaptchaVerifier("recaptcha-container", {
-            size: "invisible",
+            size: "compact",
             callback: () => {
-                console.log("reCAPTCHA verified");
+                recaptchaVerified = true;
+                if (!checkLockout()) {
+                    const sendBtn = document.getElementById("sendOtpBtn");
+                    if (sendBtn && !loginSubmitting) sendBtn.disabled = false;
+                }
             },
             "expired-callback": () => {
+                recaptchaVerified = false;
+                const sendBtn = document.getElementById("sendOtpBtn");
+                if (sendBtn) sendBtn.disabled = true;
                 showLoginMessage("reCAPTCHA expired. Please resend verification code.", "warning");
-                if (appVerifier) {
-                    try { appVerifier.clear(); } catch (e) {}
-                    appVerifier = null;
-                }
             }
         });
         return appVerifier;
@@ -211,6 +217,31 @@ function getRecaptchaVerifier() {
         console.warn("RecaptchaVerifier init error:", err);
         return null;
     }
+}
+
+function renderLoginRecaptcha() {
+    const sendBtn = document.getElementById("sendOtpBtn");
+    if (sendBtn) sendBtn.disabled = true;
+
+    const verifier = getRecaptchaVerifier();
+    if (!verifier) {
+        showLoginMessage("Security verification could not be initialized. Refresh and try again.", "error");
+        return;
+    }
+
+    verifier.render().catch((error) => {
+        console.warn("reCAPTCHA render error:", error);
+        showLoginMessage("Security verification could not be loaded. Refresh and try again.", "error");
+    });
+}
+
+function resetLoginRecaptcha() {
+    if (appVerifier) {
+        try { appVerifier.clear(); } catch (error) {}
+    }
+    appVerifier = null;
+    recaptchaVerified = false;
+    renderLoginRecaptcha();
 }
 
 function handlePhoneSubmit(event) {
@@ -234,6 +265,11 @@ async function sendPhoneOtp() {
             "Please enter a valid 10-digit Indian mobile number.",
             "error"
         );
+        return;
+    }
+
+    if (!recaptchaVerified) {
+        showLoginMessage("Please complete the security check before requesting an OTP.", "warning");
         return;
     }
 
@@ -270,6 +306,7 @@ async function sendPhoneOtp() {
             verifier
         );
 
+        resetLoginRecaptcha();
         showOtpVerifySection(phone);
 
         showLoginMessage(
@@ -289,20 +326,16 @@ async function sendPhoneOtp() {
             "error"
         );
 
-        if (appVerifier) {
-            try {
-                appVerifier.clear();
-            } catch (e) {}
-
-            appVerifier = null;
+        if (window.firebase?.apps?.length && typeof auth !== "undefined" && auth) {
+            resetLoginRecaptcha();
         }
 
     } finally {
         loginSubmitting = false;
 
         if (sendBtn) {
-            sendBtn.disabled = false;
-            sendBtn.textContent = "Send Verification Code (OTP)";
+            sendBtn.disabled = !recaptchaVerified;
+            sendBtn.textContent = "Send OTP";
         }
     }
 }
@@ -315,6 +348,8 @@ function showOtpVerifySection(phone) {
         inputSection.style.display = "none";
         verifySection.style.display = "block";
     }
+    const sendBtn = document.getElementById("sendOtpBtn");
+    if (sendBtn) sendBtn.style.display = "none";
     if (targetText) {
         const maskedPhone = `+91 ${phone.slice(0, 2)}•••• •${phone.slice(-3)}`;
         targetText.textContent = `Verification code sent to ${maskedPhone}`;
@@ -332,6 +367,9 @@ function backToPhoneStep() {
         verifySection.style.display = "none";
         inputSection.style.display = "block";
     }
+    const sendBtn = document.getElementById("sendOtpBtn");
+    if (sendBtn) sendBtn.style.display = "";
+    checkLockout();
 
     // Clear digit boxes
     document.querySelectorAll(".otp-digit").forEach((input) => {
@@ -422,6 +460,10 @@ async function verifyEnteredOtp() {
     showLoginMessage("Verifying Firebase OTP...", "info");
 
     try {
+        if (!(await authPersistenceReady)) {
+            throw new Error("Could not save your sign-in session. Please refresh and try again.");
+        }
+
         // No simulated branch or fallback: Firebase must confirm the entered code.
         const credential = await phoneConfirmationResult.confirm(digits);
         const authUser = credential && credential.user;
@@ -622,6 +664,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             await auth.signOut();
         } catch (e) {}
     }
+    renderLoginRecaptcha();
 });
 
 // ========================================

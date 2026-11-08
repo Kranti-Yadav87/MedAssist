@@ -229,9 +229,6 @@ svg.icon,
     box-shadow: 0 0 0 3px var(--primary-soft);
 }
 
-    cursor: pointer;
-}
-
 button:disabled {
     cursor: not-allowed;
     opacity: 0.65;
@@ -2029,28 +2026,49 @@ textarea:focus {
 
 .my-request-details {
     display: grid;
-    gap: 8px;
-    padding: 14px;
-    background: #f8fafb;
+    gap: 10px;
+    padding: 16px;
+    background: var(--background);
+    border: 1px solid var(--border);
     border-radius: 12px;
+}
+
+[data-theme="dark"] .my-request-details {
+    background: rgba(10, 16, 21, 0.75);
+    border-color: var(--border);
 }
 
 .request-detail {
     display: flex;
     gap: 12px;
-    font-size: 13px;
+    font-size: 13.5px;
+    align-items: baseline;
 }
 
 .request-detail-label {
-    min-width: 78px;
+    min-width: 95px;
     color: var(--muted);
-    font-weight: 650;
+    font-weight: 700;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
 }
 
 .request-detail-value {
     color: var(--text);
-    font-weight: 550;
+    font-weight: 600;
     word-break: break-word;
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+
+[data-theme="dark"] .request-detail-label {
+    color: var(--text-secondary);
+}
+
+[data-theme="dark"] .request-detail-value {
+    color: #ffffff;
 }
 
 .request-progress {
@@ -2841,8 +2859,9 @@ textarea:focus {
     .emergency-btn {
         width: auto;
         align-self: flex-start;
-        min-height: 48px;
-        padding: 0 18px;
+        min-height: 42px;
+        padding: 0 12px;
+        font-size: 13px;
     }
 
     .dashboard-main {
@@ -2987,19 +3006,37 @@ textarea:focus {
 
     .my-request-card {
         padding: 17px;
+        min-width: 0;
+    }
+
+    .my-requests-container {
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .request-progress {
-        margin-left: -4px;
-        margin-right: -4px;
+        min-width: 0;
+        margin-left: 0;
+        margin-right: 0;
+        padding-left: 15px;
+        padding-right: 15px;
+        overflow: hidden;
     }
 
     .progress-step {
-        min-width: 72px;
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .progress-line {
+        flex: 1 1 0;
+        min-width: 0;
     }
 
     .progress-label {
-        font-size: 9px;
+        font-size: 8px;
+        width: 44px;
+        white-space: normal;
+        overflow-wrap: normal;
     }
 
     .stats-grid {
@@ -5467,6 +5504,24 @@ body.role-admin button.staff-only {
     margin-top: 8px;
 }
 
+@media (max-width: 600px) {
+    .contact-links {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .contact-links .btn-contact-action {
+        min-width: 0;
+        justify-content: center;
+        padding: 5px 7px;
+        font-size: 11px;
+    }
+
+    .contact-links .btn-contact-action:nth-child(3) {
+        grid-column: 1 / -1;
+    }
+}
+
 .btn-contact-action {
     display: inline-flex;
     align-items: center;
@@ -5962,8 +6017,41 @@ body.role-admin button.staff-only {
 }
 
 [data-theme="dark"] .mo-prescription-banner {
+    background: rgba(45, 212, 191, 0.1);
+    border-color: rgba(45, 212, 191, 0.35);
+}
+
+.mo-rx-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-top: 4px;
+    font-family: monospace;
+    font-size: 13px;
+    color: var(--text);
+}
+
+[data-theme="dark"] .mo-rx-box {
+    background: rgba(0, 0, 0, 0.4);
+    border-color: rgba(45, 212, 191, 0.3);
+    color: #2DD4BF;
+}
+
+.student-response-banner {
+    margin-top: 8px;
+    font-size: 12.5px;
+    background: var(--primary-soft);
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    border-radius: 6px;
+    color: var(--text-secondary);
+}
+
+[data-theme="dark"] .student-response-banner {
     background: rgba(45, 212, 191, 0.08);
-    border-color: rgba(45, 212, 191, 0.25);
+    border-color: rgba(45, 212, 191, 0.2);
+    color: var(--text);
 }
 
 .need-info-action-box {
@@ -5971,6 +6059,30 @@ body.role-admin button.staff-only {
     border: 1px solid var(--info);
     border-radius: var(--radius-md);
     padding: 12px 14px;
+}
+
+.student-clarification-form {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.student-clarification-form textarea {
+    width: 100%;
+    min-height: 88px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    resize: vertical;
+}
+
+.student-clarification-form textarea:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
 }
 
 [data-theme="dark"] .need-info-action-box {
@@ -6954,6 +7066,11 @@ body.role-admin button.staff-only {
     width: 100%;
 }
 
+.auth-body .login-recaptcha {
+    min-height: 148px;
+    margin-bottom: 12px;
+}
+
 .auth-body #sendOtpBtn,
 .auth-body #verifyOtpBtn {
     min-height: 50px;
@@ -7269,7 +7386,24 @@ body.auth-pending > #authLoadingState {
 @media (max-width: 380px) {
     .auth-body .top-nav-inner { gap: 8px; }
     .auth-body .top-nav-title { font-size: 13px; }
-    .auth-body .emergency-quick-pill-btn { padding: 7px 8px; font-size: 9px; }
+    .auth-body .top-nav-actions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 40px;
+        width: 100%;
+        min-width: 0;
+        margin-left: 0;
+        gap: 8px;
+    }
+    .auth-body .emergency-quick-pill-btn {
+        grid-column: 1 / -1;
+        width: 100%;
+        justify-content: center;
+        padding: 7px 8px;
+        font-size: 9px;
+    }
+    .auth-body .btn-topbar-pwa { grid-column: 1; grid-row: 1; }
+    .auth-body .theme-toggle { grid-column: 2; grid-row: 1; }
+    .auth-body .emergency-quick-pill-btn { grid-row: 2; }
 }
 
 
@@ -7592,10 +7726,18 @@ body.auth-pending > #authLoadingState {
     .emergency-btn {
         width: auto;
         align-self: flex-start;
-        min-height: 48px;
-        padding: 0 18px;
+        min-height: 42px;
+        padding: 0 12px;
         justify-content: center;
-        font-size: 14px;
+        gap: 8px;
+        border-radius: 10px;
+        background: var(--danger);
+        box-shadow: 0 3px 8px -4px var(--danger-glow);
+        font-size: 13px;
+    }
+    .emergency-btn svg {
+        width: 17px;
+        height: 17px;
     }
     .triage-section {
         padding: 18px 14px;

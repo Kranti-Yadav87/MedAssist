@@ -25,7 +25,7 @@
         })();
     </script>
 
-   <link rel="stylesheet" href="style.css?v=assistance-options-v3">
+    <link rel="stylesheet" href="style.css?v=login-captcha-v4">
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -293,20 +293,22 @@
                             maxlength="10"
                             inputmode="numeric"
                             autocomplete="tel-national"
-                            placeholder="Enter 10-digit mobile number"
+                            placeholder="10-digit number"
                             oninput="handleLoginPhoneInput(this)"
                             required>
                     </div>
 
-                    <div id="recaptcha-container" style="margin-bottom: 12px;"></div>
-
-                    <button
-                        id="sendOtpBtn"
-                        type="submit"
-                        class="primary-btn">
-                        Send Verification Code (OTP)
-                    </button>
                 </div>
+
+                <div id="recaptcha-container" class="login-recaptcha"></div>
+
+                <button
+                    id="sendOtpBtn"
+                    type="submit"
+                    class="primary-btn"
+                    disabled>
+                    Send OTP
+                </button>
 
                 <!-- STEP B: 6-DIGIT OTP VERIFICATION -->
                 <div id="otpVerifySection" style="display: none;">
@@ -814,9 +816,9 @@
 
 
 <script src="assets/icons.js"></script>
-<script src="firebase-init.js?v=firebase-init-v1"></script>
+<script src="firebase-init.js?v=firebase-init-v3"></script>
 <script src="colleges.js"></script>
-<script src="auth.js?v=role-routing-v1"></script>
+<script src="auth.js?v=visible-captcha-v3"></script>
 <script>
     if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {

@@ -16,6 +16,9 @@ if (!firebase.apps.length) {
 const auth = firebase.auth();
 const db = firebase.firestore();
 
-auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch((error) => {
+const authPersistenceReady = auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+  .then(() => true)
+  .catch((error) => {
     console.warn("Could not enable persistent sign-in:", error);
+  return false;
 });

@@ -596,7 +596,7 @@ function createMoRequestCard(req) {
                 ${healthBadgesHTML}
                 ${attachedReportBadgeHTML}
                 ${cleanPhone ? `
-                    <div class="contact-links" style="margin-top: 10px; display: flex; gap: 8px;">
+                    <div class="contact-links">
                         <a href="tel:+91${cleanPhone}" class="btn-contact-action btn-call" title="Direct Phone Call">
                             <svg aria-hidden="true" style="width:14px;height:14px;"><use href="#icon-phone"></use></svg>
                             Call Student

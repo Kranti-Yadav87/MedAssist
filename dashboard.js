@@ -2222,7 +2222,7 @@ function createMyRequestCard(request) {
 
     // DOCTOR'S PRESCRIPTION & ADVICE BANNER
     const moPrescriptionHTML = request.moPrescription ? `
-        <div class="mo-prescription-banner" style="margin-top:12px; background:var(--primary-light); border:1px solid var(--primary-glow); border-radius:var(--radius-md); padding:12px 14px;">
+        <div class="mo-prescription-banner">
             <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                 <div>
                     <span style="font-size:11px; text-transform:uppercase; letter-spacing:0.05em; font-weight:800; color:var(--primary); display:flex; align-items:center; gap:5px;">
@@ -2238,7 +2238,7 @@ function createMyRequestCard(request) {
             </div>
             <div style="margin-top:8px; font-size:13px; line-height:1.5; color:var(--text);">
                 <strong>Prescription &amp; Dosage:</strong>
-                <div style="background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:8px 10px; margin-top:4px; font-family:monospace; font-size:12.5px;">
+                <div class="mo-rx-box">
                     ${escapeHTML(request.moPrescription)}
                 </div>
             </div>
@@ -2252,24 +2252,23 @@ function createMyRequestCard(request) {
 
     // NEED INFO INQUIRY BOX
     const needInfoHTML = (status === 'need_info') ? `
-        <div class="need-info-action-box" style="margin-top:12px; background:var(--info-light); border:1px solid var(--info); border-radius:var(--radius-md); padding:12px 14px;">
+        <div class="need-info-action-box">
             <div style="display:flex; align-items:center; gap:6px; color:var(--info); font-weight:700; font-size:13px;">
                 <svg class="icon" aria-hidden="true"><use href="#icon-chat"></use></svg> Doctor Requested Clarification
             </div>
             <p style="margin-top:4px; font-size:13px; color:var(--text);">
                 "${escapeHTML(request.needInfoPrompt || request.moRemarks || "Please provide further details on your symptoms.")}"
             </p>
-            <div style="margin-top:8px; display:flex; gap:6px;">
-                <input
-                    type="text"
+            <div class="student-clarification-form">
+                <textarea
                     id="studentReply_${request.id}"
                     placeholder="Type your response to the doctor here..."
-                    style="flex:1; padding:8px 10px; border-radius:6px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:13px;"
-                >
+                    aria-label="Your reply to the doctor"
+                    rows="3"
+                ></textarea>
                 <button
                     type="button"
                     class="primary-btn"
-                    style="padding:8px 14px; font-size:12.5px; border-radius:6px;"
                     onclick="submitStudentClarification('${request.id}')"
                 >
                     Reply
@@ -2279,7 +2278,7 @@ function createMyRequestCard(request) {
     ` : "";
 
     const studentResponseHTML = request.studentResponse ? `
-        <div style="margin-top:8px; font-size:12.5px; background:var(--primary-soft); padding:6px 10px; border-radius:6px; color:var(--text-secondary);">
+        <div class="student-response-banner">
             <strong>Your Clarification to Doctor:</strong> ${escapeHTML(request.studentResponse)}
         </div>
     ` : "";

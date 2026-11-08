@@ -1,7 +1,7 @@
 // REC MedAssist Service Worker
-// Version: 2.2.3
+// Version: 2.2.5
 
-const CACHE_NAME = "rec-medassist-v2.2.3";
+const CACHE_NAME = "rec-medassist-v2.2.5";
 const STATIC_ASSETS = [
     "./",
     "./index.html",
@@ -65,6 +65,7 @@ self.addEventListener("fetch", (event) => {
 
     // Do not cache Firestore / Firebase Auth / External API / Worker calls
     if (
+        (url.hostname === "www.gstatic.com" && url.pathname.startsWith("/firebasejs/")) ||
         url.hostname.includes("firestore.googleapis.com") ||
         url.hostname.includes("identitytoolkit.googleapis.com") ||
         url.hostname.includes("securetoken.googleapis.com") ||
