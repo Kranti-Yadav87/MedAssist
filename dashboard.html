@@ -25,10 +25,15 @@
         })();
     </script>
 
-    <link rel="stylesheet" href="style.css?v=responsive-grid-menu-v3">
+    <link rel="stylesheet" href="style.css?v=role-routing-v1">
 </head>
 
-<body>
+<body class="auth-pending">
+
+    <div id="authLoadingState" class="auth-loading-state" role="status" aria-live="polite">
+        <span data-auth-status>Verifying your account...</span>
+        <button type="button" onclick="window.location.reload()" hidden>Retry</button>
+    </div>
 
     <!-- OFFLINE BANNER -->
     <div id="offlineBanner" class="offline-banner" role="alert">
@@ -55,25 +60,6 @@
         </div>
 
         <div class="user-area">
-            <a
-                href="medical-officer.html"
-                class="command-center-switch-btn staff-only"
-                id="clinicalPortalNavBtn"
-                title="Switch to Medical Officer Clinical Portal"
-                style="background: var(--primary-light); color: var(--primary); border: 1px solid var(--border);"
-            >
-                <svg class="icon" aria-hidden="true"><use href="#icon-stethoscope"></use></svg> Doctor Portal
-            </a>
-
-            <a
-                href="admin.html"
-                class="command-center-switch-btn staff-only"
-                id="commandCenterNavBtn"
-                title="Switch to Live Incident Command Center & Radar"
-            >
-                <svg class="icon" aria-hidden="true"><use href="#icon-alert"></use></svg> Command Center
-            </a>
-
             <div class="user-info">
                 <span id="userName" class="user-name">User</span>
                 <span id="userRole" class="user-role">Student</span>
@@ -129,7 +115,7 @@
 
         <div class="hero-content">
             <span class="hero-label">
-                CAMPUS 24/7 MEDICAL ASSISTANCE
+                CAMPUS MEDICAL SUPPORT
             </span>
 
             <h1>
@@ -137,18 +123,16 @@
             </h1>
 
             <p>
-                Request first aid, emergency ambulance support,
-                mobility assistance, check dispensary medicines, or connect with on-campus coordinators.
+                Request first aid, emergency support, mobility assistance, or contact campus medical staff.
             </p>
         </div>
 
         <button
             type="button"
-            class="emergency-btn beacon-active"
+            class="emergency-btn"
             onclick="startSosCountdown()"
             aria-label="Trigger SOS Emergency"
         >
-            <span class="beacon-ring"></span>
             <svg aria-hidden="true">
                 <use href="#alert"></use>
             </svg>
@@ -156,25 +140,6 @@
         </button>
 
     </section>
-
-    <!-- ======================================
-         CAMPUS LIVE MEDICAL STATUS STRIP
-    ======================================= -->
-    <div class="campus-status-strip">
-        <div class="status-item">
-            <span class="status-dot-live"></span>
-            <span><strong>Dispensary:</strong> Open (Admin Block Ground Floor)</span>
-        </div>
-        <div class="status-item">
-            <span class="status-dot-live status-amber"></span>
-            <span><strong>Ambulance:</strong> Standby at Main Gate</span>
-        </div>
-        <div class="status-item">
-            <span class="status-dot-live"></span>
-            <span><strong>Avg Response:</strong> ~3–5 Mins</span>
-        </div>
-    </div>
-
 
     <!-- ======================================
          MAIN CONTENT
@@ -188,7 +153,7 @@
             <div class="triage-header">
                 <div class="triage-status-row">
                     <span class="ai-live-tag">
-                        <span class="radar-dot" style="background:#10b981;"></span> 24/7 Campus Clinical Triage
+                        <span class="radar-dot" style="background:#10b981;"></span> AI Medical Guidance
                     </span>
                 </div>
                 <h2>Smart AI Symptom Checker & Clinical Triage</h2>
@@ -600,15 +565,7 @@
             <div class="manage-requests-banner">
                 <div class="manage-requests-banner-text">
                     <strong>Campus Incident Coordination &amp; Dispatch</strong>
-                    <span>Real-time dispatch, student location details, and incident shift intelligence.</span>
-                </div>
-                <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-                    <button type="button" class="banner-launch-btn" onclick="openStaffShiftBriefing()" style="cursor:pointer; background:var(--primary); color:#fff; border:none; border-radius:var(--radius-sm); padding:10px 14px; font-weight:700; display:flex; align-items:center; gap:6px;">
-                        <svg class="icon" aria-hidden="true"><use href="#icon-sparkles"></use></svg> Incident Shift Briefing
-                    </button>
-                    <a href="admin.html" class="banner-launch-btn">
-                        Launch Command Center &rarr;
-                    </a>
+                    <span>Real-time request status, student location details, and on-campus dispatch coordination.</span>
                 </div>
             </div>
 
@@ -786,64 +743,7 @@
 
 
         <!-- ==================================
-             CAMPUS DISPENSARY & MEDICINE INVENTORY
-        =================================== -->
-        <section class="dashboard-section" id="dispensarySection">
-
-            <div class="section-heading">
-                <div>
-                    <span class="section-eyebrow">CAMPUS HEALTHCARE INVENTORY</span>
-                    <h2>Dispensary & Essential Medicines</h2>
-                    <p class="section-description">Check real-time stock availability of first-aid supplies and medicines at the college health centre.</p>
-                </div>
-            </div>
-
-            <div class="dispensary-card">
-                <div class="dispensary-meta">
-                    <div class="dispensary-meta-item">
-                        <svg aria-hidden="true"><use href="#hospital"></use></svg>
-                        <div>
-                            <strong>Campus Health Centre</strong>
-                            <span>Admin Block Ground Floor • Room 102</span>
-                        </div>
-                    </div>
-                    <div class="dispensary-meta-item">
-                        <svg aria-hidden="true"><use href="#icon-clock"></use></svg>
-                        <div>
-                            <strong>Operating Hours</strong>
-                            <span>09:00 AM – 08:00 PM (Mon–Sat)</span>
-                        </div>
-                    </div>
-                    <div class="dispensary-meta-item">
-                        <svg aria-hidden="true"><use href="#phone"></use></svg>
-                        <div>
-                            <strong>Dispensary Helpdesk</strong>
-                            <span>Internal Intercom: 204</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="inventory-search-wrap">
-                    <svg aria-hidden="true"><use href="#icon-search"></use></svg>
-                    <input
-                        type="text"
-                        id="dispensarySearch"
-                        class="inventory-search-input"
-                        placeholder="Search medicines (e.g. Paracetamol, ORS, Bandages, Betadine, Inhaler, Antacid)..."
-                        oninput="filterDispensaryItems(this.value)"
-                    >
-                </div>
-
-                <div class="inventory-grid" id="dispensaryGrid">
-                    <!-- Populated dynamically by dashboard.js -->
-                </div>
-            </div>
-
-        </section>
-
-
-        <!-- ==================================
-             NEARBY GOVERNMENT HOSPITAL
+             NEARBY HEALTHCARE
         =================================== -->
         <section class="dashboard-section">
 
@@ -855,9 +755,7 @@
                         NEARBY HEALTHCARE
                     </span>
 
-                    <h2>
-                        Government Hospital
-                    </h2>
+                    <h2>Nearby Hospitals</h2>
 
                 </div>
 
@@ -877,21 +775,15 @@
 
                 <div class="hospital-content">
 
-                    <h3>
-                        Babu Ishwar Sharan Chikitsalaya
-                    </h3>
+                    <h3>Search hospitals near your location</h3>
 
-                    <p>
-                        Government District Hospital,
-                        Gonda. For emergencies and
-                        professional healthcare.
-                    </p>
+                    <p>Search nearby facilities by type in Google Maps. Check directions and confirm emergency availability with the hospital.</p>
 
 
                     <div class="hospital-actions">
 
                         <a
-                            href="https://www.google.com/maps/search/?api=1&query=Babu+Ishwar+Sharan+District+Hospital+Gonda"
+                            href="https://www.google.com/maps/search/?api=1&amp;query=hospitals+near+me"
                             target="_blank"
                             rel="noopener noreferrer"
                             class="map-btn"
@@ -902,28 +794,31 @@
                             </svg>
 
                             <span>
-                                Open in Google Maps
+                                All nearby hospitals
                             </span>
 
                         </a>
 
-
                         <a
-                            href="https://maps.apple.com/?ll=27.13986,81.96702&q=Babu+Ishwar+Sharan+Chikitsalaya"
+                            href="https://www.google.com/maps/search/?api=1&amp;query=government+hospitals+near+me"
                             target="_blank"
                             rel="noopener noreferrer"
                             class="map-btn secondary"
                         >
-
-                            <svg aria-hidden="true">
-                                <use href="#map"></use>
-                            </svg>
-
-                            <span>
-                                Apple Maps
-                            </span>
-
+                            <svg aria-hidden="true"><use href="#map"></use></svg>
+                            <span>Government hospitals</span>
                         </a>
+
+                        <a
+                            href="https://www.google.com/maps/search/?api=1&amp;query=private+hospitals+near+me"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="map-btn secondary"
+                        >
+                            <svg aria-hidden="true"><use href="#map"></use></svg>
+                            <span>Private hospitals</span>
+                        </a>
+
 
                     </div>
 
@@ -957,71 +852,40 @@
 
 
             <div class="helpdesk-grid">
-
-
                 <div class="helpdesk-card">
-
-                    <div class="helpdesk-avatar">
-                        KY
-                    </div>
-
                     <div>
-
-                        <h3>
-                            Kranti Yadav
-                        </h3>
-
-                        <a href="tel:8787260787" class="helpdesk-phone-num" title="Call Kranti Yadav">
-                            Call Student Coordinator
-                        </a>
-
+                        <h3>Talk to campus medical staff</h3>
+                        <p class="muted">Request a call using your verified account contact. Your phone number is only available to authorized responders.</p>
+                        <div class="helpdesk-action-list">
+                            <button type="button" class="helpdesk-action-btn" onclick="requestCampusCallback()">
+                                <svg class="icon" aria-hidden="true"><use href="#icon-phone"></use></svg>
+                                Request a call
+                            </button>
+                        </div>
                     </div>
-
-                    <a
-                        href="tel:8787260787"
-                        class="helpdesk-call-btn"
-                        aria-label="Call Kranti Yadav"
-                        title="Call Kranti Yadav"
-                    >
-                        <svg aria-hidden="true">
-                            <use href="#phone"></use>
-                        </svg>
-                    </a>
-
                 </div>
-
-
                 <div class="helpdesk-card">
-
-                    <div class="helpdesk-avatar">
-                        VK
-                    </div>
-
                     <div>
-
-                        <h3>
-                            Vinay Kumar
-                        </h3>
-
-                        <a href="tel:9453310413" class="helpdesk-phone-num" title="Call Vinay Kumar">
-                            Call Student Coordinator
-                        </a>
-
+                        <h3>AI medical guidance</h3>
+                        <p class="muted">Ask for general symptom guidance. AI does not replace a medical professional.</p>
+                        <div class="helpdesk-action-list">
+                            <button type="button" class="helpdesk-action-btn secondary" onclick="openAiModal()">
+                                <svg class="icon" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
+                                Open AI guidance
+                            </button>
+                        </div>
                     </div>
-
-                    <a
-                        href="tel:9453310413"
-                        class="helpdesk-call-btn"
-                        aria-label="Call Vinay Kumar"
-                        title="Call Vinay Kumar"
-                    >
-                        <svg aria-hidden="true">
-                            <use href="#phone"></use>
-                        </svg>
-                    </a>
-
                 </div>
-
+                <div class="helpdesk-card">
+                    <div>
+                        <h3>Immediate danger?</h3>
+                        <p class="muted">Use national emergency services for urgent life-threatening situations.</p>
+                        <div class="helpdesk-action-list">
+                            <a href="tel:112" class="helpdesk-action-btn emergency">Call 112</a>
+                            <a href="tel:108" class="helpdesk-action-btn emergency">Call 108 ambulance</a>
+                        </div>
+                    </div>
+                </div>
             </div>
 
         </section>
@@ -1170,7 +1034,7 @@
                     <input
                         type="text"
                         id="requestRoom"
-                        placeholder="e.g. Room 204 / Near Main Gate"
+                        placeholder="Enter building, room, or nearest landmark"
                         maxlength="100"
                         required
                     >
@@ -1280,7 +1144,7 @@
             </div>
 
             <p class="muted" style="margin-bottom: 16px; font-size: 13px;">
-                This vital info is attached to your requests so campus responders and medical officers can provide safe, rapid care.
+                Your medical profile is stored separately and is available only to you and authorized Medical Officers, not Admin or Staff.
             </p>
 
             <form id="healthPassportForm" onsubmit="saveMedicalPassport(event)">
@@ -1306,7 +1170,7 @@
                     </div>
                     <div class="form-group">
                         <label for="emergencyContactPhone">Emergency Contact Phone</label>
-                        <input type="tel" id="emergencyContactPhone" maxlength="10" placeholder="10-digit mobile" required>
+                        <input type="tel" id="emergencyContactPhone" maxlength="22" autocomplete="tel" placeholder="e.g. +91 98765 43210" required>
                     </div>
                 </div>
 
@@ -1534,15 +1398,8 @@
             </div>
 
             <p class="emergency-intro">
-                For a serious or life-threatening situation, call a
-                Student Coordinator immediately — they will alert
-                campus medical support right away.
+                For an immediate or life-threatening emergency, call the national helplines below. Submitting an SOS request does not share your live location; tell responders where you are.
             </p>
-
-            <div
-                id="coordinatorCallList"
-                class="coordinator-call-list"
-            ></div>
 
             <div class="emergency-sos-line">
 
@@ -1711,7 +1568,7 @@
                 <p>By using <strong>REC MedAssist</strong>, you agree to adhere to the following institutional guidelines:</p>
                 
                 <h3>1. Campus Medical Purpose</h3>
-                <p>This portal provides triage coordination, dispensary inventory discovery, first aid assistance, and emergency dispatch for enrolled students and campus staff.</p>
+                <p>This portal provides triage coordination, first aid assistance, and emergency dispatch for enrolled students and campus staff.</p>
 
                 <h3>2. Critical Emergency Protocol</h3>
                 <p>For life-threatening emergencies, students must immediately dial <strong>112</strong> or <strong>108</strong>, or contact the nearest Student Coordinator without delay.</p>
@@ -2032,10 +1889,9 @@
         id="fabAiAssistant"
         class="fab-ai-assistant"
         onclick="toggleAiModal()"
-        aria-label="Open 24/7 Gemini Medical AI"
-        title="24/7 Campus Medical AI Assistant"
+        aria-label="Open AI medical assistant"
+        title="AI Medical Assistant"
     >
-        <span class="fab-pulse"></span>
         <svg aria-hidden="true" style="width: 20px; height: 20px;"><use href="#icon-sparkles"></use></svg>
         <span class="fab-text">Ask AI</span>
     </button>
@@ -2056,11 +1912,11 @@
             </div>
             <div class="ai-chat-body" id="aiChatMessages">
                 <div class="ai-chat-welcome">
-                    <p><svg class="icon" aria-hidden="true"><use href="#icon-sparkles"></use></svg> <strong>Hello! I am your 24/7 Campus Healthcare AI Consultant.</strong></p>
-                    <p style="font-size: 12.5px; margin-top: 6px; color: var(--text-muted);">You can ask me about campus medical emergency protocols, first aid instructions, symptoms, or check whether specific medicines are available in the college health centre.</p>
+                    <p><svg class="icon" aria-hidden="true"><use href="#icon-sparkles"></use></svg> <strong>Hello! I am the REC MedAssist medical assistant.</strong></p>
+                    <p style="font-size: 12.5px; margin-top: 6px; color: var(--text-muted);">Ask general health questions or describe symptoms for guidance. This assistant does not replace a qualified medical professional.</p>
                     <div class="ai-quick-prompts">
                         <button type="button" class="ai-chip-prompt" onclick="sendAiQuickPrompt('What should I do if my hostel roommate has high fever and body chills?')"><svg class="icon" aria-hidden="true"><use href="#icon-alert"></use></svg> Roommate has high fever</button>
-                        <button type="button" class="ai-chip-prompt" onclick="sendAiQuickPrompt('Which medicine is available in dispensary for acid reflux and stomach burn?')"><svg class="icon" aria-hidden="true"><use href="#icon-medical"></use></svg> Acidity / Heartburn medicine</button>
+                        <button type="button" class="ai-chip-prompt" onclick="sendAiQuickPrompt('What are safe steps for managing heartburn while I arrange medical advice?')"><svg class="icon" aria-hidden="true"><use href="#icon-medical"></use></svg> Heartburn guidance</button>
                         <button type="button" class="ai-chip-prompt" onclick="sendAiQuickPrompt('How do I handle a chemical spill or acid burn in the chemistry lab?')"><svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg> Lab chemical / acid burn</button>
                     </div>
                 </div>
@@ -2081,38 +1937,6 @@
 
 
     <!-- ======================================
-         STAFF INCIDENT SHIFT BRIEFING MODAL
-    ======================================= -->
-    <div id="staffShiftModal" class="modal-overlay" onclick="if(event.target===this)closeStaffShiftBriefing()">
-        <div class="modal-card" style="max-width: 720px; width: 94%;" role="dialog" aria-modal="true" aria-labelledby="staffShiftTitle">
-            <div class="modal-header">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <div style="width: 38px; height: 38px; border-radius: 8px; background: var(--primary-light); color: var(--primary); display: flex; align-items: center; justify-content: center;">
-                        <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
-                    </div>
-                    <div>
-                        <h2 id="staffShiftTitle" style="font-size: 16px; margin: 0;">Campus Incident Shift Briefing</h2>
-                        <span class="muted" style="font-size: 11.5px;">REC MedAssist Incident Coordination Engine</span>
-                    </div>
-                </div>
-                <button type="button" class="modal-close" onclick="closeStaffShiftBriefing()" aria-label="Close">×</button>
-            </div>
-            <div class="modal-body" id="staffShiftBody" style="padding: 20px; max-height: 65vh; overflow-y: auto;">
-                <!-- Dynamic Shift Content -->
-            </div>
-            <div class="modal-footer" style="padding: 14px 20px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
-                <span class="muted" style="font-size: 11px;">Updated in real time</span>
-                <div style="display: flex; gap: 8px;">
-                    <button type="button" class="secondary-btn" onclick="closeStaffShiftBriefing()">Close</button>
-                    <button type="button" class="admin-btn" onclick="openStaffShiftBriefing()">
-                        <svg class="icon" aria-hidden="true"><use href="#icon-refresh"></use></svg> Refresh
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ======================================
          FIREBASE + GEMINI AI + DASHBOARD JS
     ======================================= -->
 
@@ -2120,9 +1944,9 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="firebase-config.js?v=email-auth-v2"></script>
-    <script src="gemini-service.js?v=gemini-service-v2"></script>
-    <script src="dashboard.js?v=dashboard-pro-v5"></script>
+    <script src="firebase-init.js?v=firebase-init-v1"></script>
+    <script src="gemini-service.js?v=role-separation-v1"></script>
+    <script src="dashboard.js?v=role-separation-v1"></script>
     <script src="responsive-nav.js?v=nav-grid-v1"></script>
     <script>
         if ("serviceWorker" in navigator) {

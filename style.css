@@ -397,8 +397,8 @@ textarea:focus-visible {
     height: 8px;
     border-radius: 50%;
     background: #00D2B4;
-    box-shadow: 0 0 0 0 rgba(0, 210, 180, 0.7);
-    animation: sloganPulse 2.2s infinite;
+    box-shadow: none;
+    animation: none;
 }
 
 @keyframes sloganPulse {
@@ -1096,109 +1096,6 @@ textarea:focus {
     color: #fca5a5;
 }
 
-/* ========================================
-   QUICK DEMO LOGIN HELPER
-   ======================================== */
-.demo-access-panel {
-    margin-top: 18px;
-    margin-bottom: 20px;
-    padding: 14px 16px;
-    border-radius: var(--radius-md);
-    background: var(--primary-light);
-    border: 1px dashed rgba(15, 110, 106, 0.35);
-    box-sizing: border-box;
-    width: 100%;
-    overflow: hidden;
-}
-
-.demo-access-title {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--primary);
-    margin-bottom: 10px;
-}
-
-.demo-access-title svg {
-    width: 14px;
-    height: 14px;
-    flex-shrink: 0;
-}
-
-.demo-btn-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    width: 100%;
-    box-sizing: border-box;
-}
-
-.demo-btn-grid.three-btn {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.demo-btn-grid.four-btn {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-@media (max-width: 520px) {
-    .demo-btn-grid.four-btn {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 380px) {
-    .demo-btn-grid.three-btn {
-        grid-template-columns: 1fr;
-    }
-}
-
-.demo-chip-btn {
-    min-width: 0;
-    width: 100%;
-    box-sizing: border-box;
-    padding: 8px 8px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--white);
-    color: var(--text);
-    font-size: 12px;
-    font-weight: 700;
-    font-family: inherit;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    white-space: nowrap;
-    overflow: hidden;
-}
-
-.demo-chip-btn span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.demo-chip-btn svg {
-    width: 14px;
-    height: 14px;
-    flex-shrink: 0;
-    color: var(--primary);
-}
-
-.demo-chip-btn:hover {
-    border-color: var(--primary);
-    color: var(--primary);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(15, 110, 106, 0.15);
-}
-
 .phone-wrap {
     display: flex;
     align-items: stretch;
@@ -1580,8 +1477,7 @@ textarea:focus {
     height: 6.5px;
     border-radius: 50%;
     background: #10b981;
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
-    animation: radar-pulse 2s infinite;
+    box-shadow: none;
 }
 
 @keyframes radar-pulse {
@@ -1712,8 +1608,8 @@ textarea:focus {
 .emergency-btn {
     position: relative;
     flex: 0 0 auto;
-    min-height: 54px;
-    padding: 0 24px;
+    min-height: 48px;
+    padding: 0 18px;
     border-radius: var(--radius-md);
     border: 1px solid var(--danger);
     background: linear-gradient(135deg, var(--danger), var(--danger-dark));
@@ -1721,7 +1617,7 @@ textarea:focus {
     font-size: 14px;
     font-weight: 800;
     font-family: inherit;
-    box-shadow: 0 10px 25px -4px var(--danger-glow);
+    box-shadow: 0 6px 16px -5px var(--danger-glow);
     display: inline-flex;
     align-items: center;
     gap: 10px;
@@ -1736,41 +1632,7 @@ textarea:focus {
 }
 
 .emergency-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 14px 30px -4px rgba(225, 29, 72, 0.5);
-}
-
-.emergency-btn.beacon-active {
-    animation: emergency-glow 2.5s infinite;
-}
-
-@keyframes emergency-glow {
-    0%, 100% {
-        box-shadow: 0 8px 24px -4px var(--danger-glow);
-    }
-    50% {
-        box-shadow: 0 12px 34px 2px rgba(225, 29, 72, 0.65);
-    }
-}
-
-.beacon-ring {
-    position: absolute;
-    inset: -6px;
-    border-radius: inherit;
-    border: 2px solid rgba(225, 29, 72, 0.5);
-    animation: beacon-ring-pulse 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
-    pointer-events: none;
-}
-
-@keyframes beacon-ring-pulse {
-    0% {
-        transform: scale(0.96);
-        opacity: 0.8;
-    }
-    60%, 100% {
-        transform: scale(1.18);
-        opacity: 0;
-    }
+    box-shadow: 0 8px 18px -5px var(--danger-glow);
 }
 
 /* ========================================
@@ -1816,15 +1678,15 @@ textarea:focus {
     height: 8px;
     border-radius: 50%;
     background: #10b981;
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
-    animation: radar-pulse 2s infinite;
+    box-shadow: none;
+    animation: none;
     flex-shrink: 0;
 }
 
 .status-dot-live.status-amber {
     background: #f59e0b;
-    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
-    animation: amber-pulse 2s infinite;
+    box-shadow: none;
+    animation: none;
 }
 
 @keyframes amber-pulse {
@@ -2375,7 +2237,7 @@ textarea:focus {
 
 .helpdesk-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 17px;
 }
 
@@ -2411,6 +2273,47 @@ textarea:focus {
     color: var(--muted);
     font-size: 12px;
     margin-top: 2px;
+}
+
+.helpdesk-action-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.helpdesk-action-btn {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 12px;
+    border: 1px solid var(--primary);
+    border-radius: var(--radius-md);
+    background: var(--primary);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.helpdesk-action-btn.secondary {
+    color: var(--text);
+    background: var(--white);
+    border-color: var(--border);
+}
+
+.helpdesk-action-btn.emergency {
+    color: var(--danger);
+    background: var(--white);
+    border-color: var(--danger);
+}
+
+.helpdesk-action-btn svg {
+    width: 16px;
+    height: 16px;
 }
 
 .helpdesk-phone-num {
@@ -2873,12 +2776,6 @@ textarea:focus {
         font-size: 12.5px;
     }
 
-    .demo-chip-btn {
-        font-size: 11.5px;
-        padding: 7px 6px;
-        gap: 4px;
-    }
-
     .stats-grid,
     .admin-stats {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2942,7 +2839,10 @@ textarea:focus {
     }
 
     .emergency-btn {
-        width: 100%;
+        width: auto;
+        align-self: flex-start;
+        min-height: 48px;
+        padding: 0 18px;
     }
 
     .dashboard-main {
@@ -3387,23 +3287,6 @@ textarea {
     color: var(--primary);
 }
 
-[data-theme="dark"] .demo-access-panel {
-    background: rgba(45, 212, 191, 0.06);
-    border-color: rgba(45, 212, 191, 0.25);
-}
-
-[data-theme="dark"] .demo-chip-btn {
-    background: #121c24;
-    border-color: var(--border);
-    color: var(--text-secondary);
-}
-
-[data-theme="dark"] .demo-chip-btn:hover {
-    background: #172430;
-    border-color: var(--primary);
-    color: var(--primary);
-}
-
 [data-theme="dark"] .secondary-btn {
     background: #121c24;
     border-color: var(--border);
@@ -3519,11 +3402,6 @@ textarea {
     }
 }
 
-.emergency-btn,
-.btn-highlight-danger {
-    animation: pulseGlow 2.2s ease-in-out infinite;
-}
-
 .btn-highlight,
 .admin-btn.accept-btn {
     position: relative;
@@ -3531,7 +3409,7 @@ textarea {
     background: var(--primary) !important;
     color: var(--white) !important;
     font-weight: 800 !important;
-    animation: pulseGlowPrimary 2.4s ease-in-out infinite;
+    animation: none;
 }
 
 .btn-highlight:hover,
@@ -3781,7 +3659,7 @@ body.role-admin button.staff-only {
     font-weight: 700;
     text-decoration: none;
     transition: all 0.2s ease;
-    animation: radarBorderPulse 2s infinite ease-in-out;
+    animation: none;
 }
 
 @keyframes radarBorderPulse {
@@ -4572,7 +4450,7 @@ body.role-admin button.staff-only {
     align-items: center;
     justify-content: center;
     color: #8b5cf6;
-    animation: pulse 1.5s infinite;
+    animation: none;
 }
 
 .ai-loading-bars {
@@ -4586,7 +4464,7 @@ body.role-admin button.staff-only {
     border-radius: var(--radius-full);
     background: linear-gradient(90deg, rgba(139, 92, 246, 0.1) 25%, rgba(139, 92, 246, 0.25) 50%, rgba(139, 92, 246, 0.1) 75%);
     background-size: 200% 100%;
-    animation: shimmer 1.5s infinite;
+    animation: none;
 }
 
 @keyframes shimmer {
@@ -4790,7 +4668,7 @@ body.role-admin button.staff-only {
     inset: -3px;
     border-radius: var(--radius-full);
     border: 2px solid rgba(139, 92, 246, 0.6);
-    animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+    animation: none;
     pointer-events: none;
 }
 
@@ -4988,11 +4866,8 @@ body.role-admin button.staff-only {
     height: 6px;
     background: #8b5cf6;
     border-radius: 50%;
-    animation: pulse 1s infinite alternate;
+    animation: none;
 }
-
-.typing-dot:nth-child(2) { animation-delay: 0.2s; }
-.typing-dot:nth-child(3) { animation-delay: 0.4s; }
 
 .ai-chat-footer {
     padding: 12px 16px;
@@ -5058,12 +4933,13 @@ body.role-admin button.staff-only {
     color: #c4b5fd !important;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 780px) {
     .fab-ai-assistant {
-        bottom: 80px; /* Above bottom nav */
+        bottom: calc(80px + env(safe-area-inset-bottom, 0px));
         right: 16px;
         padding: 10px 16px;
         font-size: 12.5px;
+        z-index: 61;
     }
 }
 
@@ -5292,6 +5168,13 @@ body.role-admin button.staff-only {
     gap: 12px;
 }
 
+.inventory-empty-state {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 18px;
+    text-align: center;
+}
+
 .inventory-card {
     display: flex;
     align-items: center;
@@ -5377,7 +5260,7 @@ body.role-admin button.staff-only {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    animation: sosPulse 1s infinite alternate;
+    animation: none;
 }
 
 @keyframes sosPulse {
@@ -5431,7 +5314,7 @@ body.role-admin button.staff-only {
     border-radius: 50%;
     background: var(--warning);
     margin-right: 6px;
-    animation: liveBlink 1.4s infinite;
+    animation: none;
 }
 
 .live-pulse.urgent {
@@ -6280,7 +6163,7 @@ body.role-admin button.staff-only {
     border-radius: 50%;
     background: #ffffff;
     box-shadow: 0 0 0 rgba(255, 255, 255, 0.7);
-    animation: pulseGlow 1.6s infinite;
+    animation: none;
 }
 
 @keyframes pulseGlow {
@@ -6319,6 +6202,115 @@ body.role-admin button.staff-only {
     border-color: #ef4444;
     background: linear-gradient(135deg, rgba(239, 68, 68, 0.14) 0%, rgba(220, 38, 38, 0.06) 100%);
     box-shadow: 0 6px 20px rgba(239, 68, 68, 0.12);
+}
+
+.intro-support-actions,
+.emergency-support-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 12px;
+}
+
+.intro-support-link {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    border: 1px solid var(--primary);
+    border-radius: var(--radius-md);
+    background: var(--primary);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.intro-support-link.secondary {
+    color: var(--text);
+    background: var(--white);
+    border-color: var(--border);
+}
+
+.intro-support-link svg {
+    width: 16px;
+    height: 16px;
+}
+
+.intro-support-note {
+    margin-top: 7px;
+    color: var(--muted);
+    font-size: 11px !important;
+}
+
+.intro-hospital-search {
+    max-width: 480px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+}
+
+.intro-hospital-search strong {
+    font-size: 13px;
+}
+
+.intro-hospital-search p {
+    margin: 3px 0 0;
+    color: var(--muted);
+    font-size: 11px !important;
+    line-height: 1.45;
+}
+
+.intro-hospital-links {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 7px;
+}
+
+.intro-hospital-links a {
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--primary);
+    background: var(--white);
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.emergency-support-options {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 16px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+}
+
+.emergency-support-options h4 {
+    margin-bottom: 4px;
+}
+
+.emergency-support-options p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.emergency-support-actions {
+    flex: 0 0 auto;
+    margin-top: 0;
 }
 
 .emergency-banner-badge {
@@ -6510,7 +6502,7 @@ body.role-admin button.staff-only {
 
 .emergency-alarm-icon {
     font-size: 32px;
-    animation: alarmBeat 1.2s infinite;
+    animation: none;
 }
 
 @keyframes alarmBeat {
@@ -6749,6 +6741,18 @@ body.role-admin button.staff-only {
     .emergency-badge-free {
         display: none;
     }
+    .emergency-support-options {
+        align-items: stretch;
+        flex-direction: column;
+    }
+    .emergency-support-actions,
+    .emergency-support-actions .map-btn {
+        width: 100%;
+    }
+    .intro-hospital-search {
+        align-items: flex-start;
+        flex-direction: column;
+    }
 }
 
 /* =====================================================
@@ -6946,21 +6950,6 @@ body.role-admin button.staff-only {
     min-height: 50px;
 }
 
-.auth-body .demo-access-panel {
-    margin-bottom: 20px;
-}
-
-.auth-body .demo-btn-grid.four-btn {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 7px;
-}
-
-.auth-body .demo-chip-btn {
-    min-width: 0;
-    padding: 9px 5px;
-    justify-content: center;
-}
-
 .auth-body #phoneLoginForm {
     width: 100%;
 }
@@ -7071,10 +7060,6 @@ body.role-admin button.staff-only {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .auth-body .demo-btn-grid.four-btn {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
     .auth-body .intro-features {
         grid-template-columns: 1fr;
     }
@@ -7116,6 +7101,51 @@ body.role-admin button.staff-only {
 
 
 /* REC MedAssist presentation polish — November 2026 */
+.auth-loading-state {
+    display: none;
+}
+
+body.auth-pending {
+    min-height: 100vh;
+    background: var(--background);
+}
+
+body.auth-pending > :not(#authLoadingState) {
+    visibility: hidden !important;
+}
+
+body.auth-pending > #authLoadingState {
+    position: fixed;
+    z-index: 10000;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 24px;
+    color: var(--text);
+    background: var(--background);
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.auth-loading-state.is-error {
+    color: var(--danger);
+}
+
+.auth-loading-state button:not([hidden]) {
+    min-height: 40px;
+    padding: 0 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    background: var(--white);
+    font: inherit;
+    cursor: pointer;
+}
+
 .reg-no-roll-toggle {
     display: inline-flex;
     align-items: center;
@@ -7560,10 +7590,12 @@ body.role-admin button.staff-only {
         line-height: 1.65;
     }
     .emergency-btn {
-        width: 100%;
-        min-height: 56px;
+        width: auto;
+        align-self: flex-start;
+        min-height: 48px;
+        padding: 0 18px;
         justify-content: center;
-        font-size: 15px;
+        font-size: 14px;
     }
     .triage-section {
         padding: 18px 14px;

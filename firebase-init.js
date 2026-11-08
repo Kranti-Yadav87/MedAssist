@@ -1,4 +1,4 @@
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+// Firebase project initialization for the browser client.
 const firebaseConfig = {
   apiKey: "AIzaSyAj11hRjrFag03Q8tL_JAC7dyGwz8IFogw",
   authDomain: "rec-medassist.firebaseapp.com",

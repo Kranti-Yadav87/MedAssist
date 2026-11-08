@@ -62,10 +62,6 @@ async function checkExistingGoogleUser(user) {
         var emailSnap = await db.collection("users").where("googleEmail", "==", user.email).limit(1).get();
         if (!emailSnap.empty) return emailSnap.docs[0].data();
     } catch (e) { console.warn("Google user lookup (email) note:", e); }
-    try {
-        var cached = localStorage.getItem("medassist_google_user_" + user.uid);
-        if (cached) return JSON.parse(cached);
-    } catch (e) {}
     return null;
 }
 
@@ -105,12 +101,10 @@ async function handleExistingGoogleUser(user, profile) {
     if (profile.collegeId) localStorage.setItem("medassist-user-college-id", profile.collegeId);
     if (profile.department) localStorage.setItem("medassist-user-department", profile.department);
     if (profile.bloodGroup) localStorage.setItem("medassist-user-blood-group", profile.bloodGroup);
-    localStorage.removeItem("medassist-is-demo");
     showLoginMessage("Welcome back, " + (profile.name || user.displayName) + "! Redirecting...", "success");
     setTimeout(function() {
         if (role === "Admin") window.location.href = "admin.html";
         else if (role === "MedicalOfficer") window.location.href = "medical-officer.html";
-        else if (role === "Staff") window.location.href = "admin.html";
         else window.location.href = "dashboard.html";
     }, 600);
 }
@@ -304,10 +298,8 @@ async function handleGoogleOnboardingSubmit(event) {
             email: googleUser.email || "", googleEmail: googleUser.email || "", googlePhotoURL: googleUser.photoURL || "",
             phone: "+91" + phoneRaw, college: college, department: branch,
             collegeId: admissionNumber, admissionNumber: admissionNumber, rollNumber: rollNumber || "",
-            year: year, accommodationType: accommodationType, bloodGroup: bloodGroup,
-            emergencyContactPhone: guardianRaw ? "+91" + guardianRaw : "",
-            allergies: "", conditions: "",
-            role: "Student", approvalStatus: "pending", authProvider: "google", authMethod: "google", createdAt: now
+            year: year, accommodationType: accommodationType,
+            role: "Student", approvalStatus: "pending", medicalDataSeparated: true, authProvider: "google", authMethod: "google", createdAt: now
         };
         await db.collection("users").doc(uid).set(userProfile);
         try {
@@ -316,10 +308,6 @@ async function handleGoogleOnboardingSubmit(event) {
         try {
             await db.collection("medical_profiles").doc(uid).set({ userId: uid, name: name, admissionNumber: admissionNumber, rollNumber: rollNumber || "", year: year, college: college, bloodGroup: bloodGroup, emergencyContactName: "", emergencyContactPhone: guardianRaw ? "+91" + guardianRaw : "", allergies: "", conditions: "", reports: [], updatedAt: now });
         } catch (e) { console.warn("Medical profile note:", e); }
-        try {
-            var cp = {}; for (var k in userProfile) { if (k !== "createdAt") cp[k] = userProfile[k]; } cp.createdAt = new Date().toISOString();
-            localStorage.setItem("medassist_google_user_" + uid, JSON.stringify(cp));
-        } catch (e) {}
         await auth.signOut();
         googleUser = null;
         var m = document.getElementById("googleOnboardingModal");

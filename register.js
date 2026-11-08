@@ -13,42 +13,6 @@ let pendingRegistrationData = null;
 
 
 // ============================================================
-// LOCAL FIREBASE TEST NUMBER CONFIGURATION
-// ============================================================
-
-(function configureLocalFirebaseTestNumbers() {
-    try {
-        const params = new URLSearchParams(window.location.search);
-        const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
-
-        if (
-            isLocalHost &&
-            params.get("firebaseTestMode") === "1" &&
-            typeof auth !== "undefined" &&
-            auth
-        ) {
-            auth.settings.appVerificationDisabledForTesting = true;
-
-            console.info(
-                "Firebase Auth test-number mode enabled for local development only."
-            );
-        }
-    } catch (error) {
-        console.warn("Firebase test-mode setup skipped:", error);
-    }
-})();
-
-
-function getLocalFirebaseTestSuffix() {
-    const isLocalHost = ["localhost", "127.0.0.1"].includes(location.hostname);
-
-    const isTestMode =
-        new URLSearchParams(location.search).get("firebaseTestMode") === "1";
-
-    return isLocalHost && isTestMode ? "?firebaseTestMode=1" : "";
-}
-
-// ============================================================
 // YEAR-WISE STUDENT IDENTIFICATION
 // ============================================================
 
@@ -80,10 +44,10 @@ function setResidenceType(type) {
     if (label && input) {
         if (isHostel) {
             label.textContent = "Hostel Name & Room Number *";
-            input.placeholder = "e.g. Hostel H-2 (Aryabhatta), Room 214";
+            input.placeholder = "Enter hostel and room details";
         } else {
             label.textContent = "Locality / Local Address *";
-            input.placeholder = "e.g. Civil Lines, Near Campus Gate 2, Bijnor";
+            input.placeholder = "Enter your residential address";
         }
     }
 
@@ -462,7 +426,7 @@ async function handleRegisterSubmit(event) {
         }
 
         showRegisterMessage(
-            "Firebase verification code requested. For a Firebase test number, enter the fixed code configured in Firebase Console; no SMS will be sent.",
+            "Verification code requested. Enter the code sent to your mobile number.",
             "success"
         );
 
@@ -609,8 +573,7 @@ async function verifyRegistrationOtp() {
             );
 
             setTimeout(() => {
-                window.location.href =
-                    `index.html${getLocalFirebaseTestSuffix()}`;
+                window.location.href = "index.html";
             }, 1800);
 
             return;
@@ -635,8 +598,7 @@ async function verifyRegistrationOtp() {
                 );
 
                 setTimeout(() => {
-                    window.location.href =
-                        `index.html${getLocalFirebaseTestSuffix()}`;
+                    window.location.href = "index.html";
                 }, 1800);
 
                 return;
@@ -667,8 +629,7 @@ async function verifyRegistrationOtp() {
             );
 
             setTimeout(() => {
-                window.location.href =
-                    `index.html${getLocalFirebaseTestSuffix()}`;
+                window.location.href = "index.html";
             }, 1800);
 
             return;
@@ -722,19 +683,11 @@ async function verifyRegistrationOtp() {
 
             hostel: data.residenceType === "hostel" ? data.residenceDetails : "",
 
-            bloodGroup: data.bloodGroup,
-
-            emergencyContactPhone: data.emergencyKin
-                ? `+91${data.emergencyKin}`
-                : "",
-
-            allergies: "",
-
-            conditions: "",
-
             role: "Student",
 
             approvalStatus: "pending",
+
+            medicalDataSeparated: true,
 
             authProvider: "phone",
 
@@ -850,9 +803,7 @@ async function verifyRegistrationOtp() {
             "medassist-user-role",
             "medassist-user-phone",
             "medassist-user-name",
-            "medassist-approval-status",
-            "medassist-is-demo",
-            "medassist-demo-role"
+            "medassist-approval-status"
         ].forEach((key) => {
             localStorage.removeItem(key);
         });
@@ -875,7 +826,7 @@ async function verifyRegistrationOtp() {
             } catch (_) {}
 
             window.location.href =
-                `index.html${getLocalFirebaseTestSuffix()}`;
+                "index.html";
 
         }, 1800);
 

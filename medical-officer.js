@@ -7,6 +7,7 @@ let currentMoUser = null;
 let currentMoData = null;
 let allMoRequests = [];
 let allStudentProfiles = [];
+const medicalProfileCache = new Map();
 let moQueueFilter = "all";
 let moSearchQuery = "";
 let studentSearchQuery = "";
@@ -77,11 +78,22 @@ function updateDoctorBadge() {
     const nameEl = document.getElementById("moDoctorName");
     const licEl = document.getElementById("moDoctorLicense");
     if (nameEl && currentMoData) {
-        nameEl.textContent = currentMoData.name || "Dr. S. K. Sharma";
+        nameEl.textContent = currentMoData.name || "Medical Officer";
     }
     if (licEl && currentMoData) {
-        licEl.textContent = `Medical Officer • Reg. ${currentMoData.collegeId || 'MCI-UP-48201'}`;
+        licEl.textContent = `Medical Officer • Reg. ${currentMoData.collegeId || "Not provided"}`;
     }
+}
+
+window.addEventListener("pageshow", (event) => {
+    if (event.persisted && !auth.currentUser) window.location.replace("index.html");
+});
+
+function getPortalForRole(role) {
+    if (role === "Admin") return "admin.html";
+    if (role === "MedicalOfficer") return null;
+    if (role === "Student" || role === "Staff") return "dashboard.html";
+    return null;
 }
 
 auth.onAuthStateChanged(async (user) => {
@@ -114,7 +126,12 @@ auth.onAuthStateChanged(async (user) => {
 
         if (!profileDoc.exists) throw new Error("No Medical Officer profile is linked to this verified phone number.");
         currentMoData = profileDoc.data();
-        if (!["MedicalOfficer", "Admin"].includes(currentMoData.role) || currentMoData.approvalStatus !== "approved") {
+        if (currentMoData.role !== "MedicalOfficer" || currentMoData.approvalStatus !== "approved") {
+            const portal = getPortalForRole(currentMoData.role);
+            if (portal) {
+                window.location.replace(portal);
+                return;
+            }
             throw new Error("Approved Medical Officer or Administrator access is required.");
         }
 
@@ -122,37 +139,42 @@ auth.onAuthStateChanged(async (user) => {
         initMoAudio();
         loadMoQueue();
         loadStudentMedicalProfiles();
+        migrateLegacyRoleData();
+        document.body.classList.remove("auth-pending");
+        document.getElementById("authLoadingState")?.remove();
     } catch (error) {
         console.error("MO authentication error:", error);
-        showToast("Access denied", error.message || "Could not verify Medical Officer permissions.", "error");
-        await auth.signOut();
-        window.location.replace("index.html");
+        const state = document.getElementById("authLoadingState");
+        if (state) {
+            state.querySelector("[data-auth-status]").textContent =
+                error.message || "Could not verify portal access.";
+            state.classList.add("is-error");
+            const retry = state.querySelector("button");
+            if (retry) retry.hidden = false;
+        }
     }
 });
 
-function logoutMedicalOfficer() {
+async function logoutMedicalOfficer() {
     try {
         const keysToRemove = [
             "medassist-user-id",
             "medassist-session-uid",
-            "medassist-demo-role",
             "medassist-user-role",
-            "medassist-demo-name",
             "medassist-user-name",
             "medassist-user-phone",
             "medassist-user-college-id",
             "medassist-user-department",
             "medassist-user-blood-group",
-            "medassist-approval-status",
-            "medassist-is-demo"
+            "medassist-approval-status"
         ];
         keysToRemove.forEach((key) => localStorage.removeItem(key));
         sessionStorage.clear();
-        auth.signOut();
+        await auth.signOut();
     } catch (e) {
         console.error("MO logout error:", e);
     } finally {
-        window.location.href = "index.html";
+        window.location.replace("index.html");
     }
 }
 
@@ -168,7 +190,7 @@ function loadMoQueue() {
         .orderBy("createdAt", "desc")
         .limit(200)
         .onSnapshot(
-            (snapshot) => {
+            async (snapshot) => {
                 if (snapshot.empty) {
                     allMoRequests = [];
                     updateMoStats();
@@ -188,6 +210,26 @@ function loadMoQueue() {
                         newUrgentCount++;
                     }
                 });
+
+                await Promise.all(requests.map(async (request) => {
+                    try {
+                        let medicalData = medicalProfileCache.get(request.userId);
+                        if (!medicalData && request.userId) {
+                            const profileDoc = await db.collection("medical_profiles").doc(request.userId).get();
+                            medicalData = profileDoc.exists ? profileDoc.data() || {} : {};
+                            medicalProfileCache.set(request.userId, medicalData);
+                        }
+                        const reviewDoc = await db.collection("clinical_reviews").doc(request.id).get();
+                        if (reviewDoc.exists) {
+                            request.description = reviewDoc.data()?.description || request.description || "";
+                        }
+                        request.bloodGroup = medicalData?.bloodGroup || request.bloodGroup || "";
+                        request.allergies = medicalData?.allergies || request.allergies || "";
+                        request.conditions = medicalData?.conditions || request.conditions || "";
+                    } catch (error) {
+                        console.error(`Medical profile loading failed for request ${request.id}:`, error);
+                    }
+                }));
 
                 // Trigger chime if there are new urgent pending clinical requests
                 if (newUrgentCount > 0 && requests.length > allMoRequests.length) {
@@ -209,6 +251,142 @@ function loadMoQueue() {
         );
 }
 
+async function migrateLegacyClinicalData(request) {
+    const clinicalFields = [
+        "moDecision", "moPrescription", "moRemarks", "moTriageAction", "moDecidedAt",
+        "moDoctorName", "moDoctorId", "needInfoPrompt", "attachedReport", "description",
+        "studentResponse", "studentResponseAt"
+    ];
+    const profileFields = {
+        bloodGroup: "bloodGroup",
+        allergies: "allergies",
+        emergencyContact: "emergencyContactPhone"
+    };
+    const legacyReview = {};
+    clinicalFields.forEach((field) => {
+        if (request[field] !== undefined && request[field] !== null) legacyReview[field] = request[field];
+    });
+
+    if (Object.keys(legacyReview).length) {
+        const reviewRef = db.collection("clinical_reviews").doc(request.id);
+        const reviewDoc = await reviewRef.get();
+        const existing = reviewDoc.exists ? reviewDoc.data() || {} : {};
+        const missingFields = {};
+        Object.entries(legacyReview).forEach(([field, value]) => {
+            if (existing[field] === undefined || existing[field] === null) missingFields[field] = value;
+        });
+        if (!reviewDoc.exists) {
+            missingFields.requestId = request.id;
+            missingFields.userId = request.userId || "";
+            missingFields.sessionUid = request.sessionUid || "";
+        }
+        if (Object.keys(missingFields).length) {
+            await reviewRef.set(missingFields, { merge: true });
+        }
+    }
+
+    const profileData = {};
+    Object.entries(profileFields).forEach(([requestField, profileField]) => {
+        if (request[requestField]) profileData[profileField] = request[requestField];
+    });
+    if (request.userId && Object.keys(profileData).length) {
+        const profileRef = db.collection("medical_profiles").doc(request.userId);
+        const profileDoc = await profileRef.get();
+        const existing = profileDoc.exists ? profileDoc.data() || {} : {};
+        Object.keys(profileData).forEach((field) => {
+            if (existing[field]) delete profileData[field];
+        });
+        if (Object.keys(profileData).length) {
+            await profileRef.set({ userId: request.userId, ...profileData }, { merge: true });
+        }
+    }
+
+    const fieldsToRemove = [...clinicalFields, ...Object.keys(profileFields)]
+        .filter((field) => request[field] !== undefined);
+    if (fieldsToRemove.length || request.clinicalDataSeparated !== true) {
+        const updates = { clinicalDataSeparated: true };
+        fieldsToRemove.forEach((field) => {
+            updates[field] = firebase.firestore.FieldValue.delete();
+        });
+        await db.collection("medical_requests").doc(request.id).update(updates);
+    }
+    return profileData;
+}
+
+async function migrateLegacyUserMedicalData(userDoc) {
+    const userData = userDoc.data() || {};
+    const profileRef = db.collection("medical_profiles").doc(userDoc.id);
+    const profileDoc = await profileRef.get();
+    let medicalData = profileDoc.exists ? profileDoc.data() || {} : {};
+    const medicalFields = [
+        "bloodGroup", "allergies", "conditions", "emergencyContactName", "emergencyContactPhone"
+    ];
+    const migration = {};
+    const legacyFieldsPresent = [];
+    medicalFields.forEach((field) => {
+        if (userData[field] !== undefined) legacyFieldsPresent.push(field);
+        if (!medicalData[field] && userData[field]) migration[field] = userData[field];
+    });
+    if (Object.keys(migration).length) {
+        await profileRef.set({ userId: userDoc.id, ...migration }, { merge: true });
+        medicalData = { ...medicalData, ...migration, userId: userDoc.id };
+    }
+    if (legacyFieldsPresent.length || userData.medicalDataSeparated !== true) {
+        const updates = { medicalDataSeparated: true };
+        legacyFieldsPresent.forEach((field) => {
+            updates[field] = firebase.firestore.FieldValue.delete();
+        });
+        await userDoc.ref.update(updates);
+    }
+    medicalProfileCache.set(userDoc.id, medicalData);
+    return medicalData;
+}
+
+async function migrateLegacyRoleData() {
+    const migrationKey = "medassist-role-data-migrated-v1";
+    if (localStorage.getItem(migrationKey) === "true") return;
+
+    let failedMigrations = 0;
+    const migrateCollection = async (collectionName, migrateDocument) => {
+        let lastDocument = null;
+        while (true) {
+            let query = db.collection(collectionName)
+                .orderBy(firebase.firestore.FieldPath.documentId())
+                .limit(200);
+            if (lastDocument) query = query.startAfter(lastDocument);
+            const snapshot = await query.get();
+            if (snapshot.empty) return;
+
+            await Promise.all(snapshot.docs.map(async (document) => {
+                try {
+                    await migrateDocument(document);
+                } catch (error) {
+                    failedMigrations++;
+                    console.error(`Role data migration failed for ${collectionName}/${document.id}:`, error);
+                }
+            }));
+            lastDocument = snapshot.docs[snapshot.docs.length - 1];
+            if (snapshot.size < 200) return;
+        }
+    };
+
+    try {
+        await migrateCollection("medical_requests", async (document) => {
+            await migrateLegacyClinicalData({ id: document.id, ...document.data() });
+        });
+        await migrateCollection("users", migrateLegacyUserMedicalData);
+        if (failedMigrations) {
+            showToast("Some Legacy Records Need Review", `${failedMigrations} records could not be separated. Check the Medical Officer console.`, "warning", 7000);
+        } else {
+            localStorage.setItem(migrationKey, "true");
+            showToast("Role Access Ready", "Legacy clinical details are now stored separately from operational requests.", "success");
+        }
+    } catch (error) {
+        console.error("Role data migration could not continue:", error);
+        showToast("Legacy Data Migration Incomplete", "Some existing records could not be separated. Check the connection and Medical Officer console.", "error", 7000);
+    }
+}
+
 function updateMoStats() {
     let pendingCount = 0;
     let urgentCount = 0;
@@ -224,13 +402,13 @@ function updateMoStats() {
         if (req.priority === "urgent") {
             urgentCount++;
         }
-        if (s === "mo_approved" || req.moDecision === "approved") {
+        if (s === "mo_approved") {
             approvedCount++;
         }
-        if (s === "need_info" || req.moDecision === "need_info") {
+        if (s === "need_info") {
             needInfoCount++;
         }
-        if (s === "mo_rejected" || req.moDecision === "rejected") {
+        if (s === "mo_rejected") {
             rejectedCount++;
         }
     });
@@ -301,11 +479,11 @@ function renderMoQueue() {
         } else if (moQueueFilter === "pending_mo_review") {
             if (s !== "pending" && s !== "pending_mo_review") return false;
         } else if (moQueueFilter === "need_info") {
-            if (s !== "need_info" && req.moDecision !== "need_info") return false;
+            if (s !== "need_info") return false;
         } else if (moQueueFilter === "mo_approved") {
-            if (s !== "mo_approved" && req.moDecision !== "approved") return false;
+            if (s !== "mo_approved") return false;
         } else if (moQueueFilter === "mo_rejected") {
-            if (s !== "mo_rejected" && req.moDecision !== "rejected") return false;
+            if (s !== "mo_rejected") return false;
         }
 
         // Text search filter
@@ -318,9 +496,7 @@ function renderMoQueue() {
                 req.requestType || "",
                 req.description || "",
                 req.allergies || "",
-                req.bloodGroup || "",
-                req.moPrescription || "",
-                req.moRemarks || ""
+                req.bloodGroup || ""
             ].join(" ").toLowerCase();
 
             if (!haystack.includes(moSearchQuery)) return false;
@@ -354,13 +530,13 @@ function createMoRequestCard(req) {
     if (status === "pending_mo_review") {
         statusBadgeClass = "pending";
         statusLabel = "Doctor Review Needed";
-    } else if (status === "need_info" || req.moDecision === "need_info") {
+    } else if (status === "need_info") {
         statusBadgeClass = "in-progress";
         statusLabel = "Info Requested from Student";
-    } else if (status === "mo_approved" || req.moDecision === "approved") {
+    } else if (status === "mo_approved") {
         statusBadgeClass = "resolved";
         statusLabel = "Approved & Prescribed";
-    } else if (status === "mo_rejected" || req.moDecision === "rejected") {
+    } else if (status === "mo_rejected") {
         statusBadgeClass = "cancelled";
         statusLabel = "Declined / External Care";
     } else if (status === "resolved") {
@@ -379,22 +555,6 @@ function createMoRequestCard(req) {
             ${req.locationVerified ? `<span class="health-profile-badge" style="background:var(--success-light);color:var(--success);"><svg class="icon icon-success" aria-hidden="true"><use href="#icon-location"></use></svg> Location Verified</span>` : ""}
         </div>
     `;
-
-    // Clinical review decision block (if reviewed)
-    let reviewDetailsHTML = "";
-    if (req.moDecision) {
-        reviewDetailsHTML = `
-            <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; margin-top: 10px; font-size: 13px;">
-                <div style="display:flex; justify-content:space-between; margin-bottom: 4px;">
-                    <strong style="color: var(--primary); display:flex; align-items:center; gap:5px;"><svg class="icon" aria-hidden="true"><use href="#icon-stethoscope"></use></svg> Clinical Decision: ${escapeHTML(formatTriageAction(req.moTriageAction))}</strong>
-                    <small style="color: var(--muted);">${req.moDecidedAt?.toDate ? req.moDecidedAt.toDate().toLocaleTimeString("en-IN") : ""}</small>
-                </div>
-                ${req.moPrescription ? `<p style="margin: 4px 0;"><strong>Prescription:</strong> ${escapeHTML(req.moPrescription)}</p>` : ""}
-                ${req.moRemarks ? `<p style="margin: 4px 0; color: var(--text-secondary);"><strong>Doctor Remarks:</strong> ${escapeHTML(req.moRemarks)}</p>` : ""}
-                ${req.studentResponse ? `<p style="margin: 4px 0; background: var(--info-light); padding: 6px; border-radius: 4px; color: var(--info);"><strong>Student Clarification:</strong> ${escapeHTML(req.studentResponse)}</p>` : ""}
-            </div>
-        `;
-    }
 
     // Attached past medical report / allergy scan (if student uploaded/attached one)
     let attachedReportBadgeHTML = "";
@@ -435,15 +595,13 @@ function createMoRequestCard(req) {
 
                 ${healthBadgesHTML}
                 ${attachedReportBadgeHTML}
-                ${reviewDetailsHTML}
-
                 ${cleanPhone ? `
                     <div class="contact-links" style="margin-top: 10px; display: flex; gap: 8px;">
                         <a href="tel:+91${cleanPhone}" class="btn-contact-action btn-call" title="Direct Phone Call">
                             <svg aria-hidden="true" style="width:14px;height:14px;"><use href="#icon-phone"></use></svg>
                             Call Student
                         </a>
-                        <a href="https://wa.me/91${cleanPhone}?text=${encodeURIComponent(`Hello ${req.userName || 'Student'}, this is Dr. S. K. Sharma (Medical Officer) regarding your medical assistance request.`)}" target="_blank" rel="noopener noreferrer" class="btn-contact-action btn-whatsapp">
+                        <a href="https://wa.me/91${cleanPhone}?text=${encodeURIComponent(`Hello ${req.userName || 'Student'}, this is the Medical Officer regarding your medical assistance request.`)}" target="_blank" rel="noopener noreferrer" class="btn-contact-action btn-whatsapp">
                             <svg class="icon" aria-hidden="true"><use href="#icon-chat"></use></svg> WhatsApp
                         </a>
                         <button type="button" class="btn-contact-action" onclick="viewStudentFullProfile('${req.userId}', '${escapeHTML(req.userName || '')}')" style="background:var(--primary-light); color:var(--primary); border:1px solid var(--border);">
@@ -455,7 +613,7 @@ function createMoRequestCard(req) {
 
             <div class="admin-actions">
                 <button onclick="openClinicalReviewModal('${req.id}')" class="admin-btn success" style="flex:1;">
-                    <svg class="icon" aria-hidden="true"><use href="#icon-stethoscope"></use></svg> ${req.moDecision ? 'Update Clinical Prescription' : 'Review & Prescribe'}
+                    <svg class="icon" aria-hidden="true"><use href="#icon-stethoscope"></use></svg> ${["mo_approved", "need_info", "mo_rejected"].includes(status) ? "Update Clinical Review" : "Review & Prescribe"}
                 </button>
                 ${(status === 'mo_approved' || status === 'accepted') ? `
                     <button onclick="markCaseInfirmaryResolved('${req.id}')" class="admin-btn">
@@ -481,9 +639,35 @@ function formatTriageAction(actionKey) {
 // CLINICAL REVIEW MODAL & DECISION SUBMISSION
 // ===============================================
 
-function openClinicalReviewModal(requestId) {
-    const req = allMoRequests.find((r) => r.id === requestId);
-    if (!req) return;
+async function openClinicalReviewModal(requestId) {
+    const request = allMoRequests.find((r) => r.id === requestId);
+    if (!request) return;
+
+    let clinicalData = {};
+    let medicalData = {};
+    try {
+        const reads = [
+            db.collection("clinical_reviews").doc(requestId).get(),
+            request.userId ? db.collection("medical_profiles").doc(request.userId).get() : Promise.resolve(null)
+        ];
+        const [reviewDoc, profileDoc] = await Promise.all(reads);
+        if (reviewDoc?.exists) clinicalData = reviewDoc.data() || {};
+        if (profileDoc?.exists) medicalData = profileDoc.data() || {};
+        if (Object.keys(clinicalData).length === 0) {
+            clinicalData = request;
+            await migrateLegacyClinicalData(request);
+        }
+    } catch (error) {
+        console.error("Clinical review details loading error:", error);
+        showToast("Unable to Load Clinical Record", "Refresh and try opening this request again.", "error");
+        return;
+    }
+    const req = {
+        ...request,
+        ...clinicalData,
+        bloodGroup: medicalData.bloodGroup || request.bloodGroup || "",
+        allergies: medicalData.allergies || request.allergies || ""
+    };
 
     const modal = document.getElementById("clinicalReviewModal");
     const reqIdInput = document.getElementById("reviewRequestId");
@@ -511,6 +695,11 @@ function openClinicalReviewModal(requestId) {
         <div style="margin-top:10px; font-size:13px; line-height:1.4;">
             <strong>Reported Symptoms:</strong> ${escapeHTML(req.description || "General Medical Assistance")}
         </div>
+        ${req.studentResponse ? `
+            <div style="margin-top:8px; padding:8px 10px; background:var(--info-light); border-radius:6px; font-size:12.5px;">
+                <strong>Student Clarification:</strong> ${escapeHTML(req.studentResponse)}
+            </div>
+        ` : ""}
     `;
 
     // Prominent Allergy Alert
@@ -689,21 +878,29 @@ async function submitClinicalDecision(decisionType) {
     if (decisionType === "need_info") nextStatus = "need_info";
     if (decisionType === "rejected") nextStatus = "mo_rejected";
 
-    const updatePayload = {
-        status: nextStatus,
+    const reviewPayload = {
+        requestId,
+        userId: document.getElementById("reviewStudentId")?.value || "",
+        sessionUid: allMoRequests.find((request) => request.id === requestId)?.sessionUid || "",
         moDecision: decisionType,
         moTriageAction: triageAction,
         moPrescription: prescription,
         moRemarks: decisionType === "need_info" ? (promptText || remarks) : remarks,
         needInfoPrompt: promptText,
         moDecidedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        moDoctorName: currentMoData?.name || "Dr. S. K. Sharma",
+        moDoctorName: currentMoData?.name || "Medical Officer",
         moDoctorId: currentMoUser?.uid || "",
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     };
 
     try {
-        await db.collection("medical_requests").doc(requestId).update(updatePayload);
+        const batch = db.batch();
+        batch.set(db.collection("clinical_reviews").doc(requestId), reviewPayload, { merge: true });
+        batch.update(db.collection("medical_requests").doc(requestId), {
+            status: nextStatus,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        await batch.commit();
 
         closeClinicalReviewModal();
         const successMsg = decisionType === "approved"
@@ -745,17 +942,18 @@ function loadStudentMedicalProfiles() {
         .onSnapshot(
             async (snapshot) => {
                 const profiles = [];
+                let medicalProfileLoadFailed = false;
 
                 for (const doc of snapshot.docs) {
                     const userData = doc.data() || {};
                     let medicalData = {};
-
                     try {
                         const medDoc = await db.collection("medical_profiles").doc(doc.id).get();
-                        if (medDoc.exists) {
-                            medicalData = medDoc.data() || {};
-                        }
-                    } catch (e) {}
+                        if (medDoc.exists) medicalData = medDoc.data() || {};
+                    } catch (error) {
+                        medicalProfileLoadFailed = true;
+                        console.error(`Medical profile loading failed for ${doc.id}:`, error);
+                    }
 
                     profiles.push({
                         id: doc.id,
@@ -763,16 +961,19 @@ function loadStudentMedicalProfiles() {
                         collegeId: userData.collegeId || "-",
                         department: userData.department || "-",
                         phone: userData.phone || "-",
-                        bloodGroup: medicalData.bloodGroup || userData.bloodGroup || "",
-                        allergies: medicalData.allergies || userData.allergies || "",
-                        conditions: medicalData.conditions || userData.conditions || "",
-                        emergencyContactName: medicalData.emergencyContactName || userData.emergencyContactName || "",
-                        emergencyContactPhone: medicalData.emergencyContactPhone || userData.emergencyContactPhone || "",
+                        bloodGroup: medicalData.bloodGroup || "",
+                        allergies: medicalData.allergies || "",
+                        conditions: medicalData.conditions || "",
+                        emergencyContactName: medicalData.emergencyContactName || "",
+                        emergencyContactPhone: medicalData.emergencyContactPhone || "",
                         reports: medicalData.reports || [],
                         userReports: medicalData.userReports || []
                     });
                 }
 
+                if (medicalProfileLoadFailed) {
+                    showToast("Medical Profiles Unavailable", "Some student health details could not be loaded. Check the connection and permissions.", "warning");
+                }
                 allStudentProfiles = profiles;
                 renderStudentProfiles();
             },
@@ -955,7 +1156,7 @@ async function submitAppendClinicalReport() {
         diagnosis: diagnosis,
         prescription: prescription,
         doctorNotes: doctorNotes,
-        doctorName: currentMoData?.name || "Dr. S. K. Sharma",
+        doctorName: currentMoData?.name || "Medical Officer",
         doctorId: currentMoUser?.uid || "",
         date: new Date().toISOString()
     };

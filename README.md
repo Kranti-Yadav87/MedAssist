@@ -1,28 +1,35 @@
-# REC MedAssist — Firebase Phone OTP test build
+# REC MedAssist
 
-This working copy uses Firebase Authentication Phone sign-in end-to-end. The app does not generate, simulate, print, or bypass OTPs.
+REC MedAssist uses Firebase Phone Authentication and Firestore for account access and campus medical requests. There are no demo accounts or client-side OTP bypasses; sign-in and registration require a real Firebase-verified phone session.
 
-## Faculty presentation without SMS billing
+## Configure Firebase
 
-1. Firebase Console → Authentication → Sign-in method → enable **Phone**.
-2. Under **Phone numbers for testing**, add a test number in E.164 format (for India, `+91` plus 10 digits) and its six-digit verification code. Use a fictional number that is not assigned to a real person.
-3. Do not share the test number/code publicly. Test numbers can authenticate like real users and must not be given privileged roles.
-4. For the most reliable browser demonstration, deploy the site to Firebase Hosting and add its `web.app` domain under Authentication → Settings → Authorized domains. Firebase web phone auth has hosted-domain/reCAPTCHA requirements; localhost can be restricted.
-5. If testing locally, use `http://localhost:<port>/index.html?firebaseTestMode=1` and the matching `register.html?firebaseTestMode=1`. This enables Firebase's documented test-only reCAPTCHA bypass only on localhost and only when the explicit query flag is present. It does not make real phone numbers work without SMS. If Firebase rejects localhost, use the Hosting test URL.
-6. Enter the test phone number, request OTP, and enter the exact code configured in Firebase Console. Firebase validates it; the application does not know or store the code.
+1. Enable Phone as a sign-in provider in Firebase Authentication.
+2. Add the deployed app domain under Authentication → Settings → Authorized domains, and configure SMS region policy and reCAPTCHA.
+3. Configure the Firebase web client settings in `firebase-init.js`. These values identify the Firebase project and are public client configuration, not private credentials. Restrict the API key to the app's authorized HTTP referrers and the Firebase APIs in use.
+4. Apply the included Firestore rules and test account registration, approval, requests, and Medical ID access with authorized accounts.
 
-## Create the first administrator (one-time console action)
+The service worker does not cache `firebase-init.js`; keep its script URL cache-busted on app pages so project initialization cannot be stuck on an obsolete cached response.
 
-Public registration creates only a pending Student account. No phone number, email address, browser storage value, or role selector can grant Admin/Staff/MedicalOfficer access.
+## Provision privileged accounts
 
-1. Add a dedicated Firebase test phone number for the administrator in Authentication → Phone numbers for testing.
-2. Sign in once using that number so Firebase creates its Authentication user.
-3. Firebase Console → Authentication → Users: copy that user's UID.
-4. Firestore → `users` collection: create a document whose document ID is that exact UID. Set `uid` to the same UID, `name`, `phone` to the full E.164 number, `role` to `Admin`, and `approvalStatus` to `approved`.
-5. Sign out and sign in again, selecting Admin. Never use a public student test number for the administrator.
-6. Admin can approve/reject student registrations in the existing user-management screen. To provision Staff or the single Medical Officer account, use Firestore Console on that verified user's `users/{UID}` document and set `role` to `Staff` or `MedicalOfficer` and `approvalStatus` to `approved`. Never let a public registrant choose these roles.
+Public registration creates pending Student accounts only. To provision an administrator or campus staff member, first create a Firebase Authentication account for their verified phone number. Then create or update the matching `users/{UID}` document in Firestore with the verified profile fields, the approved role (`Admin`, `Staff`, or `MedicalOfficer`), and `approvalStatus: "approved"`. Do not manually set `medicalDataSeparated` on an existing account; the Medical Officer portal sets it only after moving any legacy health fields into the protected medical profile. New accounts with no health fields can be marked separated. Never let public registrants select a privileged role.
 
-## Deploy rules and Hosting
+Role access is enforced by Firestore as well as by the portal UI. Only the Medical Officer and the record owner can read `medical_profiles` and `clinical_reviews`. Admin and Staff see operational requests only after `clinicalDataSeparated` is true; new requests are created in that state. The Medical Officer portal migrates older request/profile fields into the protected collections and marks completed records as separated. Deploy the updated Firestore rules and indexes before using the updated app, then sign in once as Medical Officer and wait for the “Role Access Ready” confirmation before opening Admin or Staff views. Until migration completes, older unseparated records are intentionally hidden from Admin and Staff.
+
+## AI service
+
+The browser sends authenticated requests to the separately hosted Cloudflare Worker configured in `gemini-service.js`. Store the Gemini API key as a Worker secret; never add it to frontend code. The Worker must permit the deployed app origin in its CORS policy. Worker source and secrets are not part of this repository.
+
+## Configure live campus information
+
+Inventory, dispensary operations, campus contacts, and local response-time claims are not fabricated in the client. Medicine inventory is not shown until a verified, role-protected live stock source is configured. Add verified campus information through an authorized data source before displaying it to users. National emergency numbers remain available for immediate help.
+
+The public sign-in page and student dashboard provide Google Maps searches for nearby government and private hospitals; these map searches do not require a manually maintained hospital list or a Maps API key. Verify map results and service availability before travelling. If a curated directory is needed, add only institution-verified facility details through a role-protected backend.
+
+Students can request a callback from campus medical staff through a Doctor Consultation request. The request uses the student's Firebase-verified account contact and is restricted by Firestore rules to the requester and authorized response roles. Do not put a campus phone number in frontend code, a public Firestore document, or a `tel:` link if it must remain private: a direct browser call always exposes its destination. A truly masked call requires a server-side voice relay provider (for example, Twilio or Exotel), with provider credentials and the destination number kept server-side. The relay is not configured in this repository.
+
+## Deploy Firestore rules and Hosting
 
 From this folder, use Firebase CLI:
 
@@ -33,18 +40,12 @@ firebase use rec-medassist
 firebase deploy --only firestore:rules,hosting
 ```
 
-This deploy intentionally does not include Cloud Functions, so it remains compatible with the no-billing Hosting/Firestore presentation setup.
+This deploy intentionally does not include Cloud Functions.
 
-## Before public launch
+## Security notes
 
-- Upgrade the Firebase project to Blaze/pay-as-you-go for real SMS verification; test phone numbers remain free and do not send SMS.
-- Remove the `firebaseTestMode=1` development query flag from all public links. The code only honors it on localhost, but it should not be part of production links.
-- Configure SMS region policy, authorized domains, reCAPTCHA, usage alerts and budget alerts.
-- The Firebase web `apiKey` in `firebase-config.js` is public client configuration, not a private credential; Firebase Auth needs it in the browser, so moving or renaming it cannot make it secret. Restrict its use in Google Cloud Console to the app's authorized HTTP referrers and the Firebase APIs this app uses. Include localhost only for development.
-- A Gemini API key was previously committed in frontend code and may remain in Git history. Revoke/rotate that key in its provider console; the current frontend sends Gemini requests to the Cloudflare Worker, where the replacement key must be stored as a Worker secret, never in browser code.
-- Review Firebase API-key restrictions, privacy notice/consent for phone authentication, and the Firestore rules in the Firebase Rules Playground.
-- Do not treat Firebase fictional test phone numbers as real identity verification; they are for controlled development/presentation only. Keep a dedicated test number for each privileged role and never reuse a public Student test number for Admin/MO/Staff.
+- A Firebase web API key is required by Firebase client SDKs and is not a private key. Restrict it in Google Cloud Console; moving it into another publicly served file does not make it secret.
+- A Gemini API key was previously committed in frontend code and may remain in Git history. Revoke or rotate that key in its provider console.
+- Review Firestore rules in the Firebase Rules Playground and configure privacy notice/consent for phone authentication.
 
-## Important
-
-This is a prepared source-code working copy, not a claim that it has been deployed to your Firebase project. Apply the included Firestore rules and test the full workflow with your configured Firebase test numbers before presenting.
+This repository is source code; these instructions do not imply that any changes have been deployed.

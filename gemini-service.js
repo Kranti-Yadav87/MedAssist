@@ -216,12 +216,15 @@ const GeminiService = {
                 throw new Error("AI returned an empty response.");
             }
 
-            return answer;
+            return { answer, source: "ai" };
 
         } catch (error) {
             console.error("[REC MedAssist AI] Chat error:", error);
 
-            return this.generateConversationalMedicalResponse(message);
+            return {
+                answer: this.generateConversationalMedicalResponse(message),
+                source: "fallback"
+            };
         }
     },
 
@@ -258,6 +261,7 @@ const GeminiService = {
             const parsed = JSON.parse(cleaned);
 
             return {
+                source: "ai",
                 title: parsed.title || "Medical Assessment",
                 severity: parsed.severity || "moderate",
                 severityLabel: parsed.severityLabel || "Needs Medical Review",
@@ -274,130 +278,6 @@ const GeminiService = {
 
             return this.localTriageFallback(symptoms);
         }
-    },
-
-    /**
-     * Admin / Staff / Medical Officer shift summary.
-     * Worker performs role authorization and data sanitization.
-     */
-    async generateCampusShiftSummary(records = []) {
-        if (!Array.isArray(records)) {
-            throw new Error("Invalid shift records.");
-        }
-        if (records.length === 0) {
-            return this.generateDynamicShiftReport(records);
-        }
-        try {
-            const result = await this.workerRequest(
-                GEMINI_CONFIG.endpoints.shiftSummary,
-                {
-                    records: records.slice(0, 100)
-                }
-            );
-
-            const answer = this.extractAnswer(result);
-
-            if (answer && answer.trim().length > 10) {
-                return answer;
-            }
-        } catch (workerError) {
-            console.warn("[REC MedAssist AI] Worker shift summary unavailable:", workerError.message || workerError);
-        }
-
-        // Clean structured shift report calculated dynamically from actual campus records
-        return this.generateDynamicShiftReport(records);
-    },
-
-    /**
-     * Generates real-time incident shift briefing dynamically from actual Firestore records.
-     */
-    generateDynamicShiftReport(records = []) {
-        const total = records.length;
-        if (total === 0) {
-            return [
-                "### Campus Incident Shift Status: Insufficient Incident Data",
-                "",
-                "- **Active Incident Tickets:** 0 logged tickets in the records provided.",
-                "- **Campus Status:** Not verified. Zero logged tickets do not confirm that the campus is incident-free.",
-                "- **Dispensary & Health Centre:** Current operational status is not available in the incident records.",
-                "- **Emergency Helplines:** 112 (National), 108 (Medical Ambulance), 102 (Maternal/Infant)."
-            ].join("\n");
-        }
-
-        let urgentCount = 0;
-        let pendingMoCount = 0;
-        let acceptedCount = 0;
-        let resolvedCount = 0;
-        let pendingCount = 0;
-
-        const locCounts = {};
-        const srvCounts = {};
-
-        records.forEach((r) => {
-            const status = r.status || "pending";
-            const priority = r.priority || "normal";
-            const loc = r.location || "Campus";
-            const srv = r.requestType || "General Medical Assistance";
-
-            if (priority === "urgent" || srv === "Emergency Assistance" || srv === "Ambulance") {
-                urgentCount++;
-            }
-            if (status === "pending_mo_review" || status === "need_info") pendingMoCount++;
-            else if (status === "accepted" || status === "in_progress") acceptedCount++;
-            else if (status === "resolved") resolvedCount++;
-            else if (status === "pending") pendingCount++;
-
-            locCounts[loc] = (locCounts[loc] || 0) + 1;
-            srvCounts[srv] = (srvCounts[srv] || 0) + 1;
-        });
-
-        const topLocations = Object.entries(locCounts)
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 3)
-            .map(([loc, count]) => `${loc} (${count})`)
-            .join(", ") || "General Campus";
-
-        const topServices = Object.entries(srvCounts)
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 3)
-            .map(([srv, count]) => `${srv} (${count})`)
-            .join(", ");
-
-        return [
-            `### Campus Incident Shift Briefing (${new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })})`,
-            "",
-            `**Incident Overview:**`,
-            `- **Total Logged Tickets:** ${total}`,
-            `- **Critical / Urgent Cases:** ${urgentCount}`,
-            `- **Doctor Clinical Reviews Pending:** ${pendingMoCount}`,
-            `- **In Progress / Dispatched:** ${acceptedCount}`,
-            `- **Safely Resolved:** ${resolvedCount}`,
-            "",
-            `**Key Hotspots:** ${topLocations}`,
-            `**Primary Demand:** ${topServices}`,
-            "",
-            `**Shift Directives for Coordinators:**`,
-            urgentCount > 0
-                ? `- **Immediate Priority:** Verify on-ground safety for ${urgentCount} urgent case(s). Ensure student location is verified and coordinate with the Medical Officer.`
-                : `- **Routine Monitoring:** All logged cases are within standard triage parameters. Continue routine follow-ups.`,
-            `- **Clinical Alignment:** Complete any pending doctor reviews before dispensing prescription medication.`,
-            `- **Standing Helplines:** 112 (National Emergency), 108 (Ambulance), 0535-2702812 (Campus Desk).`
-        ].join("\n");
-    },
-
-    /**
-     * Generate responder incident triage insight & equipment checklist for Command Center.
-     * Uses the Worker's real triage engine.
-     */
-    async generateAdminIncidentInsight(request = {}) {
-        const symptoms = `${request.requestType || 'Medical Assistance'}: ${request.description || ''}`;
-        const triage = await this.analyzeTriageSymptom(symptoms);
-        return {
-            triageLevel: triage.severity === 'emergency' ? 'Immediate SOS' : (triage.severity === 'urgent' ? 'Urgent' : 'Standard'),
-            recommendedKit: triage.dos && triage.dos.length ? triage.dos.slice(0, 4) : ["Dispensary First Aid Kit"],
-            actionPlan: triage.donts && triage.donts.length ? triage.donts : ["Assess vital signs and consult on-duty Medical Officer."],
-            escalationAdvice: triage.summary || "Escalate to on-duty Medical Officer if condition worsens."
-        };
     },
 
     /**
@@ -441,6 +321,7 @@ const GeminiService = {
      */
     localTriageFallback(symptomText) {
         return {
+            source: "fallback",
             title: "Medical Assessment Required",
             severity: "moderate",
             severityLabel: "Medical Review Required",

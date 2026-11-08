@@ -25,7 +25,7 @@
         })();
     </script>
 
-   <link rel="stylesheet" href="style.css?v=medassist-layout-v2">
+   <link rel="stylesheet" href="style.css?v=assistance-options-v3">
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -96,10 +96,33 @@
                 </div>
                 <div class="emergency-banner-info">
                     <strong>Need Immediate Medical Help?</strong>
-                    <span>Call 112 / 108 or Campus Emergency Dispatch — No login required</span>
+                    <span>Call national emergency services or sign in to request a call from campus staff</span>
                 </div>
                 <span class="emergency-banner-action">Tap Here →</span>
             </div>
+
+            <div class="intro-support-actions" aria-label="Medical support options">
+                <a class="intro-support-link" href="#loginCard">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-phone"></use></svg>
+                    <span>Sign in to request a call</span>
+                </a>
+                <a class="intro-support-link secondary" href="#loginCard">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
+                    <span>Sign in for AI guidance</span>
+                </a>
+            </div>
+            <p class="intro-support-note">After sign-in, request a call from authorized campus staff or open AI guidance. A campus contact number is not published on this page.</p>
+
+            <section class="intro-hospital-search" aria-labelledby="introHospitalTitle">
+                <div>
+                    <strong id="introHospitalTitle">Find a nearby hospital</strong>
+                    <p>Search current map listings by hospital type. Confirm the facility and emergency services before travelling.</p>
+                </div>
+                <div class="intro-hospital-links">
+                    <a href="https://www.google.com/maps/search/?api=1&amp;query=government+hospitals+near+me" target="_blank" rel="noopener noreferrer">Government</a>
+                    <a href="https://www.google.com/maps/search/?api=1&amp;query=private+hospitals+near+me" target="_blank" rel="noopener noreferrer">Private</a>
+                </div>
+            </section>
 
             <div class="intro-features">
 
@@ -137,8 +160,8 @@
                     </div>
 
                     <div>
-                        <strong>24/7 Gemini Medical AI</strong>
-                        <span>Instant symptom triage &amp; campus first-aid guidance.</span>
+                        <strong>AI Medical Guidance</strong>
+                        <span>General symptom guidance with medical professional follow-up.</span>
                     </div>
                 </div>
 
@@ -151,7 +174,7 @@
 
                     <div>
                         <strong>Nearby Hospital</strong>
-                        <span>Find nearby government healthcare support.</span>
+                        <span>Search nearby government and private hospitals on a map.</span>
                     </div>
                 </div>
 
@@ -176,7 +199,7 @@
 
 
         <!-- LOGIN CARD -->
-        <div class="auth-card">
+        <div class="auth-card" id="loginCard">
 
             <h2>Sign In</h2>
 
@@ -380,9 +403,6 @@
                 <a href="tel:108" class="footer-link">
                     <svg class="icon" aria-hidden="true"><use href="#icon-ambulance"></use></svg> 108 Medical Ambulance
                 </a>
-                <a href="tel:05352702812" class="footer-link">
-                    <svg class="icon" aria-hidden="true"><use href="#icon-phone"></use></svg> Campus Desk: 0535-2702812
-                </a>
             </nav>
 
             <nav class="footer-column" aria-label="Legal & Privacy">
@@ -574,9 +594,9 @@
                             <svg class="icon icon-lg icon-danger" aria-hidden="true"><use href="#icon-alert"></use></svg>
                         </span>
                         <div>
-                            <span class="emergency-banner-badge">PUBLIC EMERGENCY DISPATCH • 24/7 HELPLINE</span>
-                            <h3 id="publicEmergencyTitle" style="margin: 2px 0 0; font-size: 20px; color: var(--text);">Emergency Helpline (112 / 108)</h3>
-                            <p class="muted" style="margin: 4px 0 0; font-size: 13px;">Instant access — no login, registration, or college ID required.</p>
+                            <span class="emergency-banner-badge">NATIONAL EMERGENCY SERVICES</span>
+                            <h3 id="publicEmergencyTitle" style="margin: 2px 0 0; font-size: 20px; color: var(--text);">Emergency help</h3>
+                            <p class="muted" style="margin: 4px 0 0; font-size: 13px;">National emergency numbers are available without signing in.</p>
                         </div>
                     </div>
                     <button type="button" class="modal-close" onclick="closePublicEmergencyModal()" aria-label="Close">×</button>
@@ -606,13 +626,24 @@
                     <span class="dial-action" style="color: #9333ea;">Tap to Call 102 →</span>
                 </a>
 
-                <a href="tel:+918787260787" class="emergency-dial-card campus-dispensary">
-                    <span class="dial-card-badge">Campus Health Desk / MO</span>
-                    <span class="dial-number"><svg class="icon" aria-hidden="true"><use href="#icon-stethoscope"></use></svg> Campus Desk</span>
-                    <span class="dial-title">REC Medical Command & Stretcher Dispatch</span>
-                    <span class="dial-action" style="color: #059669;">Call Campus Help →</span>
-                </a>
             </div>
+
+            <section class="emergency-support-options" aria-label="Campus medical support">
+                <div>
+                    <h4>Campus medical support</h4>
+                    <p>Sign in to request contact from authorized campus staff or open AI medical guidance. A campus contact number is not published here.</p>
+                </div>
+                <div class="emergency-support-actions">
+                    <a class="map-btn" href="#loginCard" onclick="closePublicEmergencyModal()">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-phone"></use></svg>
+                        <span>Sign in for staff contact</span>
+                    </a>
+                    <a class="map-btn secondary" href="#loginCard" onclick="closePublicEmergencyModal()">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
+                        <span>Sign in for AI guidance</span>
+                    </a>
+                </div>
+            </section>
 
             <!-- First Aid Protocols -->
             <div class="first-aid-section">
@@ -627,7 +658,7 @@
                         <div class="aid-content">
                             <ol>
                                 <li>Tap shoulders firmly and shout: "Are you okay?". Check if breathing normally.</li>
-                                <li>Call <strong>112 / 108</strong> immediately and call campus responders for immediate stretcher support.</li>
+                                <li>Call <strong>112 / 108</strong> immediately and request emergency response.</li>
                                 <li>Place heels of both hands interlocked in center of victim's chest.</li>
                                 <li>Push hard and fast: 100–120 compressions per minute (depth ~2 inches).</li>
                                 <li>Do not stop compressions until emergency medical personnel arrive.</li>
@@ -783,9 +814,9 @@
 
 
 <script src="assets/icons.js"></script>
-<script src="firebase-config.js?v=firebase-phone-auth-v2"></script>
+<script src="firebase-init.js?v=firebase-init-v1"></script>
 <script src="colleges.js"></script>
-<script src="auth.js?v=login-layout-v2"></script>
+<script src="auth.js?v=role-routing-v1"></script>
 <script>
     if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {

@@ -55,17 +55,40 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if signedIn() && (isOwnerOfUser(userId) || isAdmin() || isMedicalOfficer());
-      allow list: if isAdmin() || isMedicalOfficer();
+      allow get: if signedIn() && (isOwnerOfUser(userId) || isMedicalOfficer() ||
+        (isAdmin() && resource.data.medicalDataSeparated == true));
+      allow list: if isMedicalOfficer() || (isAdmin() && resource.data.medicalDataSeparated == true);
       allow create: if signedIn() && request.auth.uid == userId &&
         request.resource.data.role == 'Student' && request.resource.data.approvalStatus == 'pending' &&
+        request.resource.data.medicalDataSeparated == true &&
+        !request.resource.data.keys().hasAny([
+          'bloodGroup', 'allergies', 'conditions', 'emergencyContactName', 'emergencyContactPhone'
+        ]) &&
         request.resource.data.phone == request.auth.token.phone_number &&
         request.resource.data.uid == request.auth.uid &&
         request.resource.data.keys().hasAll(['uid', 'name', 'phone', 'role', 'approvalStatus', 'createdAt']) &&
         request.resource.data.name is string && request.resource.data.name.size() >= 2 &&
         request.resource.data.name.size() <= 80;
-      allow update: if isAdmin() || (isOwnerOfUser(userId) &&
-        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'approvalStatus', 'uid', 'phone', 'linkedUid', 'createdAt']));
+      allow update: if (isAdmin() &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'bloodGroup', 'allergies', 'conditions', 'emergencyContactName',
+            'emergencyContactPhone', 'medicalDataSeparated'
+          ])) ||
+        (isMedicalOfficer() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'bloodGroup', 'allergies', 'conditions', 'emergencyContactName',
+            'emergencyContactPhone', 'medicalDataSeparated'
+          ]) &&
+          request.resource.data.medicalDataSeparated == true &&
+          !request.resource.data.keys().hasAny([
+            'bloodGroup', 'allergies', 'conditions', 'emergencyContactName', 'emergencyContactPhone'
+          ])) ||
+        (isOwnerOfUser(userId) &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'role', 'approvalStatus', 'uid', 'phone', 'linkedUid', 'createdAt',
+            'bloodGroup', 'allergies', 'conditions', 'emergencyContactName',
+            'emergencyContactPhone', 'medicalDataSeparated'
+          ]));
       allow delete: if isAdmin();
     }
 
@@ -83,35 +106,92 @@ service cloud.firestore {
     }
 
     match /medical_profiles/{userId} {
-      allow get: if signedIn() && (request.auth.uid == userId || isAdmin() || isMedicalOfficer() ||
+      allow get: if signedIn() && (request.auth.uid == userId || isMedicalOfficer() ||
         (hasProfile(userId) && phoneMatches(userProfile(userId).data)));
-      allow list: if isAdmin() || isMedicalOfficer();
-      allow create: if isAdmin() || isMedicalOfficer() || (signedIn() && request.auth.uid == userId &&
-        request.resource.data.userId == request.auth.uid);
-      allow update: if isAdmin() || isMedicalOfficer() || (signedIn() && (request.auth.uid == userId ||
+      allow list: if isMedicalOfficer();
+      allow create: if isMedicalOfficer() || (signedIn() && (request.auth.uid == userId ||
+        (hasProfile(userId) && phoneMatches(userProfile(userId).data))) &&
+        request.resource.data.userId == userId);
+      allow update: if isMedicalOfficer() || (signedIn() && (request.auth.uid == userId ||
         (hasProfile(userId) && phoneMatches(userProfile(userId).data))) &&
         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['userId']));
-      allow delete: if isAdmin();
+      allow delete: if isMedicalOfficer();
+    }
+
+    match /clinical_reviews/{requestId} {
+      allow get: if isMedicalOfficer() ||
+        (exists(/databases/$(database)/documents/medical_requests/$(requestId)) &&
+          isOwnerOfRequest(get(/databases/$(database)/documents/medical_requests/$(requestId)).data));
+      allow list: if isMedicalOfficer() || isOwnerOfRequest(resource.data);
+      allow create: if isMedicalOfficer() ||
+        (signedIn() && isOwnerOfUser(request.resource.data.userId) &&
+          request.resource.data.requestId == requestId &&
+          existsAfter(/databases/$(database)/documents/medical_requests/$(requestId)) &&
+          getAfter(/databases/$(database)/documents/medical_requests/$(requestId)).data.userId == request.resource.data.userId &&
+          getAfter(/databases/$(database)/documents/medical_requests/$(requestId)).data.sessionUid == request.resource.data.sessionUid &&
+          request.resource.data.keys().hasOnly([
+            'requestId', 'userId', 'sessionUid', 'description', 'attachedReport', 'studentResponse',
+            'studentResponseAt', 'updatedAt'
+          ]));
+      allow update: if (isMedicalOfficer() &&
+          request.resource.data.requestId == requestId &&
+          request.resource.data.userId == resource.data.userId &&
+          request.resource.data.sessionUid == resource.data.sessionUid) ||
+        (isOwnerOfRequest(resource.data) &&
+          request.resource.data.requestId == resource.data.requestId &&
+          request.resource.data.userId == resource.data.userId &&
+          request.resource.data.sessionUid == resource.data.sessionUid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'studentResponse', 'studentResponseAt', 'updatedAt'
+          ]));
+      allow delete: if isMedicalOfficer();
     }
 
     match /medical_requests/{requestId} {
-      allow get: if isAdmin() || isStaff() || isMedicalOfficer() || isOwnerOfRequest(resource.data);
-      allow list: if isAdmin() || isStaff() || isMedicalOfficer() || isOwnerOfRequest(resource.data);
+      allow get: if isMedicalOfficer() || isOwnerOfRequest(resource.data) ||
+        ((isAdmin() || isStaff()) && resource.data.clinicalDataSeparated == true);
+      allow list: if isMedicalOfficer() || isOwnerOfRequest(resource.data) ||
+        ((isAdmin() || isStaff()) && resource.data.clinicalDataSeparated == true);
       allow create: if signedIn() &&
         ((request.resource.data.userId == request.auth.uid && isApprovedMember()) ||
          (request.resource.data.sessionUid == request.auth.uid && isApprovedProfileOwner(request.resource.data.userId))) &&
+        request.resource.data.clinicalDataSeparated == true &&
         request.resource.data.status == 'pending' && validRequestType(request.resource.data.requestType) &&
         request.resource.data.priority == expectedPriority(request.resource.data.requestType) &&
-        request.resource.data.keys().hasAll(['userId', 'requestType', 'location', 'description', 'priority', 'status']);
-      allow update: if isAdmin() ||
+        !request.resource.data.keys().hasAny([
+          'description', 'bloodGroup', 'allergies', 'conditions', 'emergencyContact',
+          'emergencyContactName', 'emergencyContactPhone', 'attachedReport', 'reports', 'userReports',
+          'moDecision', 'moRemarks', 'moPrescription', 'moTriageAction',
+          'moDecidedAt', 'moDoctorName', 'moDoctorId', 'needInfoPrompt',
+          'studentResponse', 'studentResponseAt'
+        ]) &&
+        request.resource.data.keys().hasAll(['userId', 'requestType', 'location', 'priority', 'status']);
+      allow update: if (isAdmin() && resource.data.clinicalDataSeparated == true &&
+          validStatus(request.resource.data.status) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'updatedBy'])) ||
         (isMedicalOfficer() && validStatus(request.resource.data.status) &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'status', 'moDecision', 'moRemarks', 'moPrescription', 'moTriageAction', 'moDecidedAt',
-            'moName', 'moId', 'moDoctorName', 'moDoctorId', 'needInfoPrompt', 'resolvedAt',
-            'staffNotes', 'responderAssigned', 'locationVerified', 'locationVerifiedAt',
-            'locationVerifiedBy', 'forwardedToMoAt', 'forwardedBy', 'updatedAt', 'updatedBy'
-          ])) ||
-        (isStaff() && validStatus(request.resource.data.status) &&
+            'status', 'resolvedAt', 'staffNotes', 'responderAssigned', 'locationVerified',
+            'locationVerifiedAt', 'locationVerifiedBy', 'forwardedToMoAt', 'forwardedBy',
+            'updatedAt', 'updatedBy', 'moDecision', 'moRemarks', 'moPrescription',
+            'moTriageAction', 'moDecidedAt', 'moName', 'moId', 'moDoctorName',
+            'moDoctorId', 'needInfoPrompt', 'description', 'attachedReport', 'bloodGroup', 'allergies',
+            'emergencyContact', 'studentResponse', 'studentResponseAt', 'clinicalDataSeparated'
+          ]) &&
+          request.resource.data.clinicalDataSeparated == true &&
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'moDecision', 'moRemarks', 'moPrescription', 'moTriageAction', 'moDecidedAt',
+            'moName', 'moId', 'moDoctorName', 'moDoctorId', 'needInfoPrompt',
+            'description', 'attachedReport', 'bloodGroup', 'allergies', 'emergencyContact',
+            'studentResponse', 'studentResponseAt'
+          ]) || !request.resource.data.keys().hasAny([
+            'moDecision', 'moRemarks', 'moPrescription', 'moTriageAction', 'moDecidedAt',
+            'moName', 'moId', 'moDoctorName', 'moDoctorId', 'needInfoPrompt',
+            'description', 'attachedReport', 'bloodGroup', 'allergies', 'emergencyContact',
+            'studentResponse', 'studentResponseAt'
+          ]))) ||
+        (isStaff() && resource.data.clinicalDataSeparated == true &&
+          validStatus(request.resource.data.status) &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'status', 'staffNotes', 'responderAssigned', 'locationVerified', 'locationVerifiedAt',
             'locationVerifiedBy', 'forwardedToMoAt', 'forwardedBy', 'updatedAt', 'updatedBy'
@@ -121,9 +201,9 @@ service cloud.firestore {
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'updatedBy'])) ||
            (resource.data.status == 'need_info' && request.resource.data.status in ['need_info', 'pending', 'pending_mo_review'] &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-              'additionalInfo', 'studentResponse', 'studentResponseAt', 'updatedAt', 'updatedBy', 'status'
+              'additionalInfo', 'updatedAt', 'updatedBy', 'status'
             ]))));
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() && resource.data.clinicalDataSeparated == true;
     }
 
     // No client can create an administrator, staff, or MO role through this collection.

@@ -1,7 +1,7 @@
 // REC MedAssist Service Worker
-// Version: 2.1.0
+// Version: 2.2.3
 
-const CACHE_NAME = "rec-medassist-v2.1";
+const CACHE_NAME = "rec-medassist-v2.2.3";
 const STATIC_ASSETS = [
     "./",
     "./index.html",
@@ -17,7 +17,6 @@ const STATIC_ASSETS = [
     "./medical-officer.js",
     "./register.js",
     "./gemini-service.js",
-    "./firebase-config.js",
     "./colleges.js",
     "./responsive-nav.js",
     "./assets/rec-medassist-icon.svg",
@@ -60,6 +59,9 @@ self.addEventListener("fetch", (event) => {
 
     // Only handle GET requests
     if (request.method !== "GET") return;
+
+    // Firebase project initialization must always come from the current origin response.
+    if (url.pathname.endsWith("/firebase-init.js")) return;
 
     // Do not cache Firestore / Firebase Auth / External API / Worker calls
     if (

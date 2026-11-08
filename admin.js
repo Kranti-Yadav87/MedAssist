@@ -137,23 +137,16 @@ function playUrgentAlarm() {
 // ADMIN AUTH CHECK
 // ===============================================
 
-function applyStaffView() {
-    const roleDisplay = document.getElementById("adminRoleDisplay");
-    const roleSub = document.getElementById("adminRoleSubtitle");
-    const brandTitle = document.getElementById("adminBrandTitle");
-    const heroLabel = document.querySelector(".hero-label");
-    const heroDesc = document.querySelector(".admin-heading p");
-    const usersSec = document.getElementById("usersSection");
-    const approvalsStat = document.querySelector(".stat-approvals");
-
-    if (roleDisplay) roleDisplay.textContent = currentAdminData.name || "Staff Coordinator";
-    if (roleSub) roleSub.textContent = "Incident Responder & Dispatch";
-    if (brandTitle) brandTitle.textContent = "REC MedAssist Staff";
-    if (heroLabel) heroLabel.textContent = "STAFF DISPATCH & INCIDENT COMMAND";
-    if (heroDesc) heroDesc.textContent = "Real-time student emergency requests, quick status triage, and responder dispatch.";
-    if (usersSec) usersSec.style.display = "none";
-    if (approvalsStat) approvalsStat.style.display = "none";
+function getPortalForRole(role) {
+    if (role === "Admin") return "admin.html";
+    if (role === "MedicalOfficer") return "medical-officer.html";
+    if (role === "Student" || role === "Staff") return "dashboard.html";
+    return null;
 }
+
+window.addEventListener("pageshow", (event) => {
+    if (event.persisted && !auth.currentUser) window.location.replace("index.html");
+});
 
 auth.onAuthStateChanged(async (user) => {
     if (!user) {
@@ -187,25 +180,40 @@ auth.onAuthStateChanged(async (user) => {
 
         if (!profileDoc.exists) throw new Error("No registered staff/admin profile is linked to this verified phone number.");
         currentAdminData = profileDoc.data();
-        if (!["Admin", "Staff"].includes(currentAdminData.role) || currentAdminData.approvalStatus !== "approved") {
-            throw new Error("Approved Administrator or Staff Coordinator access is required.");
+        if (currentAdminData.role !== "Admin") {
+            const portal = getPortalForRole(currentAdminData.role);
+            if (portal) {
+                window.location.replace(portal);
+                return;
+            }
+            throw new Error("Your account role is not authorized for this portal.");
         }
+        if (currentAdminData.approvalStatus !== "approved") throw new Error("Your administrator account is not approved.");
 
         initAudioSettings();
-        if (currentAdminData.role === "Staff") {
-            applyStaffView();
-            loadRequests();
-        } else {
-            loadRequests();
-            loadUsers();
-        }
+        const roleDisplay = document.getElementById("adminRoleDisplay");
+        if (roleDisplay) roleDisplay.textContent = currentAdminData.name || "Administrator";
+        document.body.classList.remove("auth-pending");
+        document.getElementById("authLoadingState")?.remove();
+        loadRequests();
+        loadUsers();
     } catch (error) {
         console.error("Admin authentication error:", error);
-        showToast("Access denied", error.message || "Could not verify administrator permissions.", "error");
-        await auth.signOut();
-        window.location.replace("index.html");
+        showPortalAuthError(error);
     }
 });
+
+function showPortalAuthError(error) {
+    const state = document.getElementById("authLoadingState");
+    if (state) {
+        state.querySelector("[data-auth-status]").textContent =
+            error.message || "Could not verify portal access.";
+        state.classList.add("is-error");
+        const retry = state.querySelector("button");
+        if (retry) retry.hidden = false;
+    }
+    console.error("Portal access verification failed:", error);
+}
 
 // ===============================================
 // LOAD MEDICAL REQUESTS
@@ -213,6 +221,7 @@ auth.onAuthStateChanged(async (user) => {
 
 function loadRequests() {
     db.collection("medical_requests")
+        .where("clinicalDataSeparated", "==", true)
         .orderBy("createdAt", "desc")
         .limit(200)
         .onSnapshot(
@@ -316,8 +325,7 @@ function renderAdminRequests() {
                 r.location,
                 r.room,
                 r.requestType,
-                r.phone,
-                r.bloodGroup
+                r.phone
             ].filter(Boolean).join(" ").toLowerCase();
             return str.includes(adminSearchQuery);
         });
@@ -355,19 +363,8 @@ function createRequestCard(id, data) {
 
     const cleanPhone = (data.phone || "").replace(/\D/g, "").slice(-10);
 
-    // Patient Medical ID badges
-    const healthBadgesHTML = (data.bloodGroup || data.allergies || data.emergencyContact)
-        ? `
-            <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; margin-bottom: 6px;">
-                ${data.bloodGroup ? `<span class="health-profile-badge"><svg class="icon icon-danger" aria-hidden="true"><use href="#icon-droplet"></use></svg> Blood: ${escapeHTML(data.bloodGroup)}</span>` : ""}
-                ${data.allergies ? `<span class="health-profile-badge" style="background:var(--danger-light);color:var(--danger);"><svg class="icon icon-danger" aria-hidden="true"><use href="#icon-alert"></use></svg> Allergy: ${escapeHTML(data.allergies)}</span>` : ""}
-                ${data.emergencyContact ? `<span class="health-profile-badge" style="background:var(--warning-light);color:var(--warning-dark);"><svg class="icon" aria-hidden="true"><use href="#icon-phone"></use></svg> Kin: ${escapeHTML(data.emergencyContact)}</span>` : ""}
-            </div>
-        `
-        : "";
-
     // Communication links
-    const senderTitle = (currentAdminData && currentAdminData.role === "Staff") ? "Staff Coordinator" : "Medical Command Admin";
+    const senderTitle = (currentAdminData && currentAdminData.role === "Staff") ? "Staff Coordinator" : "REC MedAssist Admin";
     const contactLinksHTML = cleanPhone
         ? `
             <div class="contact-links">
@@ -410,18 +407,12 @@ function createRequestCard(id, data) {
                 <p><strong>College ID:</strong> ${escapeHTML(data.collegeId || "-")}</p>
                 <p><strong>Contact:</strong> ${escapeHTML(data.phone || "-")}</p>
                 <p><strong>Location:</strong> ${escapeHTML(data.location || "-")} • ${escapeHTML(data.room || "")}</p>
-                <p><strong>Description:</strong> ${escapeHTML(data.description || "-")}</p>
                 <p class="request-time">${escapeHTML(date)}</p>
 
-                ${healthBadgesHTML}
                 ${contactLinksHTML}
             </div>
 
             <div class="admin-actions">
-                <button type="button" onclick="openAdminAiInsight('${id}')" class="admin-btn btn-ai-insight" title="View Gemini AI Clinical Assessment & Responder Kit">
-                    <svg class="icon" aria-hidden="true"><use href="#icon-sparkles"></use></svg> AI Insight
-                </button>
-
                 ${status === "pending" ? `
                     <button onclick="updateRequest('${id}', 'accepted')" class="admin-btn accept-btn">
                         Accept &amp; Dispatch
@@ -487,15 +478,11 @@ function exportRequestsToCSV() {
         "College ID",
         "Phone",
         "Role",
-        "Blood Group",
-        "Allergies",
-        "Emergency Kin",
         "Service",
         "Location",
         "Room/Area",
         "Priority",
-        "Status",
-        "Description"
+        "Status"
     ];
 
     const rows = allAdminRequests.map(r => {
@@ -507,15 +494,11 @@ function exportRequestsToCSV() {
             r.collegeId || "",
             r.phone || "",
             r.role || "",
-            r.bloodGroup || "",
-            r.allergies || "",
-            r.emergencyContact || "",
             r.requestType || "",
             r.location || "",
             r.room || "",
             r.priority || "normal",
-            r.status || "pending",
-            (r.description || "").replace(/"/g, '""')
+            r.status || "pending"
         ].map(val => `"${val}"`).join(",");
     });
 
@@ -541,6 +524,7 @@ function loadUsers() {
         return;
     }
     db.collection("users")
+        .where("medicalDataSeparated", "==", true)
         .where("approvalStatus", "==", "pending")
         .limit(100)
         .onSnapshot(
@@ -628,9 +612,6 @@ function createUserCard(id, data) {
                 ${data.residenceType ? `<p><strong>Residence:</strong> ${data.residenceType === 'hostel' ? '<svg class="icon icon-sm" aria-hidden="true"><use href="#icon-home"></use></svg> Hosteler (' + escapeHTML(data.hostelDetails || data.residenceDetails || '-') + ')' : '<svg class="icon icon-sm" aria-hidden="true"><use href="#icon-walk"></use></svg> Day Scholar'}</p>` : ""}
                 <p><strong>Email:</strong> ${escapeHTML(data.email || "-")}</p>
                 <p><strong>Phone:</strong> ${escapeHTML(data.phone || "-")}</p>
-                ${data.bloodGroup ? `<p><strong>Blood Group:</strong> <svg class="icon icon-sm icon-danger" aria-hidden="true"><use href="#icon-droplet"></use></svg> ${escapeHTML(data.bloodGroup)}</p>` : ""}
-                ${data.emergencyContactPhone ? `<p><strong>Emergency Kin:</strong> <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-phone"></use></svg> ${escapeHTML(data.emergencyContactPhone)}</p>` : ""}
-
                 ${cleanPhone ? `
                     <div class="contact-links">
                         <a href="tel:+91${cleanPhone}" class="btn-contact-action btn-call"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-phone"></use></svg> Call User</a>
@@ -808,16 +789,13 @@ async function logoutAdmin() {
         const keysToRemove = [
             "medassist-user-id",
             "medassist-session-uid",
-            "medassist-demo-role",
             "medassist-user-role",
-            "medassist-demo-name",
             "medassist-user-name",
             "medassist-user-phone",
             "medassist-user-college-id",
             "medassist-user-department",
             "medassist-user-blood-group",
-            "medassist-approval-status",
-            "medassist-is-demo"
+            "medassist-approval-status"
         ];
         keysToRemove.forEach((key) => localStorage.removeItem(key));
         sessionStorage.clear();
@@ -825,7 +803,7 @@ async function logoutAdmin() {
     } catch (error) {
         console.error("Admin logout error:", error);
     } finally {
-        window.location.href = "index.html";
+        window.location.replace("index.html");
     }
 }
 
@@ -923,163 +901,4 @@ function closeTermsModal() {
     if (modal) {
         modal.classList.remove("active");
     }
-}
-
-// ===============================================
-// GEMINI AI COMMAND CENTER INTELLIGENCE
-// ===============================================
-
-async function openAdminAiInsight(requestId) {
-    const request = allAdminRequests.find(r => r.id === requestId);
-    if (!request) return;
-
-    const modal = document.getElementById("adminAiModal");
-    const title = document.getElementById("adminAiModalTitle");
-    const body = document.getElementById("adminAiModalBody");
-    const actionBtn = document.getElementById("adminAiModalActionBtn");
-
-    if (!modal || !body) return;
-
-    if (title) title.textContent = `Incident AI Triage: ${request.requestType || 'Assistance'}`;
-    
-    body.innerHTML = `
-        <div style="text-align: center; padding: 24px;">
-            <div style="font-size: 28px; animation: spin 1.5s linear infinite; display: inline-block;">
-                <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
-            </div>
-            <h3 style="font-size: 15px; margin: 12px 0 4px 0;">Google Gemini AI analyzing incident & vitals...</h3>
-            <p class="muted" style="font-size: 13px;">Formulating clinical triage, recommended dispensary kit, and scene instructions.</p>
-        </div>
-    `;
-
-    if (actionBtn) actionBtn.style.display = "none";
-    modal.classList.add("active");
-
-    try {
-        const insight = await GeminiService.generateAdminIncidentInsight(request);
-        
-        let kitList = (insight.recommendedKit || []).map(k => `<li style="margin-bottom: 4px;"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-package"></use></svg> <strong>${escapeHTML(k)}</strong></li>`).join("");
-        let actionList = (insight.actionPlan || []).map(a => `<li style="margin-bottom: 4px;"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-check"></use></svg> ${escapeHTML(a)}</li>`).join("");
-
-        body.innerHTML = `
-            <div style="display: flex; flex-direction: column; gap: 14px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px;">
-                    <div>
-                        <strong style="font-size: 15px;">${escapeHTML(request.userName || "Student")}</strong>
-                        <span class="muted" style="font-size: 13px;">(${escapeHTML(request.location || "Campus")} • ${escapeHTML(request.room || "")})</span>
-                    </div>
-                    <span class="triage-severity ${insight.triageLevel === 'Immediate SOS' || insight.triageLevel === 'Urgent' ? 'severity-emergency' : 'severity-mild'}">
-                        ● ${escapeHTML(insight.triageLevel || "Standard")}
-                    </span>
-                </div>
-
-                <div style="background: var(--background); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px;">
-                    <span class="muted" style="font-size: 12px; font-weight: 700; text-transform: uppercase;">Reported Condition:</span>
-                    <p style="margin: 4px 0 0 0; font-size: 13.5px;">${escapeHTML(request.description || "No description provided.")}</p>
-                </div>
-
-                <div>
-                    <h4 style="font-size: 13.5px; margin-bottom: 6px; color: var(--primary); display:flex; align-items:center; gap:6px;">
-                        <svg class="icon" aria-hidden="true"><use href="#icon-package"></use></svg> Recommended Equipment / First-Aid Kit to Bring:
-                    </h4>
-                    <ul style="padding-left: 20px; font-size: 13px; line-height: 1.5; margin: 0; list-style:none;">
-                        ${kitList}
-                    </ul>
-                </div>
-
-                <div>
-                    <h4 style="font-size: 13.5px; margin-bottom: 6px; color: var(--text); display:flex; align-items:center; gap:6px;">
-                        <svg class="icon" aria-hidden="true"><use href="#icon-clipboard"></use></svg> Responder Protocol on Scene:
-                    </h4>
-                    <ol style="padding-left: 20px; font-size: 13px; line-height: 1.5; margin: 0; list-style:none;">
-                        ${actionList}
-                    </ol>
-                </div>
-
-                <div style="background: var(--warning-light); color: var(--warning-dark); border-radius: var(--radius-md); padding: 10px 12px; font-size: 12.5px; display:flex; align-items:center; gap:6px;">
-                    <svg class="icon icon-warning" aria-hidden="true"><use href="#icon-alert"></use></svg> <strong>Escalation Protocol:</strong> ${escapeHTML(insight.escalationAdvice || "Escalate to 108 if condition deteriorates.")}
-                </div>
-            </div>
-        `;
-
-        if (actionBtn && (request.status === "pending" || !request.status)) {
-            actionBtn.style.display = "inline-block";
-            actionBtn.textContent = "Accept & Dispatch Responder";
-            actionBtn.onclick = () => {
-                updateRequest(requestId, "accepted");
-                closeAdminAiModal();
-            };
-        }
-    } catch (err) {
-        body.innerHTML = `
-            <div style="text-align: center; padding: 20px;">
-                <p style="color: var(--danger);">Unable to generate AI incident insight at this moment.</p>
-                <p class="muted" style="font-size: 13px;">Follow standard REC campus first aid protocol.</p>
-            </div>
-        `;
-    }
-}
-
-async function openAdminAiShiftReport() {
-    const modal = document.getElementById("adminAiModal");
-    const title = document.getElementById("adminAiModalTitle");
-    const body = document.getElementById("adminAiModalBody");
-    const actionBtn = document.getElementById("adminAiModalActionBtn");
-
-    if (!modal || !body) return;
-
-    if (title) title.textContent = "Executive Campus Incident Shift Briefing";
-    if (actionBtn) actionBtn.style.display = "none";
-
-    body.innerHTML = `
-        <div style="text-align: center; padding: 24px;">
-            <div style="font-size: 28px; animation: spin 1.5s linear infinite; display: inline-block;">
-                <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
-            </div>
-            <h3 style="font-size: 15px; margin: 12px 0 4px 0;">Google Gemini AI compiling campus shift report...</h3>
-            <p class="muted" style="font-size: 13px;">Analyzing all incident tickets, college hotspots, and priority cases.</p>
-        </div>
-    `;
-
-    modal.classList.add("active");
-
-    try {
-        const report = await GeminiService.generateCampusShiftSummary(allAdminRequests);
-        body.innerHTML = `
-            <div class="ai-shift-report-content" style="font-size: 13.5px; line-height: 1.6; color: var(--text);">
-                ${formatAdminAiMarkdown(report)}
-            </div>
-            <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--text-muted); display:flex; justify-content:space-between; align-items:center;">
-                <span>REC MedAssist Incident Engine • Command Center</span>
-                <button type="button" class="admin-btn" style="padding:4px 10px; font-size:11px;" onclick="openAdminAiShiftReport()">
-                    <svg class="icon" aria-hidden="true"><use href="#icon-refresh"></use></svg> Refresh Briefing
-                </button>
-            </div>
-        `;
-    } catch (err) {
-        console.error("Shift briefing compilation error:", err);
-        body.innerHTML = `
-            <div style="text-align: center; padding: 20px;">
-                <p style="color:var(--danger); margin-bottom: 8px;">Incident shift report temporarily unavailable.</p>
-                <button type="button" class="admin-btn" onclick="openAdminAiShiftReport()">Try Again</button>
-            </div>
-        `;
-    }
-}
-
-function closeAdminAiModal() {
-    const modal = document.getElementById("adminAiModal");
-    if (modal) modal.classList.remove("active");
-}
-
-function formatAdminAiMarkdown(text) {
-    if (!text) return "";
-    let formatted = escapeHTML(text);
-    formatted = formatted.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
-    formatted = formatted.replace(/### (.*?)\n/g, "<h3 style='font-size:15px;margin:12px 0 4px 0;color:var(--primary);'>$1</h3>");
-    formatted = formatted.replace(/## (.*?)\n/g, "<h2 style='font-size:16px;margin:14px 0 6px 0;color:var(--primary);'>$1</h2>");
-    formatted = formatted.replace(/^\s*[\-\*]\s+(.+)$/gm, "<li>$1</li>");
-    formatted = formatted.replace(/(<li>.*<\/li>)/gs, "<ul style='padding-left:20px;margin:4px 0;'>$1</ul>");
-    formatted = formatted.replace(/\n\n/g, "<br><br>").replace(/\n/g, "<br>");
-    return formatted;
 }

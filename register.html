@@ -28,7 +28,7 @@
         })();
     </script>
 
-    <link rel="stylesheet" href="style.css?v=medassist-layout-v2">
+    <link rel="stylesheet" href="style.css?v=data-cleanup-v1">
 
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -441,7 +441,7 @@
                     <input
                         id="regResidenceDetails"
                         type="text"
-                        placeholder="e.g. Hostel H-2 (Aryabhatta), Room 214"
+                        placeholder="Enter hostel and room details"
                         maxlength="120"
                         required>
                 </div>
@@ -519,9 +519,7 @@
                 </div>
 
                 <p class="muted" id="regOtpHint">
-                    Enter the code configured for this test number
-                    in Firebase Console, or the SMS code received
-                    on a real number.
+                    Enter the verification code sent to your mobile number.
                 </p>
 
                 <button
@@ -607,9 +605,6 @@
             <a href="tel:108" class="footer-link">
                 <svg class="icon" aria-hidden="true"><use href="#icon-ambulance"></use></svg> 108 Medical Ambulance
             </a>
-            <a href="tel:05352702812" class="footer-link">
-                <svg class="icon" aria-hidden="true"><use href="#icon-phone"></use></svg> Campus Desk: 0535-2702812
-            </a>
         </nav>
 
         <nav class="footer-column" aria-label="Legal & Privacy">
@@ -693,9 +688,9 @@
 </svg>
 
 <script src="assets/icons.js"></script>
-<script src="firebase-config.js?v=firebase-phone-auth-v2"></script>
-<script src="colleges.js?v=college-directory-v3"></script>
-<script src="register.js?v=student-only-registration-v4"></script>
+<script src="firebase-init.js?v=firebase-init-v1"></script>
+<script src="colleges.js?v=data-cleanup-v1"></script>
+<script src="register.js?v=data-cleanup-v1"></script>
 <script>
     if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {

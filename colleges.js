@@ -10,11 +10,7 @@ const COLLEGE_DIRECTORY = [
         shortName: "REC Bijnor",
         affiliation: "Dr. A.P.J. Abdul Kalam Technical University (AKTU)",
         state: "Uttar Pradesh",
-        type: "Government Engineering College",
-        defaultEmergencyPhone: "+91 8787260787",
-        dispensaryLocation: "Admin Block Ground Floor",
-        ambulanceContact: "108",
-        policeContact: "112"
+        type: "Government Engineering College"
     },
     {
         id: "rec_gonda",

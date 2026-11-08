@@ -109,76 +109,6 @@ function initNetworkMonitor() {
 }
 
 // ========================================
-// STUDENT COORDINATORS (Emergency Call)
-// ========================================
-
-const STUDENT_COORDINATORS = [
-    {
-        name: "Kranti Yadav",
-        role: "Student Coordinator",
-        phone: "8787260787"
-    },
-    {
-        name: "Vinay Kumar",
-        role: "Student Coordinator",
-        phone: "9453310413"
-    }
-];
-
-// ========================================
-// CAMPUS DISPENSARY INVENTORY DIRECTORY
-// ========================================
-
-const DISPENSARY_INVENTORY = [
-    { name: "Paracetamol 500mg", type: "Pain & Fever Tablet", stock: "in", info: "Packets available at counter" },
-    { name: "ORS Electrolyte Powder", type: "Rehydration Sachet", stock: "in", info: "Multiple sachets ready" },
-    { name: "Betadine Antiseptic Solution", type: "Wound Cleanser (100ml)", stock: "in", info: "Dressing station" },
-    { name: "Sterile Gauze & Bandage", type: "First Aid Dressing", stock: "in", info: "Rolls & cotton swabs ready" },
-    { name: "Salbutamol Inhaler (100mcg)", type: "Asthma Emergency", stock: "in", info: "Health centre emergency kit" },
-    { name: "Digene / Gelusil", type: "Antacid Tablets", stock: "in", info: "Acidity & heartburn relief" },
-    { name: "Volini Pain Relief Spray", type: "Sprain & Muscle Relief", stock: "low", info: "Limited stock available" },
-    { name: "Burnol Antiseptic Cream", type: "Burn Relief Ointment", stock: "in", info: "Minor burn application" },
-    { name: "Digital Pulse Oximeter", type: "SpO2 & Pulse Check", stock: "in", info: "Available at desk" },
-    { name: "BP Monitor (Sphygmomanometer)", type: "Blood Pressure Vitals", stock: "in", info: "Duty room checkup" }
-];
-
-function renderDispensaryItems(items = DISPENSARY_INVENTORY) {
-    const grid = document.getElementById("dispensaryGrid");
-    if (!grid) return;
-
-    if (!items.length) {
-        grid.innerHTML = '<p class="muted" style="grid-column: 1 / -1; text-align: center; padding: 20px;">No matching medicines found in dispensary stock.</p>';
-        return;
-    }
-
-    grid.innerHTML = items.map(item => `
-        <div class="inventory-card">
-            <div>
-                <h4>${escapeHTML(item.name)}</h4>
-                <p>${escapeHTML(item.type)} • <span class="muted">${escapeHTML(item.info)}</span></p>
-            </div>
-            <span class="stock-pill ${item.stock === 'in' ? 'stock-in' : 'stock-low'}">
-                ${item.stock === 'in' ? 'In Stock' : 'Low Stock'}
-            </span>
-        </div>
-    `).join("");
-}
-
-function filterDispensaryItems(query) {
-    const q = (query || "").trim().toLowerCase();
-    if (!q) {
-        renderDispensaryItems(DISPENSARY_INVENTORY);
-        return;
-    }
-    const filtered = DISPENSARY_INVENTORY.filter(item =>
-        item.name.toLowerCase().includes(q) ||
-        item.type.toLowerCase().includes(q) ||
-        item.info.toLowerCase().includes(q)
-    );
-    renderDispensaryItems(filtered);
-}
-
-// ========================================
 // MEDASSIST AI - SYMPTOM TRIAGE KNOWLEDGE
 // ========================================
 
@@ -323,14 +253,19 @@ function selectTriageSymptom(key) {
     const input = document.getElementById("aiSymptomInput");
     if (input) input.value = localData.title;
 
-    renderTriageResult(localData);
+    renderTriageResult({ ...localData, source: "local" });
 
     // Optionally request richer AI advice in the background if online
     if (window.GeminiService && navigator.onLine) {
         showAiTriageLoadingBadge(true);
         GeminiService.analyzeTriageSymptom(localData.title)
             .then(aiData => {
-                if (aiData) renderTriageResult(aiData);
+                if (aiData) {
+                    renderTriageResult(aiData);
+                    if (aiData.source === "fallback") {
+                        showToast("AI service unavailable", "Showing local safety guidance. Contact campus medical staff for assessment.", "warning");
+                    }
+                }
             })
             .catch(err => {
                 console.warn("Background AI triage refinement skipped:", err);
@@ -366,7 +301,7 @@ async function handleAiQuerySubmit() {
                 </div>
                 <div>
                     <h3 style="font-size: 15px; margin: 0 0 4px 0;">Google Gemini AI is analyzing clinical severity...</h3>
-                    <p class="muted" style="margin: 0; font-size: 13px;">Evaluating campus triage protocols, first-aid steps, and dispensary inventory.</p>
+                    <p class="muted" style="margin: 0; font-size: 13px;">Evaluating symptom severity and general first-aid guidance.</p>
                 </div>
             </div>
             <div class="ai-loading-bars">
@@ -384,13 +319,12 @@ async function handleAiQuerySubmit() {
     }
 
     try {
-        let aiData;
-        if (window.GeminiService) {
-            aiData = await GeminiService.analyzeTriageSymptom(query);
-        } else {
-            aiData = GeminiService.localTriageFallback(query);
-        }
+        if (!window.GeminiService) throw new Error("AI service is unavailable.");
+        const aiData = await GeminiService.analyzeTriageSymptom(query);
         renderTriageResult(aiData, query);
+        if (aiData.source === "fallback") {
+            showToast("AI service unavailable", "Showing local safety guidance. Contact campus medical staff for assessment.", "warning");
+        }
     } catch (error) {
         console.error("AI Triage Error:", error);
         const fallback = window.GeminiService ? GeminiService.localTriageFallback(query) : null;
@@ -423,25 +357,6 @@ function renderTriageResult(data, originalQuery = "") {
     const isUrgentOrEmergency = data.severity === 'emergency' || data.severity === 'urgent';
     const requestPriority = isUrgentOrEmergency ? 'urgent' : 'normal';
 
-    let dispensaryHtml = "";
-    if (data.dispensaryMedicines && data.dispensaryMedicines.length) {
-        dispensaryHtml = `
-            <div class="triage-dispensary-box">
-                <div class="triage-dispensary-header">
-                    <svg aria-hidden="true" style="width:16px;height:16px;"><use href="#medical"></use></svg>
-                    <strong>Campus Dispensary Stock Matches:</strong>
-                </div>
-                <div class="triage-dispensary-chips">
-                    ${data.dispensaryMedicines.map(med => `
-                        <span class="dispensary-match-pill" onclick="searchDispensaryItem('${escapeHTML(med)}')">
-                            <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-package"></use></svg> ${escapeHTML(med)} <small>(Check stock)</small>
-                        </span>
-                    `).join("")}
-                </div>
-            </div>
-        `;
-    }
-
     const requestSummaryNote = `${data.title}. ${data.summary || ''} (AI Triage: ${severityLabel})`;
 
     resultArea.innerHTML = `
@@ -449,7 +364,7 @@ function renderTriageResult(data, originalQuery = "") {
             <div class="triage-result-header">
                 <div>
                     <div style="display:flex; align-items:center; gap: 8px;">
-                        <span class="ai-badge-mini"><svg class="icon" aria-hidden="true"><use href="#icon-sparkles"></use></svg> Gemini Clinical Triage</span>
+                        <span class="ai-badge-mini"><svg class="icon" aria-hidden="true"><use href="#icon-sparkles"></use></svg> ${data.source === "ai" ? "Gemini Clinical Triage" : "Local Safety Guidance"}</span>
                         <span id="aiTriageRefiningBadge" style="display:none; font-size: 11px; color: var(--primary);">Updating...</span>
                     </div>
                     <h3 style="font-size: 17px; margin-top: 4px; margin-bottom: 3px; font-weight: 700;">${escapeHTML(data.title)}</h3>
@@ -481,7 +396,7 @@ function renderTriageResult(data, originalQuery = "") {
                 </div>
             </div>
 
-            ${dispensaryHtml}
+
 
             <div class="triage-action-bar">
                 <button
@@ -496,9 +411,9 @@ function renderTriageResult(data, originalQuery = "") {
                     type="button"
                     class="secondary-btn"
                     style="padding: 10px 16px; font-size: 13px;"
-                    onclick="document.getElementById('dispensarySection')?.scrollIntoView({behavior: 'smooth'})"
+                    onclick="document.getElementById('myRequestsSection')?.scrollIntoView({behavior: 'smooth'})"
                 >
-                    Check Dispensary Medicines
+                    View Request Status
                 </button>
             </div>
 
@@ -519,7 +434,7 @@ function renderTriageResult(data, originalQuery = "") {
 
             <div class="triage-ai-footer-note" style="display:flex; align-items:center; gap:6px;">
                 <svg class="icon icon-primary" style="flex-shrink:0;"><use href="#icon-sparkles"></use></svg>
-                <em>Emergency Triage Assessment by Google Gemini AI. Always consult the on-duty campus medical officer for formal medical diagnosis.</em>
+                <em>${data.source === "ai" ? "AI-generated triage guidance. Always consult the on-duty campus medical officer for formal medical diagnosis." : "AI service unavailable; this is general local guidance, not an AI assessment. Consult the on-duty campus medical officer."}</em>
             </div>
         </div>
     `;
@@ -531,20 +446,6 @@ function renderTriageResult(data, originalQuery = "") {
 function showAiTriageLoadingBadge(show) {
     const badge = document.getElementById("aiTriageRefiningBadge");
     if (badge) badge.style.display = show ? "inline" : "none";
-}
-
-function searchDispensaryItem(itemName) {
-    const dispInput = document.getElementById("dispensarySearchInput");
-    const dispSection = document.getElementById("dispensarySection");
-    if (dispInput) {
-        dispInput.value = itemName.split(" ")[0]; // First keyword, e.g. Paracetamol or ORS
-        if (typeof handleDispensarySearch === "function") {
-            handleDispensarySearch(dispInput.value);
-        }
-    }
-    if (dispSection) {
-        dispSection.scrollIntoView({ behavior: "smooth" });
-    }
 }
 
 async function handleTriageFollowUpSubmit() {
@@ -565,16 +466,21 @@ async function handleTriageFollowUpSubmit() {
 
     try {
         const context = currentTriageData ? `Regarding: ${currentTriageData.title}. Question: ${question}` : question;
-        const answer = await GeminiService.askGeminiMedicalAssistant(context);
+        const response = await GeminiService.askGeminiMedicalAssistant(context);
         resultBox.innerHTML = `
             <div class="followup-answer-card">
-                <strong><svg class="icon" aria-hidden="true"><use href="#icon-sparkles"></use></svg> AI Medical Guidance:</strong>
-                <div style="margin-top: 6px; line-height: 1.5;">${formatAiMarkdown(answer)}</div>
+                <strong><svg class="icon" aria-hidden="true"><use href="#icon-sparkles"></use></svg> ${response.source === "ai" ? "AI Medical Guidance" : "Local Safety Guidance"}</strong>
+                ${response.source === "fallback" ? '<p class="muted" style="margin:6px 0 0;">AI service unavailable. Consult campus medical staff for assessment.</p>' : ""}
+                <div style="margin-top: 6px; line-height: 1.5;">${formatAiMarkdown(response.answer)}</div>
             </div>
         `;
+        if (response.source === "fallback") {
+            showToast("AI service unavailable", "Showing local safety guidance.", "warning");
+        }
         if (input) input.value = "";
     } catch (err) {
-        resultBox.innerHTML = `<p style="color: var(--danger); font-size: 13px;">Could not retrieve answer. Please ask the on-duty campus medical staff.</p>`;
+        console.error("AI follow-up request failed:", err);
+        resultBox.innerHTML = `<p style="color: var(--danger); font-size: 13px;">AI service unavailable. Please ask the on-duty campus medical staff.</p>`;
     }
 }
 
@@ -606,7 +512,8 @@ async function enhanceCurrentRequestDescription() {
             showToast("Description Enhanced", "Google Gemini structured your emergency details.", "success");
         }
     } catch (err) {
-        showToast("AI Busy", "Could not enhance text at this time.", "info");
+        console.warn("AI request enhancement failed:", err);
+        showToast("AI service unavailable", "Your request is unchanged. Please try again later.", "warning");
     } finally {
         if (btn) {
             btn.disabled = false;
@@ -681,12 +588,12 @@ async function submitAiChatMessage() {
     try {
         const response = await GeminiService.askGeminiMedicalAssistant(query, aiChatHistory);
         aiChatHistory.push({ role: "user", text: query });
-        aiChatHistory.push({ role: "model", text: response });
+        aiChatHistory.push({ role: "model", text: response.answer });
 
         const typingEl = document.getElementById(typingId);
         if (typingEl) typingEl.remove();
 
-        appendChatBubble("model", response);
+        appendChatBubble("model", response.answer, response.source);
     } catch (error) {
         const typingEl = document.getElementById(typingId);
         if (typingEl) typingEl.remove();
@@ -696,14 +603,14 @@ async function submitAiChatMessage() {
             "Please rest in a safe area and request campus medical assistance or contact emergency helplines (112 / 108).";
         aiChatHistory.push({ role: "user", text: query });
         aiChatHistory.push({ role: "model", text: fallback });
-        appendChatBubble("model", fallback);
+        appendChatBubble("model", fallback, "fallback");
     } finally {
         if (sendBtn) sendBtn.disabled = false;
         container.scrollTop = container.scrollHeight;
     }
 }
 
-function appendChatBubble(role, text) {
+function appendChatBubble(role, text, source = "ai") {
     const container = document.getElementById("aiChatMessages");
     if (!container) return;
 
@@ -716,6 +623,7 @@ function appendChatBubble(role, text) {
                 <svg aria-hidden="true" style="width: 14px; height: 14px;"><use href="#icon-sparkles"></use></svg>
             </div>
             <div class="ai-bubble-content">
+                ${source === "fallback" ? '<p class="muted" style="margin:0 0 6px;">AI service unavailable. Showing local safety guidance; consult campus medical staff.</p>' : ""}
                 ${formatAiMarkdown(text)}
             </div>
         `;
@@ -874,39 +782,49 @@ async function dispatchInstantSos() {
     const modal = document.getElementById("sosCountdownModal");
     if (modal) modal.classList.remove("active");
 
-    showToast("Emergency Dispatched", "Campus coordinators and emergency team alerted!", "error", 6000);
     playAudioBeep(1100, 0.4, "sawtooth");
 
-    // Open coordinator call modal for immediate phone support
+    // Keep official emergency phone access available while submitting the request.
     openEmergency();
 
-    // Auto-create urgent emergency request in Firestore
-    if (currentUser && currentUserData) {
-        try {
-            const studentUserId = (currentUserData && currentUserData.uid) || localStorage.getItem("medassist-user-id") || currentUser.uid;
-            await db.collection("medical_requests").add({
-                userId: studentUserId,
-                sessionUid: currentUser.uid,
-                userName: currentUserData.name || currentUser.displayName || "User",
-                collegeId: currentUserData.collegeId || "",
-                phone: currentUserData.phone || "",
-                role: currentUserData.role || "Student",
-                bloodGroup: userHealthProfile.bloodGroup || currentUserData.bloodGroup || "",
-                allergies: userHealthProfile.allergies || currentUserData.allergies || "",
-                emergencyContact: userHealthProfile.emergencyContactPhone || currentUserData.emergencyContactPhone || "",
-                requestType: "Emergency Assistance",
-                location: "Hostel / Academic Area (SOS 1-Tap Trigger)",
-                room: "Immediate Location Tracking Requested",
-                description: "CRITICAL 1-TAP SOS TRIGGERED. Immediate responder dispatch required.",
-                priority: "urgent",
-                status: "pending",
-                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-            });
-            loadMyRequests();
-        } catch (e) {
-            console.error("SOS Firestore error:", e);
-        }
+    if (!currentUser || !currentUserData) {
+        showToast("SOS request not sent", "Your account is not ready. Call 112 or 108 if you need immediate assistance.", "error", 7000);
+        return;
+    }
+
+    try {
+        const studentUserId = currentUserData.uid || currentUser.uid;
+        const requestRef = db.collection("medical_requests").doc();
+        const batch = db.batch();
+        batch.set(requestRef, {
+            userId: studentUserId,
+            sessionUid: currentUser.uid,
+            clinicalDataSeparated: true,
+            userName: currentUserData.name || currentUser.displayName || "",
+            collegeId: currentUserData.collegeId || "",
+            phone: currentUserData.phone || "",
+            role: currentUserData.role || "",
+            requestType: "Emergency Assistance",
+            location: "Location not provided",
+            room: "",
+            priority: "urgent",
+            status: "pending",
+            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        batch.set(db.collection("clinical_reviews").doc(requestRef.id), {
+            requestId: requestRef.id,
+            userId: studentUserId,
+            sessionUid: currentUser.uid,
+            description: "Student triggered an SOS request. Contact the student to confirm their exact location and condition.",
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        await batch.commit();
+        loadMyRequests();
+        showToast("SOS request submitted", "Your request is in the campus response queue. Share your exact location with responders. Call 112 or 108 for immediate danger.", "error", 7000);
+    } catch (error) {
+        console.error("SOS request submission failed:", error);
+        showToast("SOS request not sent", "We could not submit your request. Call 112 or 108 for immediate assistance.", "error", 7000);
     }
 }
 
@@ -914,9 +832,11 @@ async function dispatchInstantSos() {
 // STUDENT MEDICAL ID (HEALTH PASSPORT)
 // ========================================
 
-function openMedicalPassport() {
+async function openMedicalPassport() {
     const modal = document.getElementById("medicalPassportModal");
     if (!modal) return;
+
+    await loadSavedHealthProfile({ showErrors: true });
 
     // Prepopulate
     const contactName = document.getElementById("emergencyContactName");
@@ -1232,32 +1152,54 @@ async function handleSavePastReport() {
         uploadedAt: new Date().toISOString()
     };
 
-    userPastReports.unshift(newReportRecord);
-
     const targetUid = getCurrentProfileUid();
-
-    // Save locally
-    try {
-        localStorage.setItem(`rec_user_past_reports_${targetUid}`, JSON.stringify(userPastReports));
-    } catch (e) {
-        console.warn("Local storage write notice:", e);
+    if (!currentUser || !targetUid) {
+        showToast("Report not saved", "Your account is not ready. Please sign in again and retry.", "error");
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.textContent = "Save to Health Passport";
+        }
+        return;
     }
 
-    // Save to Firestore medical_profiles
     try {
-        await db.collection("medical_profiles").doc(targetUid).set({
-            userId: targetUid,
+        const profileRef = db.collection("medical_profiles").doc(targetUid);
+        const profileDoc = await profileRef.get();
+        if (!profileDoc.exists && targetUid !== currentUser.uid) {
+            throw new Error("Medical profile cannot be created for this account.");
+        }
+
+        await profileRef.set({
+            ...(!profileDoc.exists ? { userId: targetUid } : {}),
             name: currentUserData?.name || currentUser?.displayName || "Student",
             collegeId: currentUserData?.collegeId || "",
             userReports: firebase.firestore.FieldValue.arrayUnion(newReportRecord),
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
-    } catch (fsErr) {
-        console.warn("Firestore userReports sync notice:", fsErr);
+    } catch (error) {
+        console.error("Medical report upload failed:", error);
+        showToast("Report not saved", "We could not save this report to your Medical ID. Check your connection and try again.", "error");
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.textContent = "Save to Health Passport";
+        }
+        return;
     }
 
-    // If report has an allergy tag and health profile has none, offer to update health profile
-    if (conditionTag && (!userHealthProfile.allergies || userHealthProfile.allergies.toLowerCase() === "none")) {
+    userPastReports.unshift(newReportRecord);
+    let localSaveFailed = false;
+    try {
+        localStorage.setItem(`rec_user_past_reports_${targetUid}`, JSON.stringify(userPastReports));
+    } catch (error) {
+        localSaveFailed = true;
+        console.warn("Medical report saved remotely, but the local cache could not be updated:", error);
+    }
+
+    const allergyTagNeedsSave = Boolean(
+        conditionTag &&
+        (!userHealthProfile.allergies || userHealthProfile.allergies.toLowerCase() === "none")
+    );
+    if (allergyTagNeedsSave) {
         userHealthProfile.allergies = conditionTag;
         const allergiesInput = document.getElementById("healthAllergies");
         if (allergiesInput) allergiesInput.value = conditionTag;
@@ -1272,32 +1214,57 @@ async function handleSavePastReport() {
         saveBtn.textContent = "Save to Health Passport";
     }
 
-    showToast("Medical Report Saved", "Uploaded report added to your Health Passport.", "success");
+    if (allergyTagNeedsSave) {
+        showToast("Report saved", "Save the Medical ID form to persist its allergy tag.", "warning");
+    } else if (localSaveFailed) {
+        showToast("Medical Report Saved", "The report is saved to your account; its local cache could not be updated.", "warning");
+    } else {
+        showToast("Medical Report Saved", "Uploaded report added to your Health Passport.", "success");
+    }
 }
 
 async function deletePastReport(reportId) {
     if (!confirm("Are you sure you want to remove this medical report from your Health Passport?")) return;
 
-    userPastReports = userPastReports.filter(r => r.id !== reportId);
     const targetUid = getCurrentProfileUid();
-
-    try {
-        localStorage.setItem(`rec_user_past_reports_${targetUid}`, JSON.stringify(userPastReports));
-    } catch (e) {}
-
-    try {
-        await db.collection("medical_profiles").doc(targetUid).set({
-            userId: targetUid,
-            userReports: userPastReports,
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
-    } catch (e) {
-        console.warn("Could not delete from Firestore:", e);
+    if (!currentUser || !targetUid) {
+        showToast("Report not removed", "Your account is not ready. Please sign in again and retry.", "error");
+        return;
     }
 
+    let updatedReports;
+    try {
+        const profileRef = db.collection("medical_profiles").doc(targetUid);
+        const profileDoc = await profileRef.get();
+        if (!profileDoc.exists) throw new Error("Medical profile was not found.");
+        const savedReports = profileDoc.data()?.userReports;
+        updatedReports = (Array.isArray(savedReports) ? savedReports : userPastReports)
+            .filter(report => report.id !== reportId);
+        await profileRef.set({
+            userReports: updatedReports,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+    } catch (error) {
+        console.error("Medical report removal failed:", error);
+        showToast("Report not removed", "We could not remove this report from your Medical ID. Check your connection and try again.", "error");
+        return;
+    }
+
+    userPastReports = updatedReports;
+    let localSaveFailed = false;
+    try {
+        localStorage.setItem(`rec_user_past_reports_${targetUid}`, JSON.stringify(userPastReports));
+    } catch (error) {
+        localSaveFailed = true;
+        console.warn("Medical report removed remotely, but the local cache could not be updated:", error);
+    }
     renderPassportUserReportsList();
     populateRequestAttachedReportsDropdown();
-    showToast("Report Removed", "Document removed from your Health Passport.", "info");
+    showToast(
+        localSaveFailed ? "Report removed" : "Report Removed",
+        localSaveFailed ? "The report is removed from your account; its local cache could not be updated." : "Document removed from your Health Passport.",
+        localSaveFailed ? "warning" : "info"
+    );
 }
 
 // ----------------------------------------
@@ -1374,107 +1341,133 @@ async function saveMedicalPassport(event) {
 
     const blood = document.getElementById("healthBloodGroup")?.value.trim() || "";
     const name = document.getElementById("emergencyContactName")?.value.trim() || "";
-    const phone = document.getElementById("emergencyContactPhone")?.value.trim() || "";
+    const rawPhone = document.getElementById("emergencyContactPhone")?.value.trim() || "";
+    const phone = rawPhone.replace(/[\s().-]/g, "");
     const allergies = document.getElementById("healthAllergies")?.value.trim() || "";
     const conditions = document.getElementById("healthConditions")?.value.trim() || "";
+    const profileUid = getCurrentProfileUid();
+    const saveButton = document.getElementById("savePassportBtn");
 
-    userHealthProfile = {
-        ...userHealthProfile,
+    if (!currentUser || !profileUid) {
+        showToast("Medical ID not saved", "Your account is not ready. Please sign in again and retry.", "error");
+        return;
+    }
+
+    if (!name || !/^\+?\d{7,15}$/.test(phone)) {
+        showToast("Check emergency contact", "Enter a contact name and a valid phone number with 7 to 15 digits.", "warning");
+        document.getElementById("emergencyContactPhone")?.focus();
+        return;
+    }
+
+    if (saveButton) {
+        saveButton.disabled = true;
+        saveButton.textContent = "Saving...";
+    }
+
+    const healthData = {
         bloodGroup: blood,
         emergencyContactName: name,
         emergencyContactPhone: phone,
-        allergies: allergies,
-        conditions: conditions
+        allergies,
+        conditions
     };
 
-    // Save to localStorage
-    localStorage.setItem(`rec_health_passport_${getCurrentProfileUid()}`, JSON.stringify(userHealthProfile));
-
-    // Update in Firestore users collection
-    if (currentUser) {
+    try {
+        userHealthProfile = { ...userHealthProfile, ...healthData };
+        let localSaveFailed = false;
         try {
-            await db.collection("users").doc(getCurrentProfileUid()).update({
-                bloodGroup: blood,
-                emergencyContactName: name,
-                emergencyContactPhone: phone,
-                allergies: allergies,
-                conditions: conditions,
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-            });
-        } catch (e) {
-            console.warn("Could not save health passport to Firestore directly:", e);
+            localStorage.setItem(`rec_health_passport_${profileUid}`, JSON.stringify(userHealthProfile));
+        } catch (error) {
+            localSaveFailed = true;
+            console.warn("Medical ID saved remotely, but the local cache could not be updated:", error);
         }
 
-        // Also sync to medical_profiles collection for Medical Officer review
+        let medicalProfileSyncFailed = false;
         try {
-            await db.collection("medical_profiles").doc(getCurrentProfileUid()).set({
-                userId: getCurrentProfileUid(),
+            const medicalProfileRef = db.collection("medical_profiles").doc(profileUid);
+            const medicalProfile = await medicalProfileRef.get();
+            const medicalProfileData = {
                 name: currentUserData?.name || currentUser.displayName || "",
                 collegeId: currentUserData?.collegeId || "",
-                bloodGroup: blood,
-                emergencyContactName: name,
-                emergencyContactPhone: phone,
-                allergies: allergies,
-                conditions: conditions,
+                ...healthData,
                 userReports: userPastReports,
                 updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-            }, { merge: true });
-        } catch (mErr) {
-            console.warn("Could not sync to medical_profiles:", mErr);
+            };
+            if (!medicalProfile.exists) medicalProfileData.userId = profileUid;
+            await medicalProfileRef.set(medicalProfileData, { merge: true });
+        } catch (error) {
+            medicalProfileSyncFailed = true;
+            console.warn("Medical ID saved to the user profile, but its medical review copy could not be synced:", error);
+        }
+
+        updateHealthBadgeDisplay();
+        populateRequestAttachedReportsDropdown();
+        closeMedicalPassport();
+
+        if (localSaveFailed || medicalProfileSyncFailed) {
+            showToast("Medical ID saved", "Your profile is saved. The Medical Officer view may need a refresh.", "warning");
+        } else {
+            showToast("Medical ID saved", "Your emergency health profile has been updated.", "success");
+        }
+    } catch (error) {
+        console.error("Medical ID save failed:", error);
+        showToast("Medical ID not saved", "We could not save your profile. Check your connection and permissions, then retry.", "error");
+    } finally {
+        if (saveButton) {
+            saveButton.disabled = false;
+            saveButton.textContent = "Save Medical ID";
         }
     }
-
-    updateHealthBadgeDisplay();
-    populateRequestAttachedReportsDropdown();
-    closeMedicalPassport();
-    showToast("Medical ID Saved", "Your emergency health profile has been updated.", "success");
 }
 
-async function loadSavedHealthProfile() {
-    if (!currentUser) return;
-
-    // First try localStorage
+async function loadSavedHealthProfile({ showErrors = false } = {}) {
+    if (!currentUser) return false;
     const profileUid = getCurrentProfileUid();
-    const local = localStorage.getItem(`rec_health_passport_${profileUid}`);
-    if (local) {
-        try {
-            userHealthProfile = { ...userHealthProfile, ...JSON.parse(local) };
-        } catch (e) {}
+    if (!profileUid) return false;
+
+    let remoteLoadFailed = false;
+    const profileFields = [
+        "bloodGroup",
+        "emergencyContactName",
+        "emergencyContactPhone",
+        "allergies",
+        "conditions"
+    ];
+    try {
+        const local = localStorage.getItem(`rec_health_passport_${profileUid}`);
+        if (local) userHealthProfile = { ...userHealthProfile, ...JSON.parse(local) };
+        const localReports = localStorage.getItem(`rec_user_past_reports_${profileUid}`);
+        if (localReports) {
+            const parsedReports = JSON.parse(localReports);
+            if (Array.isArray(parsedReports)) userPastReports = parsedReports;
+        }
+    } catch (error) {
+        console.warn("Could not load the saved Medical ID cache:", error);
     }
 
-    // Merge with Firestore profile if present
-    if (currentUserData) {
-        if (currentUserData.bloodGroup) userHealthProfile.bloodGroup = currentUserData.bloodGroup;
-        if (currentUserData.emergencyContactName) userHealthProfile.emergencyContactName = currentUserData.emergencyContactName;
-        if (currentUserData.emergencyContactPhone) userHealthProfile.emergencyContactPhone = currentUserData.emergencyContactPhone;
-        if (currentUserData.allergies) userHealthProfile.allergies = currentUserData.allergies;
-        if (currentUserData.conditions) userHealthProfile.conditions = currentUserData.conditions;
-    }
-
-    // Load past reports from localStorage first for instant rendering
-    const localPast = localStorage.getItem(`rec_user_past_reports_${profileUid}`);
-    if (localPast) {
-        try { userPastReports = JSON.parse(localPast); } catch (e) {}
-    }
-
-    // Load verified reports & userReports from medical_profiles/{currentUser.uid}
     try {
         const medDoc = await db.collection("medical_profiles").doc(profileUid).get();
         if (medDoc.exists) {
             const medData = medDoc.data() || {};
-            if (medData.bloodGroup) userHealthProfile.bloodGroup = medData.bloodGroup;
-            if (medData.allergies) userHealthProfile.allergies = medData.allergies;
-            if (medData.conditions) userHealthProfile.conditions = medData.conditions;
-            userHealthProfile.reports = medData.reports || [];
-            if (Array.isArray(medData.userReports) && medData.userReports.length > 0) {
-                userPastReports = medData.userReports;
-                localStorage.setItem(`rec_user_past_reports_${profileUid}`, JSON.stringify(userPastReports));
+            for (const field of profileFields) {
+                if (Object.prototype.hasOwnProperty.call(medData, field)) {
+                    userHealthProfile[field] = medData[field] || "";
+                }
             }
+            userHealthProfile.reports = Array.isArray(medData.reports) ? medData.reports : [];
+            if (Array.isArray(medData.userReports)) userPastReports = medData.userReports;
         }
-    } catch (e) {}
+    } catch (error) {
+        remoteLoadFailed = true;
+        console.warn("Could not refresh Medical ID reports:", error);
+    }
 
     updateHealthBadgeDisplay();
     populateRequestAttachedReportsDropdown();
+    if (remoteLoadFailed && showErrors) {
+        showToast("Saved Medical ID shown", "We could not refresh from the server. Check your connection before making changes.", "warning");
+    }
+    return !remoteLoadFailed;
 }
 
 function updateHealthBadgeDisplay() {
@@ -1503,31 +1496,9 @@ let myRequestsFilter = "all";
 // ========================================
 // AUTHENTICATION & USER PROFILE
 // ========================================
-
-function applyMoDashboardView() {
-    const userName = document.getElementById("userName");
-    const userRole = document.getElementById("userRole");
-    if (userName) {
-    userName.textContent = currentUserData.name;
-    }
-    if (userRole) userRole.textContent = "Medical Officer";
-
-    document.body.classList.add("role-staff", "role-mo");
-
-    const docBtn = document.getElementById("clinicalPortalNavBtn");
-    if (docBtn) {
-        docBtn.style.setProperty("display", "inline-flex", "important");
-    }
-    const cmdBtn = document.getElementById("commandCenterNavBtn");
-    if (cmdBtn) {
-        cmdBtn.style.setProperty("display", "none", "important");
-    }
-
-    loadManageRequests();
-    loadMyRequests();
-    showToast("Dispensary & Services", "Viewing campus dispensary & services as Medical Officer.", "info");
-}
-
+window.addEventListener("pageshow", (event) => {
+    if (event.persisted && !auth.currentUser) window.location.replace("index.html");
+});
 
 auth.onAuthStateChanged(async (user) => {
     if (!user) {
@@ -1537,8 +1508,6 @@ auth.onAuthStateChanged(async (user) => {
 
     currentUser = user;
     initNetworkMonitor();
-    renderDispensaryItems();
-
     try {
         const verifiedPhone = user.phoneNumber || "";
         const cleanPhone = verifiedPhone.replace(/\D/g, "").slice(-10);
@@ -1578,6 +1547,14 @@ auth.onAuthStateChanged(async (user) => {
         if (currentUserData.approvalStatus === "pending") throw new Error("Your account is awaiting administrator approval.");
         if (currentUserData.approvalStatus === "rejected") throw new Error("Your registration was rejected by the administrator.");
         if (currentUserData.approvalStatus !== "approved") throw new Error("Your account is not approved for portal access.");
+        if (currentUserData.role === "Admin") {
+            window.location.replace("admin.html");
+            return;
+        }
+        if (currentUserData.role === "MedicalOfficer") {
+            window.location.replace("medical-officer.html");
+            return;
+        }
 
 // Display the exact name saved in the user's Firestore profile.
 const userName = document.getElementById("userName");
@@ -1597,10 +1574,10 @@ if (userRole) {
         // Load Student Medical Profile
         loadSavedHealthProfile();
 
-        // Enable staff, MO and admin tools / Command Center switcher
+        // Enable staff coordination controls for approved Staff accounts.
         document.body.classList.toggle(
             "role-staff",
-            currentUserData.role === "Staff" || currentUserData.role === "Admin" || currentUserData.role === "MedicalOfficer"
+            currentUserData.role === "Staff"
         );
         document.body.classList.toggle(
             "role-admin",
@@ -1611,43 +1588,32 @@ if (userRole) {
             currentUserData.role === "MedicalOfficer"
         );
 
-        // Configure portal switch buttons for current role
-        const docBtn = document.getElementById("clinicalPortalNavBtn");
-        const cmdBtn = document.getElementById("commandCenterNavBtn");
-
-        if (currentUserData.role === "MedicalOfficer") {
-            if (docBtn) docBtn.style.setProperty("display", "inline-flex", "important");
-            if (cmdBtn) cmdBtn.style.setProperty("display", "none", "important");
-        } else if (currentUserData.role === "Staff") {
-            if (cmdBtn) cmdBtn.style.setProperty("display", "inline-flex", "important");
-            if (docBtn) docBtn.style.setProperty("display", "none", "important");
-        } else if (currentUserData.role === "Admin") {
-            if (cmdBtn) cmdBtn.style.setProperty("display", "inline-flex", "important");
-            if (docBtn) docBtn.style.setProperty("display", "inline-flex", "important");
-        }
-
-        if (currentUserData.role === "Staff" || currentUserData.role === "Admin" || currentUserData.role === "MedicalOfficer") {
+        if (currentUserData.role === "Staff") {
             loadManageRequests();
         }
+        document.body.classList.remove("auth-pending");
+        document.getElementById("authLoadingState")?.remove();
 
         // Load user's request history
         loadMyRequests();
 
-        if (currentUserData.role === "Admin") {
-            showToast("Dispensary & Services", "Viewing campus services as Administrator.", "info");
-        } else if (currentUserData.role === "MedicalOfficer") {
-            showToast("Dispensary & Services", `Viewing campus dispensary & services as Medical Officer.`, "info");
-        }
-
     } catch (error) {
         console.error("Dashboard authentication error:", error);
-        showToast("Session Error", "Unable to load your account. Please log in again.", "error");
-        try {
-            await auth.signOut();
-        } catch (e) {}
-        window.location.href = "index.html";
+        showPortalAuthError(error);
     }
 });
+
+function showPortalAuthError(error) {
+    const state = document.getElementById("authLoadingState");
+    if (state) {
+        state.querySelector("[data-auth-status]").textContent =
+            error.message || "Could not verify portal access.";
+        state.classList.add("is-error");
+        const retry = state.querySelector("button");
+        if (retry) retry.hidden = false;
+    }
+    console.error("Portal access verification failed:", error);
+}
 
 // ========================================
 // ========================================
@@ -1690,6 +1656,19 @@ function openRequest(service, priority = "normal", symptomNote = "") {
     }, 100);
 }
 
+function requestCampusCallback() {
+    if (!currentUser || !currentUserData) {
+        window.location.href = "index.html#loginCard";
+        return;
+    }
+
+    openRequest("Doctor Consultation");
+    const descriptionInput = document.getElementById("requestDescription");
+    if (descriptionInput) {
+        descriptionInput.value = "Please contact me using my verified account phone number.";
+    }
+}
+
 // ========================================
 // EMERGENCY REQUEST
 // ========================================
@@ -1708,41 +1687,7 @@ function openEmergency() {
         return;
     }
 
-    renderCoordinatorCallList();
-
     modal.classList.add("active");
-}
-
-function renderCoordinatorCallList() {
-    const list = document.getElementById("coordinatorCallList");
-
-    if (!list) {
-        return;
-    }
-
-    list.innerHTML = STUDENT_COORDINATORS
-        .map(
-            (coordinator) => `
-                <a
-                    href="tel:${escapeHTML(coordinator.phone)}"
-                    class="coordinator-call-btn"
-                >
-                    <span class="coordinator-call-icon">
-                        <svg aria-hidden="true">
-                            <use href="#phone"></use>
-                        </svg>
-                    </span>
-
-                    <span>
-                        <strong>${escapeHTML(coordinator.name)}</strong>
-                        <span>
-                            Call ${escapeHTML(coordinator.role)}
-                        </span>
-                    </span>
-                </a>
-            `
-        )
-        .join("");
 }
 
 function closeEmergencyOptions() {
@@ -1911,9 +1856,12 @@ async function submitMedicalRequest() {
 
     try {
         const studentUserId = (currentUserData && currentUserData.uid) || localStorage.getItem("medassist-user-id") || currentUser.uid;
-        await db.collection("medical_requests").add({
+        const requestRef = db.collection("medical_requests").doc();
+        const batch = db.batch();
+        batch.set(requestRef, {
             userId: studentUserId,
             sessionUid: currentUser.uid,
+            clinicalDataSeparated: true,
 
             userName:
                 currentUserData.name ||
@@ -1929,35 +1877,16 @@ async function submitMedicalRequest() {
             role:
                 currentUserData.role || "Student",
 
-            bloodGroup:
-                userHealthProfile.bloodGroup ||
-                currentUserData.bloodGroup ||
-                "",
-
-            allergies:
-                userHealthProfile.allergies ||
-                currentUserData.allergies ||
-                "",
-
-            emergencyContact:
-                userHealthProfile.emergencyContactPhone ||
-                currentUserData.emergencyContactPhone ||
-                "",
-
             requestType: selectedService,
 
             location: location,
 
             room: room,
 
-            description: description,
-
             priority:
                 isUrgent ? "urgent" : "normal",
 
             status: "pending",
-
-            attachedReport: attachedReport || null,
 
             createdAt:
                 firebase.firestore.FieldValue.serverTimestamp(),
@@ -1965,6 +1894,15 @@ async function submitMedicalRequest() {
             updatedAt:
                 firebase.firestore.FieldValue.serverTimestamp()
         });
+        batch.set(db.collection("clinical_reviews").doc(requestRef.id), {
+            requestId: requestRef.id,
+            userId: studentUserId,
+            sessionUid: currentUser.uid,
+            description,
+            ...(attachedReport ? { attachedReport } : {}),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        await batch.commit();
 
         // --------------------------------
         // Success Toast & UI Update
@@ -1976,7 +1914,7 @@ async function submitMedicalRequest() {
             playAudioBeep(880, 0.3, "sawtooth");
             showToast(
                 "Emergency Request Dispatched",
-                "Campus coordinators alerted. For life-threatening emergencies, call 112/108 immediately.",
+                "Your request was submitted. For life-threatening emergencies, call 112 or 108 immediately.",
                 "error",
                 7000
             );
@@ -2057,7 +1995,7 @@ function loadMyRequests() {
         .where("userId", "==", targetUserId)
         .limit(100)
         .onSnapshot(
-            (snapshot) => {
+            async (snapshot) => {
                 if (snapshot.empty) {
                     container.innerHTML = `
                         <div class="empty-request-state">
@@ -2094,6 +2032,20 @@ function loadMyRequests() {
                         status: isCancelled ? "cancelled" : (data.status || "pending")
                     });
                 });
+
+                let clinicalReviewLoadFailed = false;
+                await Promise.all(requests.map(async (request) => {
+                    try {
+                        const review = await db.collection("clinical_reviews").doc(request.id).get();
+                        if (review.exists) Object.assign(request, review.data());
+                    } catch (error) {
+                        clinicalReviewLoadFailed = true;
+                        console.error(`Clinical review loading error for request ${request.id}:`, error);
+                    }
+                }));
+                if (clinicalReviewLoadFailed) {
+                    showToast("Some Clinical Details Unavailable", "Refresh your requests or check your connection and account permissions.", "warning");
+                }
 
                 // --------------------------------
                 // Sort newest first
@@ -2277,7 +2229,7 @@ function createMyRequestCard(request) {
                         <svg class="icon" aria-hidden="true"><use href="#icon-stethoscope"></use></svg> MEDICAL OFFICER CLINICAL ORDER
                     </span>
                     <strong style="display:block; font-size:13.5px; color:var(--text); margin-top:2px;">
-                        ${escapeHTML(request.moDoctorName || "Dr. S. K. Sharma (CMO)")}
+                        ${escapeHTML(request.moDoctorName || "Medical Officer")}
                     </strong>
                 </div>
                 <span class="health-profile-badge" style="background:var(--success-light); color:var(--success); font-weight:700;">
@@ -2739,6 +2691,7 @@ function loadManageRequests() {
     }
 
     db.collection("medical_requests")
+        .where("clinicalDataSeparated", "==", true)
         .orderBy("createdAt", "desc")
         .limit(150)
         .onSnapshot(
@@ -2792,16 +2745,6 @@ function createManageRequestCard(id, data) {
 
     const cleanPhone = (data.phone || "").replace(/\D/g, "").slice(-10);
 
-    const healthBadgesHTML = (data.bloodGroup || data.allergies || data.emergencyContact)
-        ? `
-            <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; margin-bottom: 6px;">
-                ${data.bloodGroup ? `<span class="health-profile-badge"><svg class="icon icon-danger"><use href="#icon-droplet"></use></svg> Blood: ${escapeHTML(data.bloodGroup)}</span>` : ""}
-                ${data.allergies ? `<span class="health-profile-badge" style="background:var(--danger-light);color:var(--danger);"><svg class="icon icon-warning"><use href="#icon-alert"></use></svg> Allergy: ${escapeHTML(data.allergies)}</span>` : ""}
-                ${data.emergencyContact ? `<span class="health-profile-badge" style="background:var(--warning-light);color:var(--warning-dark);"><svg class="icon"><use href="#icon-phone"></use></svg> Kin: ${escapeHTML(data.emergencyContact)}</span>` : ""}
-            </div>
-        `
-        : "";
-
     const contactLinksHTML = cleanPhone
         ? `
             <div class="contact-links" style="margin-top: 10px; display: flex; gap: 8px;">
@@ -2849,22 +2792,9 @@ function createManageRequestCard(id, data) {
                 <p><strong>Phone:</strong> ${escapeHTML(data.phone || "-")}</p>
                 <p><strong>Location:</strong> ${escapeHTML(data.location || "-")}</p>
                 <p><strong>Room / Area:</strong> ${escapeHTML(data.room || "-")}</p>
-                <p><strong>Description:</strong> ${escapeHTML(data.description || "-")}</p>
                 <p class="request-time">${escapeHTML(date)}</p>
 
-                ${healthBadgesHTML}
                 ${data.locationVerified ? `<span class="health-profile-badge" style="background:var(--success-light);color:var(--success);margin-bottom:6px;display:inline-flex;align-items:center;gap:4px;"><svg class="icon icon-success"><use href="#icon-location"></use></svg> Location Verified</span>` : ""}
-
-                ${data.moDecision ? `
-                    <div style="background:var(--primary-light); border:1px solid var(--primary-glow); border-radius:6px; padding:8px 10px; margin-top:8px; font-size:12.5px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <strong style="color:var(--primary);display:inline-flex;align-items:center;gap:4px;"><svg class="icon"><use href="#icon-stethoscope"></use></svg> Doctor's Decision: ${escapeHTML(formatRequestStatus(data.status))}</strong>
-                            <small style="color:var(--muted);">${escapeHTML(data.moDoctorName || 'Medical Officer')}</small>
-                        </div>
-                        ${data.moPrescription ? `<p style="margin:4px 0 0; color:var(--text); font-family:monospace;"><strong>Rx:</strong> ${escapeHTML(data.moPrescription)}</p>` : ''}
-                        ${data.moRemarks ? `<p style="margin:2px 0 0; color:var(--text-secondary);"><strong>Advice:</strong> ${escapeHTML(data.moRemarks)}</p>` : ''}
-                    </div>
-                ` : ""}
 
                 ${contactLinksHTML}
 
@@ -2920,7 +2850,7 @@ function createManageRequestCard(id, data) {
                     status === "mo_approved"
                         ? `
                             <button onclick="updateManagedRequestStatus('${id}', 'in_progress')" class="admin-btn accept-btn" style="background:var(--primary); color:#fff; display:inline-flex; align-items:center; gap:6px;">
-                                <svg class="icon"><use href="#icon-ambulance"></use></svg> Dispatch Prescribed Medication
+                                <svg class="icon"><use href="#icon-ambulance"></use></svg> Coordinate Approved Request
                             </button>
                         `
                         : ""
@@ -3008,12 +2938,22 @@ async function submitStudentClarification(requestId) {
     }
 
     try {
-        await db.collection("medical_requests").doc(requestId).update({
+        const request = allMyRequests.find((item) => item.id === requestId);
+        if (!request) throw new Error("The request is no longer available.");
+        const batch = db.batch();
+        batch.set(db.collection("clinical_reviews").doc(requestId), {
+            requestId,
+            userId: request.userId,
+            sessionUid: request.sessionUid || currentUser.uid,
             studentResponse: text,
             studentResponseAt: firebase.firestore.FieldValue.serverTimestamp(),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        batch.update(db.collection("medical_requests").doc(requestId), {
             status: "pending_mo_review",
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         });
+        await batch.commit();
         showToast("Clarification Sent", "Your response was sent to the Medical Officer.", "success");
     } catch (err) {
         console.error("Submit clarification error:", err);
@@ -3052,16 +2992,13 @@ async function logoutUser() {
         const keysToRemove = [
             "medassist-user-id",
             "medassist-session-uid",
-            "medassist-demo-role",
             "medassist-user-role",
-            "medassist-demo-name",
             "medassist-user-name",
             "medassist-user-phone",
             "medassist-user-college-id",
             "medassist-user-department",
             "medassist-user-blood-group",
-            "medassist-approval-status",
-            "medassist-is-demo"
+            "medassist-approval-status"
         ];
         keysToRemove.forEach((key) => localStorage.removeItem(key));
         sessionStorage.clear();
@@ -3069,7 +3006,7 @@ async function logoutUser() {
     } catch (error) {
         console.error("Logout error:", error);
     } finally {
-        window.location.href = "index.html";
+        window.location.replace("index.html");
     }
 }
 
@@ -3235,66 +3172,6 @@ function closeTermsModal() {
     if (modal) {
         modal.classList.remove("active");
     }
-}
-
-// ========================================
-// STAFF INCIDENT SHIFT BRIEFING
-// ========================================
-
-function closeStaffShiftBriefing() {
-    const modal = document.getElementById("staffShiftModal");
-    if (modal) modal.classList.remove("active");
-}
-
-async function openStaffShiftBriefing() {
-    const modal = document.getElementById("staffShiftModal");
-    const body = document.getElementById("staffShiftBody");
-    if (!modal || !body) return;
-
-    modal.classList.add("active");
-    body.innerHTML = `
-        <div style="text-align: center; padding: 24px;">
-            <div style="animation: spin 1.5s linear infinite; display: inline-block;">
-                <svg class="icon icon-lg" style="width:32px;height:32px;color:var(--primary);"><use href="#icon-sparkles"></use></svg>
-            </div>
-            <p style="margin-top: 12px; font-weight: 600; color: var(--text);">Compiling Staff Incident Shift Briefing...</p>
-            <span class="muted" style="font-size: 12px;">Synthesizing active campus triage, hotspots & critical actions</span>
-        </div>
-    `;
-
-    try {
-        let records = lastManagedRequests;
-        if (!records || records.length === 0) {
-            const snap = await db.collection("medical_requests").orderBy("createdAt", "desc").limit(50).get();
-            records = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        }
-
-        const report = await GeminiService.generateCampusShiftSummary(records);
-        body.innerHTML = `
-            <div class="ai-shift-report-content" style="font-size: 13.5px; line-height: 1.6; color: var(--text);">
-                ${formatStaffAiMarkdown(report)}
-            </div>
-        `;
-    } catch (err) {
-        console.error("Staff shift briefing error:", err);
-        body.innerHTML = `
-            <div style="text-align: center; padding: 20px;">
-                <p style="color:var(--danger); margin-bottom: 8px;">Incident shift report temporarily unavailable.</p>
-                <button type="button" class="admin-btn" onclick="openStaffShiftBriefing()">Try Again</button>
-            </div>
-        `;
-    }
-}
-
-function formatStaffAiMarkdown(text) {
-    if (!text) return "";
-    return text
-        .replace(/^### (.*$)/gim, '<h4 style="margin:12px 0 6px;color:var(--primary);font-size:14.5px;">$1</h4>')
-        .replace(/^## (.*$)/gim, '<h3 style="margin:14px 0 6px;color:var(--primary);font-size:15.5px;">$1</h3>')
-        .replace(/^# (.*$)/gim, '<h2 style="margin:16px 0 8px;color:var(--primary);font-size:16.5px;">$1</h2>')
-        .replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>')
-        .replace(/^\s*[-•]\s+(.*$)/gim, '<div style="margin-left:14px;margin-bottom:4px;display:flex;gap:6px;"><span>•</span><span>$1</span></div>')
-        .replace(/\n\n/g, '<div style="height:8px;"></div>');
 }
 
 // ========================================

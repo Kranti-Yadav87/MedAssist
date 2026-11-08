@@ -1,6 +1,6 @@
 // =====================================================
 // REC MedAssist - OTP-Based Mobile Authentication System
-// Mobile Phone Number & Secure 6-Digit OTP (Firebase Phone Auth + Test Mode)
+// Mobile Phone Number & Secure 6-Digit OTP (Firebase Phone Auth)
 // Security: Anti-Flood Cooldown, Brute-Force Lockout (5 attempts = 10 min), Session Verification
 // Roles Supported: Student, Staff, Admin
 // =====================================================
@@ -13,28 +13,11 @@ const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MINUTES = 10;
 const RESEND_COOLDOWN_SEC = 60;
 
-// Firebase Phone Authentication. Test numbers are configured only in Firebase Console.
 // Phone Auth State
 let appVerifier = null;
 let phoneConfirmationResult = null;
 let currentActivePhone = "";
 let resendTimerInterval = null;
-// Firebase fictional test numbers only. Never enable this on a hosted/public domain.
-(function configureLocalFirebaseTestNumbers() {
-    try {
-        const params = new URLSearchParams(window.location.search);
-        const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
-        if (isLocalHost && params.get("firebaseTestMode") === "1" && auth) {
-            auth.settings.appVerificationDisabledForTesting = true;
-            console.info("Firebase Auth test-number mode enabled for local development only.");
-        }
-    } catch (error) {
-        console.warn("Firebase test-mode setup skipped:", error);
-    }
-})();
-
-
-
 // =====================================================
 // ROLE SELECTION & SUBTITLE
 // =====================================================
@@ -264,6 +247,12 @@ async function sendPhoneOtp() {
     showLoginMessage("Sending verification code...", "info");
 
     try {
+        if (!window.firebase || !firebase.apps?.length || typeof auth === "undefined" || !auth) {
+            throw new Error(
+                "Firebase sign-in configuration did not load. Refresh this page and try again."
+            );
+        }
+
         currentActivePhone = phone;
         phoneConfirmationResult = null;
 
@@ -471,8 +460,7 @@ async function verifyEnteredOtp() {
         if (!userDoc.exists) {
             await auth.signOut();
             showLoginMessage("This mobile number is verified, but no REC MedAssist account is registered. Please create an account first.", "warning");
-            const localTestSuffix = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("firebaseTestMode") === "1" ? "?firebaseTestMode=1" : "";
-            setTimeout(() => { window.location.href = `register.html${localTestSuffix}`; }, 1600);
+            setTimeout(() => { window.location.href = "register.html"; }, 1600);
             return;
         }
 
@@ -527,16 +515,17 @@ async function verifyEnteredOtp() {
         localStorage.setItem("medassist-session-uid", authUser.uid);
         localStorage.setItem("medassist-user-role", registeredRole);
         localStorage.setItem("medassist-user-phone", cleanPhone);
-        localStorage.setItem("medassist-user-name", userData.name || "REC MedAssist User");
+        localStorage.setItem("medassist-user-name", userData.name || "");
         localStorage.setItem("medassist-approval-status", "approved");
         if (userData.collegeId) localStorage.setItem("medassist-user-college-id", userData.collegeId);
         if (userData.department) localStorage.setItem("medassist-user-department", userData.department);
         if (userData.bloodGroup) localStorage.setItem("medassist-user-blood-group", userData.bloodGroup);
-        ["medassist-is-demo", "medassist-demo-role", "medassist-demo-name"].forEach((key) => localStorage.removeItem(key));
-
-        if (registeredRole === "Admin" || registeredRole === "Staff") {
+        if (registeredRole === "Admin") {
             showLoginMessage("Phone verification successful. Opening the command center...", "success");
             setTimeout(() => { window.location.href = "admin.html"; }, 500);
+        } else if (registeredRole === "Staff") {
+            showLoginMessage("Phone verification successful. Opening your staff dashboard...", "success");
+            setTimeout(() => { window.location.href = "dashboard.html"; }, 500);
         } else if (registeredRole === "MedicalOfficer") {
             showLoginMessage("Phone verification successful. Opening the Medical Officer portal...", "success");
             setTimeout(() => { window.location.href = "medical-officer.html"; }, 500);
@@ -612,24 +601,17 @@ function toggleTheme() {
 document.addEventListener("DOMContentLoaded", async () => {
     initTheme();
     checkLockout();
-    const localTestSuffix = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("firebaseTestMode") === "1" ? "?firebaseTestMode=1" : "";
-    const registerLink = document.querySelector('a[href="register.html"]');
-    if (registerLink && localTestSuffix) registerLink.href = `register.html${localTestSuffix}`;
-
     // Clean up stale or previous session data to ensure fresh, unpolluted login
     const staleKeys = [
         "medassist-user-id",
         "medassist-session-uid",
         "medassist-user-role",
-        "medassist-demo-role",
-        "medassist-demo-name",
         "medassist-user-phone",
         "medassist-user-name",
         "medassist-user-college-id",
         "medassist-user-department",
         "medassist-user-blood-group",
-        "medassist-approval-status",
-        "medassist-is-demo"
+        "medassist-approval-status"
     ];
     staleKeys.forEach((key) => localStorage.removeItem(key));
     sessionStorage.removeItem("rec_auth_active_user");

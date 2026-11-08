@@ -25,17 +25,21 @@
         })();
     </script>
 
-    <link rel="stylesheet" href="style.css?v=responsive-grid-menu-v3">
+    <link rel="stylesheet" href="style.css?v=role-routing-v1">
 
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
 
-<body>
+<body class="auth-pending">
 
 <!-- TOAST CONTAINER -->
 <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+<div id="authLoadingState" class="auth-loading-state" role="status" aria-live="polite">
+    <span data-auth-status>Verifying Medical Officer access...</span>
+    <button type="button" onclick="window.location.reload()" hidden>Retry</button>
+</div>
 
 <!-- ======================================
      TOP BAR
@@ -578,9 +582,8 @@
 </div>
 
 <script src="assets/icons.js"></script>
-<script src="firebase-config.js?v=mo-v1"></script>
-<script src="gemini-service.js?v=gemini-service-v2"></script>
-<script src="medical-officer.js?v=clinical-mo-portal-v3"></script>
+<script src="firebase-init.js?v=firebase-init-v1"></script>
+<script src="medical-officer.js?v=role-separation-v1"></script>
 <script>
     if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
