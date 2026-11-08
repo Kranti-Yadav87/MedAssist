@@ -79,7 +79,7 @@ function updateAudioToggleButton() {
     const btn = document.getElementById("audioAlarmToggle");
     if (!btn) return;
     btn.className = `audio-toggle-btn ${audioAlarmEnabled ? "active" : ""}`;
-    btn.textContent = audioAlarmEnabled ? "🔔 Audio Alert: ON" : "🔕 Audio Alert: OFF";
+    btn.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#icon-alert"></use></svg> Audio Alert: ${audioAlarmEnabled ? "ON" : "OFF"}`;
 }
 
 function toggleAudioAlarm() {
@@ -137,42 +137,6 @@ function playUrgentAlarm() {
 // ADMIN AUTH CHECK
 // ===============================================
 
-function initDemoAdminSession() {
-    currentAdmin = {
-        uid: "demo-admin-uid-rec",
-        email: "yadavkranti921@gmail.com",
-        displayName: "Kranti Yadav (Admin Coordinator)"
-    };
-    currentAdminData = {
-        name: "Kranti Yadav (Admin Coordinator)",
-        email: "yadavkranti921@gmail.com",
-        role: "Admin",
-        approvalStatus: "approved"
-    };
-    initAudioSettings();
-    showToast("Admin Panel Ready", "Administrator demo session connected.", "success");
-    loadRequests();
-    loadUsers();
-}
-
-function initDemoStaffSession() {
-    currentAdmin = {
-        uid: "demo-staff-uid-rec",
-        email: "staff@rec.ac.in",
-        displayName: "Vinay Kumar (Staff)"
-    };
-    currentAdminData = {
-        name: localStorage.getItem("medassist-user-name") || "Vinay Kumar (Staff)",
-        email: "staff@rec.ac.in",
-        role: "Staff",
-        approvalStatus: "approved"
-    };
-    initAudioSettings();
-    showToast("Staff Connected", "Staff Incident Responder session active.", "success");
-    applyStaffView();
-    loadRequests();
-}
-
 function applyStaffView() {
     const roleDisplay = document.getElementById("adminRoleDisplay");
     const roleSub = document.getElementById("adminRoleSubtitle");
@@ -193,145 +157,38 @@ function applyStaffView() {
 
 auth.onAuthStateChanged(async (user) => {
     if (!user) {
-        const storedRole = localStorage.getItem("medassist-user-role") || localStorage.getItem("medassist-demo-role");
-        if (storedRole === "Admin") {
-            initDemoAdminSession();
-            return;
-        } else if (storedRole === "Staff") {
-            initDemoStaffSession();
-            return;
-        }
-        window.location.href = "index.html";
+        window.location.replace("index.html");
         return;
     }
 
     try {
         currentAdmin = user;
-
-        let adminDoc = await db.collection("users").doc(user.uid).get();
-        const cleanPhone = (user.phoneNumber || localStorage.getItem("medassist-user-phone") || "").replace(/\D/g, "").slice(-10);
-        const storedRole = localStorage.getItem("medassist-user-role") || localStorage.getItem("medassist-demo-role");
-        const storedName = localStorage.getItem("medassist-user-name");
+        let profileDoc = await db.collection("users").doc(user.uid).get();
         const storedUserId = localStorage.getItem("medassist-user-id");
+        const verifiedPhone = user.phoneNumber || "";
 
-        const isAuthorizedAdmin = cleanPhone === "8787260787" || (user.email && (user.email.toLowerCase() === "yadavkranti921@gmail.com" || user.email.toLowerCase() === "admin.demo@rec.ac.in"));
-        const isAuthorizedStaff = cleanPhone === "9453310413" || (user.email && (user.email.toLowerCase() === "staff.demo@rec.ac.in" || user.email.toLowerCase() === "staff@rec.ac.in")) || storedRole === "Staff";
-
-        if (!adminDoc.exists) {
-            if (isAuthorizedAdmin) {
-                const defaultAdmin = {
-                    name: storedName || "Kranti Yadav (Admin)",
-                    email: user.email || "yadavkranti921@gmail.com",
-                    phone: `+91${cleanPhone || "8787260787"}`,
-                    role: "Admin",
-                    approvalStatus: "approved",
-                    uid: user.uid,
-                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                };
-                try {
-                    await db.collection("users").doc(user.uid).set(defaultAdmin, { merge: true });
-                } catch (e) {}
-                currentAdminData = defaultAdmin;
-            } else if (isAuthorizedStaff) {
-                const defaultStaff = {
-                    name: storedName || "Vinay Kumar (Staff)",
-                    email: user.email || "staff@rec.ac.in",
-                    phone: `+91${cleanPhone || "9453310413"}`,
-                    role: "Staff",
-                    collegeId: localStorage.getItem("medassist-user-college-id") || "STAFF042",
-                    department: localStorage.getItem("medassist-user-department") || "Health Center",
-                    approvalStatus: localStorage.getItem("medassist-approval-status") || "approved",
-                    uid: user.uid,
-                    linkedUid: storedUserId || user.uid,
-                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                };
-                try {
-                    await db.collection("users").doc(user.uid).set(defaultStaff, { merge: true });
-                } catch (e) {}
-                currentAdminData = defaultStaff;
-            } else {
-                let foundUser = null;
-
-                // 1. Check stored target user ID from login
-                if (storedUserId && storedUserId !== user.uid) {
-                    try {
-                        const candidate = await db.collection("users").doc(storedUserId).get();
-                        if (candidate.exists) foundUser = candidate.data();
-                    } catch (e) {}
-                }
-
-                // 2. Check phone index
-                if (!foundUser && cleanPhone) {
-                    try {
-                        const phoneIdx = await db.collection("phone_index").doc(cleanPhone).get();
-                        if (phoneIdx.exists && phoneIdx.data().uid) {
-                            const candidate = await db.collection("users").doc(phoneIdx.data().uid).get();
-                            if (candidate.exists) foundUser = candidate.data();
-                        }
-                    } catch (e) {}
-                }
-
-                // 3. Direct phone query fallback
-                if (!foundUser && cleanPhone) {
-                    try {
-                        const snap = await db.collection("users").where("phone", "in", [`+91${cleanPhone}`, cleanPhone]).get();
-                        if (!snap.empty) {
-                            foundUser = snap.docs[0].data();
-                        }
-                    } catch (e) {}
-                }
-
-                // 4. Client profile fallback from verified session
-                if (!foundUser && storedName && (storedRole === "Admin" || storedRole === "Staff")) {
-                    foundUser = {
-                        uid: storedUserId || user.uid,
-                        name: storedName,
-                        role: storedRole,
-                        collegeId: localStorage.getItem("medassist-user-college-id") || (storedRole === "Staff" ? "STAFF042" : "ADMIN001"),
-                        department: localStorage.getItem("medassist-user-department") || (storedRole === "Staff" ? "Health Center" : "Medical Command"),
-                        phone: `+91${cleanPhone || storedPhone}`,
-                        bloodGroup: localStorage.getItem("medassist-user-blood-group") || "B+",
-                        approvalStatus: localStorage.getItem("medassist-approval-status") || "approved"
-                    };
-                }
-
-                if (foundUser) {
-                    currentAdminData = foundUser;
-                    try {
-                        await db.collection("users").doc(user.uid).set({
-                            ...foundUser,
-                            uid: user.uid,
-                            linkedUid: storedUserId || user.uid
-                        }, { merge: true });
-                    } catch (e) {}
-                }
-
-                if (!currentAdminData) {
-                    if (storedRole === "Staff") {
-                        initDemoStaffSession();
-                        return;
-                    }
-                    await auth.signOut();
-                    window.location.href = "index.html";
-                    return;
-                }
+        // Support older accounts only through a Firestore profile whose phone
+        // exactly matches the phone verified by Firebase Authentication.
+        if (!profileDoc.exists && storedUserId && storedUserId !== user.uid) {
+            const candidate = await db.collection("users").doc(storedUserId).get();
+            if (candidate.exists && candidate.data().phone === verifiedPhone) profileDoc = candidate;
+        }
+        if (!profileDoc.exists && verifiedPhone) {
+            const cleanPhone = verifiedPhone.replace(/\D/g, "").slice(-10);
+            let indexDoc = await db.collection("phone_index").doc(verifiedPhone).get();
+            if (!indexDoc.exists) {
+                try { indexDoc = await db.collection("phone_index").doc(cleanPhone).get(); } catch (_) {}
             }
-        } else {
-            currentAdminData = adminDoc.data();
+            if (indexDoc.exists && indexDoc.data().uid) {
+                const candidate = await db.collection("users").doc(indexDoc.data().uid).get();
+                if (candidate.exists && candidate.data().phone === verifiedPhone) profileDoc = candidate;
+            }
         }
 
-        if (currentAdminData.role !== "Admin" && currentAdminData.role !== "Staff") {
-            showToast("Unauthorized", "Staff Coordinator or Administrator privileges required.", "error");
-            await auth.signOut();
-            setTimeout(() => { window.location.href = "index.html"; }, 1000);
-            return;
-        }
-
-        if (currentAdminData.approvalStatus !== "approved") {
-            showToast("Account Inactive", "Your account is not active or approved.", "error");
-            await auth.signOut();
-            setTimeout(() => { window.location.href = "index.html"; }, 1000);
-            return;
+        if (!profileDoc.exists) throw new Error("No registered staff/admin profile is linked to this verified phone number.");
+        currentAdminData = profileDoc.data();
+        if (!["Admin", "Staff"].includes(currentAdminData.role) || currentAdminData.approvalStatus !== "approved") {
+            throw new Error("Approved Administrator or Staff Coordinator access is required.");
         }
 
         initAudioSettings();
@@ -342,23 +199,11 @@ auth.onAuthStateChanged(async (user) => {
             loadRequests();
             loadUsers();
         }
-
     } catch (error) {
         console.error("Admin authentication error:", error);
-        const storedRole = localStorage.getItem("medassist-demo-role") || localStorage.getItem("medassist-user-role");
-        if (
-            storedRole === "Admin" ||
-            (user && user.email === "yadavkranti921@gmail.com") ||
-            (user && (user.phoneNumber || "").includes("8787260787"))
-        ) {
-            initDemoAdminSession();
-            return;
-        } else if (storedRole === "Staff") {
-            initDemoStaffSession();
-            return;
-        }
+        showToast("Access denied", error.message || "Could not verify administrator permissions.", "error");
         await auth.signOut();
-        window.location.href = "index.html";
+        window.location.replace("index.html");
     }
 });
 
@@ -393,7 +238,7 @@ function loadRequests() {
                         if (!isFirstLoad) {
                             hasNewUrgent = true;
                             showToast(
-                                "🚨 URGENT EMERGENCY ALERT",
+                                "URGENT EMERGENCY ALERT",
                                 `${data.userName || "Student"} raised ${data.requestType} at ${data.location || "campus"}.`,
                                 "error",
                                 8000
@@ -514,9 +359,9 @@ function createRequestCard(id, data) {
     const healthBadgesHTML = (data.bloodGroup || data.allergies || data.emergencyContact)
         ? `
             <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; margin-bottom: 6px;">
-                ${data.bloodGroup ? `<span class="health-profile-badge">🩸 Blood: ${escapeHTML(data.bloodGroup)}</span>` : ""}
-                ${data.allergies ? `<span class="health-profile-badge" style="background:var(--danger-light);color:var(--danger);">⚠️ Allergy: ${escapeHTML(data.allergies)}</span>` : ""}
-                ${data.emergencyContact ? `<span class="health-profile-badge" style="background:var(--warning-light);color:var(--warning-dark);">📞 Kin: ${escapeHTML(data.emergencyContact)}</span>` : ""}
+                ${data.bloodGroup ? `<span class="health-profile-badge"><svg class="icon icon-danger" aria-hidden="true"><use href="#icon-droplet"></use></svg> Blood: ${escapeHTML(data.bloodGroup)}</span>` : ""}
+                ${data.allergies ? `<span class="health-profile-badge" style="background:var(--danger-light);color:var(--danger);"><svg class="icon icon-danger" aria-hidden="true"><use href="#icon-alert"></use></svg> Allergy: ${escapeHTML(data.allergies)}</span>` : ""}
+                ${data.emergencyContact ? `<span class="health-profile-badge" style="background:var(--warning-light);color:var(--warning-dark);"><svg class="icon" aria-hidden="true"><use href="#icon-phone"></use></svg> Kin: ${escapeHTML(data.emergencyContact)}</span>` : ""}
             </div>
         `
         : "";
@@ -537,7 +382,7 @@ function createRequestCard(id, data) {
                     class="btn-contact-action btn-whatsapp"
                     title="Send WhatsApp Message"
                 >
-                    💬 WhatsApp
+                    <svg class="icon" aria-hidden="true"><use href="#icon-chat"></use></svg> WhatsApp
                 </a>
             </div>
         `
@@ -557,7 +402,7 @@ function createRequestCard(id, data) {
                     </span>
                 </div>
 
-                ${isUrgent ? '<strong class="urgent-label">🚨 URGENT</strong>' : ''}
+                ${isUrgent ? '<strong class="urgent-label"><svg class="icon icon-danger" aria-hidden="true"><use href="#icon-alert"></use></svg> URGENT</strong>' : ''}
             </div>
 
             <div class="admin-card-body">
@@ -574,12 +419,12 @@ function createRequestCard(id, data) {
 
             <div class="admin-actions">
                 <button type="button" onclick="openAdminAiInsight('${id}')" class="admin-btn btn-ai-insight" title="View Gemini AI Clinical Assessment & Responder Kit">
-                    ✨ AI Insight
+                    <svg class="icon" aria-hidden="true"><use href="#icon-sparkles"></use></svg> AI Insight
                 </button>
 
                 ${status === "pending" ? `
                     <button onclick="updateRequest('${id}', 'accepted')" class="admin-btn accept-btn">
-                        Accept & Dispatch
+                        Accept &amp; Dispatch
                     </button>
                     <button onclick="updateRequest('${id}', 'in_progress')" class="admin-btn">
                         In Progress
@@ -594,7 +439,7 @@ function createRequestCard(id, data) {
 
                 ${status !== "resolved" ? `
                     <button onclick="updateRequest('${id}', 'resolved')" class="admin-btn success resolve-btn">
-                        ✔ Mark Resolved
+                        <svg class="icon icon-success" aria-hidden="true"><use href="#icon-check"></use></svg> Mark Resolved
                     </button>
                 ` : `
                     <span style="font-size: 12px; color: var(--success); font-weight: 700;">Case Resolved</span>
@@ -750,7 +595,7 @@ function renderAdminUsers() {
 function createUserCard(id, data) {
     const cleanPhone = (data.phone || "").replace(/\D/g, "").slice(-10);
     const role = data.role || "Student";
-    const roleLabel = role === "MedicalOfficer" ? "🩺 Medical Officer (Doctor)" : (role === "Staff" ? "🛡️ Staff Coordinator" : (data.isFresher ? "🎓 1st Year Student (Fresher)" : "🎓 Student"));
+    const roleLabel = role === "MedicalOfficer" ? "Medical Officer (Doctor)" : (role === "Staff" ? "Staff Coordinator" : (data.isFresher ? "1st Year Student (Fresher)" : "Student"));
     const idLabel = role === "MedicalOfficer" ? "Medical License / Reg. No." : (role === "Staff" ? "Employee ID" : "Roll Number");
     const isRollPending = data.rollNumber === "PENDING_1ST_YEAR" || (!data.rollNumber && data.admissionNumber);
 
@@ -771,34 +616,34 @@ function createUserCard(id, data) {
             </div>
 
             <div class="admin-card-body">
-                ${data.collegeName ? `<p><strong>College / Campus:</strong> 🏛️ ${escapeHTML(data.collegeName)}</p>` : ""}
+                ${data.collegeName ? `<p><strong>College / Campus:</strong> <svg class="icon" aria-hidden="true"><use href="#icon-hospital"></use></svg> ${escapeHTML(data.collegeName)}</p>` : ""}
                 ${data.admissionNumber ? `<p><strong>Admission / App No:</strong> <span style="font-weight:700; color:var(--primary); font-family:monospace; font-size:13.5px;">${escapeHTML(data.admissionNumber)}</span></p>` : ""}
                 <p>
-                    <strong>${idLabel}:</strong> 
-                    ${isRollPending 
-                        ? `<span style="color:#d97706; font-weight:600;">⚠️ Not Issued Yet (1st Year - Match via Admission No.)</span>` 
+                    <strong>${idLabel}:</strong>
+                    ${isRollPending
+                        ? `<span style="color:#d97706; font-weight:600;"><svg class="icon icon-sm icon-warning" aria-hidden="true"><use href="#icon-alert"></use></svg> Not Issued Yet (1st Year - Match via Admission No.)</span>`
                         : escapeHTML(data.collegeId || data.rollNumber || "-")}
                 </p>
                 <p><strong>Department / Branch:</strong> ${escapeHTML(data.department || "-")}</p>
-                ${data.residenceType ? `<p><strong>Residence:</strong> ${data.residenceType === 'hostel' ? '🏠 Hosteler (' + escapeHTML(data.hostelDetails || '-') + ')' : '🚶 Day Scholar'}</p>` : ""}
+                ${data.residenceType ? `<p><strong>Residence:</strong> ${data.residenceType === 'hostel' ? '<svg class="icon icon-sm" aria-hidden="true"><use href="#icon-home"></use></svg> Hosteler (' + escapeHTML(data.hostelDetails || data.residenceDetails || '-') + ')' : '<svg class="icon icon-sm" aria-hidden="true"><use href="#icon-walk"></use></svg> Day Scholar'}</p>` : ""}
                 <p><strong>Email:</strong> ${escapeHTML(data.email || "-")}</p>
                 <p><strong>Phone:</strong> ${escapeHTML(data.phone || "-")}</p>
-                ${data.bloodGroup ? `<p><strong>Blood Group:</strong> 🩸 ${escapeHTML(data.bloodGroup)}</p>` : ""}
-                ${data.emergencyContactPhone ? `<p><strong>Emergency Kin:</strong> 📞 ${escapeHTML(data.emergencyContactPhone)}</p>` : ""}
+                ${data.bloodGroup ? `<p><strong>Blood Group:</strong> <svg class="icon icon-sm icon-danger" aria-hidden="true"><use href="#icon-droplet"></use></svg> ${escapeHTML(data.bloodGroup)}</p>` : ""}
+                ${data.emergencyContactPhone ? `<p><strong>Emergency Kin:</strong> <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-phone"></use></svg> ${escapeHTML(data.emergencyContactPhone)}</p>` : ""}
 
                 ${cleanPhone ? `
                     <div class="contact-links">
-                        <a href="tel:+91${cleanPhone}" class="btn-contact-action btn-call">📞 Call User</a>
+                        <a href="tel:+91${cleanPhone}" class="btn-contact-action btn-call"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-phone"></use></svg> Call User</a>
                     </div>
                 ` : ""}
             </div>
 
             <div class="admin-actions">
                 <button onclick="approveUser('${id}')" class="admin-btn success">
-                    ✔ Approve Account
+                    <svg class="icon icon-success" aria-hidden="true"><use href="#icon-check"></use></svg> Approve Account
                 </button>
                 <button onclick="rejectUser('${id}')" class="admin-btn danger">
-                    ✕ Reject
+                    <svg class="icon icon-danger" aria-hidden="true"><use href="#icon-x"></use></svg> Reject
                 </button>
             </div>
 
@@ -827,7 +672,7 @@ async function approveUser(userId) {
         // Also sync phone_index so OTP verification immediately reflects approval
         const phone = (uData?.phone || "").replace(/\D/g, "").slice(-10);
         if (phone) {
-            await db.collection("phone_index").doc(phone).set({
+            await db.collection("phone_index").doc(`+91${phone}`).set({
                 approvalStatus: "approved",
                 approvedAt: firebase.firestore.FieldValue.serverTimestamp()
             }, { merge: true }).catch(() => {});
@@ -909,7 +754,7 @@ async function rejectUser(userId) {
 
                 const phone = (uData?.phone || "").replace(/\D/g, "").slice(-10);
                 if (phone) {
-                    await db.collection("phone_index").doc(phone).set({
+                    await db.collection("phone_index").doc(`+91${phone}`).set({
                         approvalStatus: "rejected",
                         rejectedAt: firebase.firestore.FieldValue.serverTimestamp()
                     }, { merge: true }).catch(() => {});
@@ -1048,7 +893,7 @@ async function triggerPwaInstall() {
         deferredInstallPrompt = null;
         closeDownloadModal();
     } else {
-        alert("To install REC MedAssist on your device:\n\n• Android: Tap ⋮ in Chrome menu and tap 'Install app' or 'Add to Home screen'.\n• iPhone/iPad: Tap the Share button (⎋) in Safari and tap 'Add to Home Screen' (➕).\n• Desktop: Click the Install icon in the browser address bar.");
+        openDownloadModal();
     }
 }
 
@@ -1099,7 +944,9 @@ async function openAdminAiInsight(requestId) {
     
     body.innerHTML = `
         <div style="text-align: center; padding: 24px;">
-            <div style="font-size: 28px; animation: spin 1.5s linear infinite; display: inline-block;">✨</div>
+            <div style="font-size: 28px; animation: spin 1.5s linear infinite; display: inline-block;">
+                <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
+            </div>
             <h3 style="font-size: 15px; margin: 12px 0 4px 0;">Google Gemini AI analyzing incident & vitals...</h3>
             <p class="muted" style="font-size: 13px;">Formulating clinical triage, recommended dispensary kit, and scene instructions.</p>
         </div>
@@ -1111,8 +958,8 @@ async function openAdminAiInsight(requestId) {
     try {
         const insight = await GeminiService.generateAdminIncidentInsight(request);
         
-        let kitList = (insight.recommendedKit || []).map(k => `<li style="margin-bottom: 4px;">🎒 <strong>${escapeHTML(k)}</strong></li>`).join("");
-        let actionList = (insight.actionPlan || []).map(a => `<li style="margin-bottom: 4px;">👉 ${escapeHTML(a)}</li>`).join("");
+        let kitList = (insight.recommendedKit || []).map(k => `<li style="margin-bottom: 4px;"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-package"></use></svg> <strong>${escapeHTML(k)}</strong></li>`).join("");
+        let actionList = (insight.actionPlan || []).map(a => `<li style="margin-bottom: 4px;"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-check"></use></svg> ${escapeHTML(a)}</li>`).join("");
 
         body.innerHTML = `
             <div style="display: flex; flex-direction: column; gap: 14px;">
@@ -1132,21 +979,25 @@ async function openAdminAiInsight(requestId) {
                 </div>
 
                 <div>
-                    <h4 style="font-size: 13.5px; margin-bottom: 6px; color: var(--primary);">🎒 Recommended Equipment / First-Aid Kit to Bring:</h4>
-                    <ul style="padding-left: 20px; font-size: 13px; line-height: 1.5; margin: 0;">
+                    <h4 style="font-size: 13.5px; margin-bottom: 6px; color: var(--primary); display:flex; align-items:center; gap:6px;">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-package"></use></svg> Recommended Equipment / First-Aid Kit to Bring:
+                    </h4>
+                    <ul style="padding-left: 20px; font-size: 13px; line-height: 1.5; margin: 0; list-style:none;">
                         ${kitList}
                     </ul>
                 </div>
 
                 <div>
-                    <h4 style="font-size: 13.5px; margin-bottom: 6px; color: var(--text);">📋 Responder Protocol on Scene:</h4>
-                    <ol style="padding-left: 20px; font-size: 13px; line-height: 1.5; margin: 0;">
+                    <h4 style="font-size: 13.5px; margin-bottom: 6px; color: var(--text); display:flex; align-items:center; gap:6px;">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-clipboard"></use></svg> Responder Protocol on Scene:
+                    </h4>
+                    <ol style="padding-left: 20px; font-size: 13px; line-height: 1.5; margin: 0; list-style:none;">
                         ${actionList}
                     </ol>
                 </div>
 
-                <div style="background: var(--warning-light); color: var(--warning-dark); border-radius: var(--radius-md); padding: 10px 12px; font-size: 12.5px;">
-                    ⚠️ <strong>Escalation Protocol:</strong> ${escapeHTML(insight.escalationAdvice || "Escalate to 108 if condition deteriorates.")}
+                <div style="background: var(--warning-light); color: var(--warning-dark); border-radius: var(--radius-md); padding: 10px 12px; font-size: 12.5px; display:flex; align-items:center; gap:6px;">
+                    <svg class="icon icon-warning" aria-hidden="true"><use href="#icon-alert"></use></svg> <strong>Escalation Protocol:</strong> ${escapeHTML(insight.escalationAdvice || "Escalate to 108 if condition deteriorates.")}
                 </div>
             </div>
         `;
@@ -1182,7 +1033,9 @@ async function openAdminAiShiftReport() {
 
     body.innerHTML = `
         <div style="text-align: center; padding: 24px;">
-            <div style="font-size: 28px; animation: spin 1.5s linear infinite; display: inline-block;">✨</div>
+            <div style="font-size: 28px; animation: spin 1.5s linear infinite; display: inline-block;">
+                <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
+            </div>
             <h3 style="font-size: 15px; margin: 12px 0 4px 0;">Google Gemini AI compiling campus shift report...</h3>
             <p class="muted" style="font-size: 13px;">Analyzing all incident tickets, college hotspots, and priority cases.</p>
         </div>
@@ -1196,12 +1049,21 @@ async function openAdminAiShiftReport() {
             <div class="ai-shift-report-content" style="font-size: 13.5px; line-height: 1.6; color: var(--text);">
                 ${formatAdminAiMarkdown(report)}
             </div>
-            <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--text-muted);">
-                Generated by Google Gemini AI • REC MedAssist Command Center
+            <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--text-muted); display:flex; justify-content:space-between; align-items:center;">
+                <span>REC MedAssist Incident Engine • Command Center</span>
+                <button type="button" class="admin-btn" style="padding:4px 10px; font-size:11px;" onclick="openAdminAiShiftReport()">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-refresh"></use></svg> Refresh Briefing
+                </button>
             </div>
         `;
     } catch (err) {
-        body.innerHTML = `<p style="color:var(--danger);">Failed to compile incident shift briefing.</p>`;
+        console.error("Shift briefing compilation error:", err);
+        body.innerHTML = `
+            <div style="text-align: center; padding: 20px;">
+                <p style="color:var(--danger); margin-bottom: 8px;">Incident shift report temporarily unavailable.</p>
+                <button type="button" class="admin-btn" onclick="openAdminAiShiftReport()">Try Again</button>
+            </div>
+        `;
     }
 }
 

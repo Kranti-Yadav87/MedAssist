@@ -1,53 +1,50 @@
-# REC MedAssist — free demo mode
+# REC MedAssist — Firebase Phone OTP test build
 
-This version deploys only Firebase Hosting and Firestore. It does **not** deploy Cloud Functions, so it works on Firebase's Spark (no-card) plan.
+This working copy uses Firebase Authentication Phone sign-in end-to-end. The app does not generate, simulate, print, or bypass OTPs.
 
-## What this mode is for
+## Faculty presentation without SMS billing
 
-- A college demonstration, project review, or testing workflow.
-- Login with fixed **demo phone numbers and access codes**; no SMS is sent.
-- Student/staff registration, manual admin approval, and medical-request handling.
+1. Firebase Console → Authentication → Sign-in method → enable **Phone**.
+2. Under **Phone numbers for testing**, add a test number in E.164 format (for India, `+91` plus 10 digits) and its six-digit verification code. Use a fictional number that is not assigned to a real person.
+3. Do not share the test number/code publicly. Test numbers can authenticate like real users and must not be given privileged roles.
+4. For the most reliable browser demonstration, deploy the site to Firebase Hosting and add its `web.app` domain under Authentication → Settings → Authorized domains. Firebase web phone auth has hosted-domain/reCAPTCHA requirements; localhost can be restricted.
+5. If testing locally, use `http://localhost:<port>/index.html?firebaseTestMode=1` and the matching `register.html?firebaseTestMode=1`. This enables Firebase's documented test-only reCAPTCHA bypass only on localhost and only when the explicit query flag is present. It does not make real phone numbers work without SMS. If Firebase rejects localhost, use the Hosting test URL.
+6. Enter the test phone number, request OTP, and enter the exact code configured in Firebase Console. Firebase validates it; the application does not know or store the code.
 
-It does not send real SMS messages. The mobile-number interface is a demo UI; Firebase Email/Password provides the underlying free authentication. College-ID uniqueness and server-side administrator claims are not available in this no-cost mode, so do not use it for a public production launch.
+## Create the first administrator (one-time console action)
 
-## Deploy free of cost
+Public registration creates only a pending Student account. No phone number, email address, browser storage value, or role selector can grant Admin/Staff/MedicalOfficer access.
 
-1. In Firebase Console → **Authentication** → **Sign-in method**, enable **Email/Password**. Do not enable “Email link”.
-2. In Firebase Console → **Firestore Database**, create a database in **Production mode** and select the closest available region.
-3. In Firebase Console → **Authentication** → **Settings**, add the Hosting domains after the first deploy.
-5. From this project folder, install and log in to the Firebase CLI:
+1. Add a dedicated Firebase test phone number for the administrator in Authentication → Phone numbers for testing.
+2. Sign in once using that number so Firebase creates its Authentication user.
+3. Firebase Console → Authentication → Users: copy that user's UID.
+4. Firestore → `users` collection: create a document whose document ID is that exact UID. Set `uid` to the same UID, `name`, `phone` to the full E.164 number, `role` to `Admin`, and `approvalStatus` to `approved`.
+5. Sign out and sign in again, selecting Admin. Never use a public student test number for the administrator.
+6. Admin can approve/reject student registrations in the existing user-management screen. To provision Staff or the single Medical Officer account, use Firestore Console on that verified user's `users/{UID}` document and set `role` to `Staff` or `MedicalOfficer` and `approvalStatus` to `approved`. Never let a public registrant choose these roles.
 
-   ```bash
-   npm install -g firebase-tools
-   firebase login
-   firebase use rec-medassist
-   firebase deploy --only hosting,firestore
-   ```
+## Deploy rules and Hosting
 
-6. Firebase will print a `web.app` URL. Open it and use either built-in demo credential: `+918787260787` / `112233`.
+From this folder, use Firebase CLI:
 
-## Create the demo administrator
+```bash
+npm install -g firebase-tools
+firebase login
+firebase use rec-medassist
+firebase deploy --only firestore:rules,hosting
+```
 
-1. Register your own test number once as a Student.
-2. Firebase Console → **Firestore Database** → `users` collection → open the document whose ID is your Firebase Auth UID.
-3. Edit only these fields:
+This deploy intentionally does not include Cloud Functions, so it remains compatible with the no-billing Hosting/Firestore presentation setup.
 
-   ```text
-   role: "Admin"
-   approvalStatus: "approved"
-   ```
+## Before public launch
 
-4. Sign out of the app, then sign in again and select **Admin**.
+- Upgrade the Firebase project to Blaze/pay-as-you-go for real SMS verification; test phone numbers remain free and do not send SMS.
+- Remove the `firebaseTestMode=1` development query flag from all public links. The code only honors it on localhost, but it should not be part of production links.
+- Configure SMS region policy, authorized domains, reCAPTCHA, usage alerts and budget alerts.
+- The Firebase web `apiKey` in `firebase-config.js` is public client configuration, not a private credential; Firebase Auth needs it in the browser, so moving or renaming it cannot make it secret. Restrict its use in Google Cloud Console to the app's authorized HTTP referrers and the Firebase APIs this app uses. Include localhost only for development.
+- A Gemini API key was previously committed in frontend code and may remain in Git history. Revoke/rotate that key in its provider console; the current frontend sends Gemini requests to the Cloudflare Worker, where the replacement key must be stored as a Worker secret, never in browser code.
+- Review Firebase API-key restrictions, privacy notice/consent for phone authentication, and the Firestore rules in the Firebase Rules Playground.
+- Do not treat Firebase fictional test phone numbers as real identity verification; they are for controlled development/presentation only. Keep a dedicated test number for each privileged role and never reuse a public Student test number for Admin/MO/Staff.
 
-Firestore Console changes bypass the deployed rules, which is why this one-time setup works.
+## Important
 
-## Security boundaries
-
-- A signed-in member can create only their own pending Student/Staff profile.
-- A member can submit requests only after approval.
-- A normal member cannot read other users or edit any request.
-- The demo administrator's Firestore profile controls admin access. This is suitable for a closed demo, not a public production system.
-
-## Upgrade later for real OTP
-
-The `functions/` directory contains the hardened production backend. When real SMS and public use are required, move to Firebase Blaze, restore Functions deployment in `firebase.json`, and use the production server-side admin setup.
+This is a prepared source-code working copy, not a claim that it has been deployed to your Firebase project. Apply the included Firestore rules and test the full workflow with your configured Firebase test numbers before presenting.

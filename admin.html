@@ -25,7 +25,7 @@
         })();
     </script>
 
-    <link rel="stylesheet" href="style.css?v=admin-exec-v1">
+    <link rel="stylesheet" href="style.css?v=responsive-grid-menu-v3">
 
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -51,10 +51,10 @@
 
     <div class="user-area">
         <a href="medical-officer.html" class="nav-switch-link" id="navToDoctorBtn" title="Switch to Medical Officer Clinical Portal">
-            🩺 Doctor Portal
+            <svg class="icon" aria-hidden="true"><use href="#icon-stethoscope"></use></svg> Doctor Portal
         </a>
         <a href="dashboard.html" class="nav-switch-link" id="navToDispensaryBtn" title="Switch to Dispensary & Services Portal">
-            🏥 Dispensary & Services
+            <svg class="icon" aria-hidden="true"><use href="#icon-medical"></use></svg> Dispensary &amp; Services
         </a>
 
         <div class="user-profile-badge">
@@ -125,7 +125,7 @@
                 onclick="openAdminAiShiftReport()"
                 title="Generate campus emergency incident report using Gemini AI"
             >
-                ✨ AI Shift Briefing
+                <svg class="icon" aria-hidden="true"><use href="#icon-sparkles"></use></svg> AI Shift Briefing
             </button>
 
             <button
@@ -135,7 +135,7 @@
                 onclick="toggleAudioAlarm()"
                 title="Toggle sound alert for emergency requests"
             >
-                🔔 Audio Alert: ON
+                <svg class="icon" aria-hidden="true"><use href="#icon-alert"></use></svg> Audio Alert: ON
             </button>
 
             <button
@@ -144,7 +144,7 @@
                 onclick="exportRequestsToCSV()"
                 title="Export requests to CSV file"
             >
-                📥 Export CSV
+                <svg class="icon" aria-hidden="true"><use href="#icon-list"></use></svg> Export CSV
             </button>
 
             <button
@@ -153,7 +153,7 @@
                 onclick="window.print()"
                 title="Print official incident report"
             >
-                🖨️ Print Report
+                <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg> Print Report
             </button>
         </div>
     </div>
@@ -209,7 +209,7 @@
 
         <div class="request-filter-tabs">
             <button type="button" class="filter-tab active" data-filter="all" onclick="filterAdminRequests('all', this)">All</button>
-            <button type="button" class="filter-tab" data-filter="urgent" onclick="filterAdminRequests('urgent', this)">🚨 Urgent Only</button>
+            <button type="button" class="filter-tab" data-filter="urgent" onclick="filterAdminRequests('urgent', this)"><svg class="icon" aria-hidden="true"><use href="#icon-alert"></use></svg> Urgent Only</button>
             <button type="button" class="filter-tab" data-filter="pending" onclick="filterAdminRequests('pending', this)">Pending</button>
             <button type="button" class="filter-tab" data-filter="active" onclick="filterAdminRequests('active', this)">In Progress</button>
             <button type="button" class="filter-tab" data-filter="resolved" onclick="filterAdminRequests('resolved', this)">Resolved</button>
@@ -235,7 +235,7 @@
             <button type="button" class="filter-tab active" data-filter="all" onclick="filterAdminUsers('all', this)">All Users</button>
             <button type="button" class="filter-tab" data-filter="Student" onclick="filterAdminUsers('Student', this)">Students</button>
             <button type="button" class="filter-tab" data-filter="Staff" onclick="filterAdminUsers('Staff', this)">Staff</button>
-            <button type="button" class="filter-tab" data-filter="MedicalOfficer" onclick="filterAdminUsers('MedicalOfficer', this)">🩺 Medical Officers (Doctors)</button>
+            <button type="button" class="filter-tab" data-filter="MedicalOfficer" onclick="filterAdminUsers('MedicalOfficer', this)"><svg class="icon" aria-hidden="true"><use href="#icon-stethoscope"></use></svg> Medical Officers (Doctors)</button>
         </div>
 
         <div id="usersContainer">
@@ -253,31 +253,25 @@
 
 <footer class="app-footer" role="contentinfo">
     <div class="footer-inner">
-        <div class="footer-brand">
-            <div class="footer-logo">
-                <img src="assets/rec-medassist-icon.svg" alt="REC MedAssist" class="footer-logo-img">
-            </div>
+        <section class="footer-brand" aria-label="About REC MedAssist">
             <span class="footer-brand-title">REC MedAssist</span>
-        </div>
+            <p class="footer-brand-description">Campus medical assistance and emergency coordination platform for REC students and staff.</p>
+        </section>
 
-        <nav class="footer-nav" aria-label="Footer navigation">
+        <nav class="footer-column" aria-label="Quick links">
+            <h3 class="footer-column-title">Quick Links</h3>
             <a href="dashboard.html" class="footer-link">Home</a>
-            <button type="button" class="footer-link-btn" onclick="openPrivacyModal()">Privacy Policy</button>
-            <button type="button" class="footer-link-btn" onclick="openTermsModal()">Terms and Conditions</button>
-            <a href="dashboard.html" class="footer-link">Web App</a>
-            <button type="button" class="footer-link-btn footer-download-btn" onclick="openDownloadModal()">
-                <svg class="footer-download-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                    <polyline points="7 10 12 15 17 10"></polyline>
-                    <line x1="12" y1="15" x2="12" y2="3"></line>
-                </svg>
-                <span>Download</span>
-            </button>
+            <a href="dashboard.html#servicesSection" class="footer-link">Web App</a>
+            <button type="button" class="footer-link-btn footer-download-btn" onclick="openDownloadModal()">Download App</button>
         </nav>
 
-        <p class="footer-copy">
-            © 2026 REC MedAssist
-        </p>
+        <nav class="footer-column" aria-label="Legal">
+            <h3 class="footer-column-title">Legal</h3>
+            <button type="button" class="footer-link-btn" onclick="openTermsModal()">Terms and Conditions</button>
+            <button type="button" class="footer-link-btn" onclick="openPrivacyModal()">Privacy Policy</button>
+        </nav>
+
+        <p class="footer-copy">© 2026 REC MedAssist. All rights reserved.</p>
     </div>
 </footer>
 
@@ -325,7 +319,7 @@
 
             <div class="download-platforms-grid">
                 <div class="download-platform-card">
-                    <div class="platform-icon">📱</div>
+                    <div class="platform-icon"><svg class="icon" aria-hidden="true"><use href="#icon-phone"></use></svg></div>
                     <div class="platform-info">
                         <strong>Android (Chrome / Edge)</strong>
                         <span>Tap <strong>⋮</strong> menu at top right → select <strong>"Install app"</strong> or <strong>"Add to Home screen"</strong>.</span>
@@ -333,15 +327,15 @@
                 </div>
 
                 <div class="download-platform-card">
-                    <div class="platform-icon">🍎</div>
+                    <div class="platform-icon"><svg class="icon" aria-hidden="true"><use href="#icon-phone"></use></svg></div>
                     <div class="platform-info">
                         <strong>iPhone / iPad (iOS Safari)</strong>
-                        <span>Tap the <strong>Share</strong> button (⎋) at the bottom → select <strong>"Add to Home Screen"</strong> (➕).</span>
+                        <span>Tap the <strong>Share</strong> button labelled <strong>Share</strong> at the bottom → select <strong>"Add to Home Screen"</strong>.</span>
                     </div>
                 </div>
 
                 <div class="download-platform-card">
-                    <div class="platform-icon">💻</div>
+                    <div class="platform-icon"><svg class="icon" aria-hidden="true"><use href="#icon-id-card"></use></svg></div>
                     <div class="platform-info">
                         <strong>Desktop (Chrome, Edge, Brave)</strong>
                         <span>Click the <strong>Install</strong> icon (⊕) in the browser address bar for instant desktop app access.</span>
@@ -518,7 +512,7 @@
         <div class="modal-header">
             <div style="display:flex; align-items:center; gap: 10px;">
                 <div class="ai-emblem-badge" style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(139,92,246,0.2),rgba(15,110,106,0.2));border-radius:50%;color:#8b5cf6;">
-                    ✨
+                    <svg class="icon" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
                 </div>
                 <div>
                     <h2 id="adminAiModalTitle" style="font-size: 16px; margin: 0;">Command Center AI Intelligence</h2>
@@ -537,9 +531,17 @@
     </div>
 </div>
 
-<script src="firebase-config.js?v=demo-otp-2"></script>
-<script src="gemini-service.js?v=gemini-v1"></script>
-<script src="admin.js?v=demo-otp-3"></script>
-
+<script src="assets/icons.js"></script>
+<script src="firebase-config.js?v=firebase-phone-auth-v2"></script>
+<script src="gemini-service.js?v=gemini-service-v2"></script>
+<script src="admin.js?v=firebase-phone-auth-v2"></script>
+<script src="responsive-nav.js?v=nav-grid-v1"></script>
+<script>
+    if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+            navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+    }
+</script>
 </body>
 </html>

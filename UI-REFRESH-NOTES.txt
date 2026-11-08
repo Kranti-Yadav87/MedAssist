@@ -1,0 +1,17 @@
+REC MedAssist UI Refresh
+========================
+
+Changes in this package:
+- Medical Officer/Admin statistics use responsive grid layouts.
+- Dashboard AI section no longer displays the "Powered by Google Gemini AI" badge.
+- Responsive hamburger navigation groups portal-switch links and Medical ID actions.
+- Footer changed to a three-column desktop layout and a compact two-column mobile layout.
+- Dashboard hero, emergency action, clinical status strip, symptom input and quick-scenario chips receive responsive sizing.
+- No Firebase authentication, Firestore rules, or data model code was intentionally changed.
+
+Important:
+- JavaScript syntax and deployment configuration have been checked, but the app has not been tested against live Firebase services or across a full browser/device matrix.
+- The previously embedded Gemini API key has been rotated. The replacement belongs only in the Cloudflare Worker secret store; the frontend calls the Worker and must not contain the key.
+- Firebase web API keys are public client configuration. Restrict the key to the app's authorized HTTP referrers and the Firebase APIs it needs.
+- Firestore rules and authentication code are part of this working copy and should be reviewed before deployment.
+- Do not assume real SMS OTP or Cloud Functions are available without the required Firebase billing configuration and separate Functions deployment.

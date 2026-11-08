@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -5,15 +6,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0F6E6A">
+
     <link rel="icon" type="image/svg+xml" href="assets/rec-medassist-icon.svg">
     <link rel="alternate icon" type="image/x-icon" href="favicon.ico">
     <link rel="apple-touch-icon" href="assets/rec-medassist-icon-192.png">
     <link rel="manifest" href="manifest.json">
 
-    <title>REC MedAssist - Register</title>
+    <title>REC MedAssist - Student Registration</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <script>
@@ -25,7 +28,7 @@
         })();
     </script>
 
-    <link rel="stylesheet" href="style.css?v=medassist-exec-v1">
+    <link rel="stylesheet" href="style.css?v=medassist-layout-v2">
 
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -36,17 +39,28 @@
 
 <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-<button
-    type="button"
-    class="theme-toggle theme-toggle-fixed"
-    onclick="toggleTheme()"
-    aria-label="Toggle dark mode"
-    title="Toggle dark mode"
->
-    <svg class="icon-sun" aria-hidden="true"><use href="#icon-sun"></use></svg>
-    <svg class="icon-moon" aria-hidden="true"><use href="#icon-moon"></use></svg>
-</button>
-
+<!-- TOP NAVIGATION BAR -->
+<header class="top-nav-bar">
+    <div class="top-nav-inner">
+        <a href="index.html" class="top-nav-brand">
+            <img src="assets/rec-medassist-icon.svg" alt="REC MedAssist" class="top-nav-logo">
+            <div class="top-nav-brand-text">
+                <span class="top-nav-title">REC MedAssist</span>
+                <span class="top-nav-badge">Student Registration</span>
+            </div>
+        </a>
+        <div class="top-nav-actions">
+            <a href="index.html" class="btn-topbar-pwa">
+                <svg class="icon" aria-hidden="true"><use href="#icon-user"></use></svg>
+                <span>Back to Login</span>
+            </a>
+            <button type="button" class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark mode" title="Toggle dark mode">
+                <svg class="icon-sun" aria-hidden="true"><use href="#icon-sun"></use></svg>
+                <svg class="icon-moon" aria-hidden="true"><use href="#icon-moon"></use></svg>
+            </button>
+        </div>
+    </div>
+</header>
 
 <div class="auth-container">
 
@@ -54,32 +68,29 @@
     <div class="auth-intro">
 
         <div class="intro-logo brand-emblem-wrap">
-            <img src="assets/rec-medassist-icon.svg" alt="REC MedAssist" class="brand-emblem-img">
+            <img
+                src="assets/rec-medassist-icon.svg"
+                alt="REC MedAssist"
+                class="brand-emblem-img">
         </div>
 
-        <span class="hero-label">
-            REC MEDASSIST
-        </span>
-        <h1>
-            Create Your Account
-        </h1>
+        <span class="hero-label">REC MEDASSIST</span>
+
+        <h1>Create Your Account</h1>
 
         <div class="brand-slogan-pill">
             <span class="pulse-dot"></span>
             <span>Your Health • Our Assistance</span>
         </div>
 
-
         <p>
             Register using your college information
             and verified mobile number.
         </p>
 
-
         <div class="intro-features">
 
             <div class="intro-feature">
-
                 <div class="feature-icon">
                     <svg class="icon">
                         <use href="#icon-user"></use>
@@ -87,31 +98,25 @@
                 </div>
 
                 <div>
-                    <strong>Student Access</strong>
+                    <strong>Student Registration</strong>
                     <span>For registered college students.</span>
                 </div>
-
             </div>
 
-
             <div class="intro-feature">
-
                 <div class="feature-icon">
                     <svg class="icon">
-                        <use href="#icon-users"></use>
+                        <use href="#icon-shield-check"></use>
                     </svg>
                 </div>
 
                 <div>
-                    <strong>Staff Access</strong>
-                    <span>For authorized college staff.</span>
+                    <strong>Institutional Access</strong>
+                    <span>Staff and Medical Officer accounts are authorized by Admin.</span>
                 </div>
-
             </div>
 
-
             <div class="intro-feature">
-
                 <div class="feature-icon">
                     <svg class="icon">
                         <use href="#icon-lock"></use>
@@ -120,35 +125,32 @@
 
                 <div>
                     <strong>Secure Access</strong>
-                    <span>Protected with verified mobile OTP and college credentials.</span>
+                    <span>Protected with verified mobile OTP and institutional authorization.</span>
                 </div>
-
             </div>
 
         </div>
 
     </div>
 
-
     <!-- REGISTER CARD -->
     <div class="auth-card register-card">
 
-        <h2>
-            Create Account
-        </h2>
+        <h2>Create Account</h2>
 
         <p class="muted">
-            Your account will be reviewed by Admin
-            before you can access the dashboard.
+            Student registrations are reviewed by Admin
+            before dashboard access is granted.
         </p>
 
-        <!-- ROLE -->
-        <div class="role-grid three-role">
+        <!-- PUBLIC REGISTRATION ROLE: STUDENT ONLY -->
+        <div class="role-grid student-only-role">
 
             <button
-                class="role-btn active"
+                type="button"
+                class="role-btn active student-register-btn"
                 data-role="Student"
-                onclick="selectRegisterRole(this)">
+                aria-pressed="true">
 
                 <svg class="icon">
                     <use href="#icon-user"></use>
@@ -158,35 +160,58 @@
 
             </button>
 
-            <button
-                class="role-btn"
-                data-role="Staff"
-                disabled
-                title="Staff accounts are assigned by the administrator"
-                onclick="selectRegisterRole(this)">
+        </div>
 
+        <!-- INSTITUTIONAL ACCOUNT NOTICE -->
+        <div class="institutional-notice" role="note">
+
+            <div class="institutional-notice-heading">
                 <svg class="icon">
-                    <use href="#icon-users"></use>
+                    <use href="#icon-shield-check"></use>
                 </svg>
 
-                Staff
+                <strong>Institutional Accounts</strong>
+            </div>
 
-            </button>
+            <p>
+                Staff and Medical Officer accounts cannot be
+                created through public registration.
+            </p>
 
-            <button
-                class="role-btn"
-                data-role="MedicalOfficer"
-                disabled
-                title="Medical Officer accounts are assigned by the administrator"
-                onclick="selectRegisterRole(this)">
+            <div class="institutional-role-row">
 
-                <svg class="icon">
-                    <use href="#icon-stethoscope"></use>
-                </svg>
+                <div class="institutional-role-name">
+                    <svg class="icon">
+                        <use href="#icon-users"></use>
+                    </svg>
+                    <span>Staff</span>
+                </div>
 
-                Medical Officer
+                <span class="restricted-label">
+                    Admin Provisioned
+                </span>
 
-            </button>
+            </div>
+
+            <div class="institutional-role-row">
+
+                <div class="institutional-role-name">
+                    <svg class="icon">
+                        <use href="#icon-stethoscope"></use>
+                    </svg>
+                    <span>Medical Officer</span>
+                </div>
+
+                <span class="restricted-label">
+                    Admin Provisioned
+                </span>
+
+            </div>
+
+            <small>
+                For institutional account access, please contact
+                your authorized administrator.
+            </small>
 
         </div>
         <p class="muted" style="font-size:12px; margin-top:-8px;">Staff and Medical Officer access is provisioned by the administrator; public self-registration is for students.</p>
@@ -194,9 +219,7 @@
         <form id="registerForm" onsubmit="handleRegisterSubmit(event)" novalidate>
 
             <!-- NAME -->
-            <label for="regName">
-                Full Name
-            </label>
+            <label for="regName">Full Name</label>
 
             <div class="input-icon">
 
@@ -216,9 +239,9 @@
             <!-- COLLEGE SELECTION -->
             <div class="form-group">
 
-                 <label for="regCollegeName">
-                     College / Institute
-                 </label>
+                <label for="regCollegeName">
+                    College / Institute
+                </label>
 
                 <select
                     id="regCollegeName"
@@ -233,19 +256,19 @@
 
                 <!-- MANUAL COLLEGE ENTRY -->
                 <div
-                   id="customCollegeWrap"
-                   style="display: none; margin-top: 12px;">
+                    id="customCollegeWrap"
+                    style="display:none; margin-top:12px;">
 
-                   <label for="regCustomCollegeName">
-                       Enter Your College Name
-                   </label>
+                    <label for="regCustomCollegeName">
+                        Enter Your College Name
+                    </label>
 
-                   <input
-                       type="text"
-                       id="regCustomCollegeName"
-                       placeholder="Type your college's full name"
-                       maxlength="150"
-                       autocomplete="organization">
+                    <input
+                        type="text"
+                        id="regCustomCollegeName"
+                        placeholder="Type your college's full name"
+                        maxlength="150"
+                        autocomplete="organization">
 
                     <small style="display:block; margin-top:6px;">
                         If your college is not listed, enter its full name here.
@@ -257,73 +280,67 @@
 
             <!-- YEAR OF STUDY -->
             <div id="regYearWrap">
-                <label for="regYear">
-                    Year of Study
-                </label>
 
-                <select id="regYear" onchange="handleRegisterYearChange(this.value)" required>
-                    <option value="1st Year (Freshers)" selected>1st Year (Freshers - 2024/2025)</option>
+                <label for="regYear">Year of Study</label>
+
+                <select
+                    id="regYear"
+                    onchange="handleRegisterYearChange(this.value)"
+                    required>
+
+                   <option value="" selected disabled>Select Year</option>
+
+                   <option value="1st Year (Freshers)">
+                    1st Year (Freshers)
+                   </option>
+
                     <option value="2nd Year">2nd Year</option>
                     <option value="3rd Year">3rd Year</option>
                     <option value="4th Year">4th Year</option>
-                    </select>
+
+                </select>
+
             </div>
 
-            <!-- ADMISSION / APPLICATION NUMBER (FOR 1ST YEAR FRESHERS) -->
-            <div id="regAdmissionWrap">
-                <label for="regAdmissionNumber">
+            <!-- YEAR-WISE STUDENT IDENTIFICATION NUMBER -->
+            <div id="regStudentIdWrap" class="form-group">
+
+                <label id="regStudentIdLabel" for="regStudentIdNumber">
                     Admission / Application Number *
-                    <span style="font-size: 11px; color: var(--muted); font-weight: normal;">(JEE Main / CUET / UPCET / AKTU Allotment No.)</span>
                 </label>
 
                 <div class="input-icon">
-                    <svg class="icon"><use href="#icon-id"></use></svg>
+
+                    <svg class="icon">
+                        <use href="#icon-id"></use>
+                    </svg>
+
                     <input
-                        id="regAdmissionNumber"
+                        id="regStudentIdNumber"
                         type="text"
                         autocomplete="off"
-                        placeholder="e.g. 240310123456 or AKTU-2024-987"
+                        placeholder="Enter Admission / Application Number"
+                        maxlength="80"
                         required>
+
                 </div>
-            </div>
 
-            <!-- COLLEGE ID / ROLL NUMBER -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px; margin-bottom: 4px;">
-                <label id="regIdLabel" for="regCollegeId" style="margin: 0;">
-                    University Roll Number
-                </label>
-                <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--primary); cursor: pointer; font-weight: 600;" id="regNoRollToggleWrap">
-                    <input type="checkbox" id="regNoRollCheckbox" onchange="handleRegisterNoRollToggle(this.checked)" checked>
-                    <span>Not issued yet (1st Year)</span>
-                </label>
-            </div>
+                <small
+                    id="regStudentIdHint"
+                    style="display:block; margin-top:6px; color:var(--muted);">
 
-            <div class="input-icon">
+                    Enter your JEE Main / CUET / UPCET / AKTU Allotment Number.
 
-                <svg class="icon">
-                    <use href="#icon-id"></use>
-                </svg>
-
-                <input
-                    id="regCollegeId"
-                    type="text"
-                    autocomplete="off"
-                    placeholder="Not Issued Yet (Pending 1st Year)"
-                    disabled
-                    style="background: var(--surface);">
+                </small>
 
             </div>
 
             <!-- DEPARTMENT -->
-            <label for="regDepartment">
-                Department
-            </label>
+            <label for="regDepartment">Department</label>
 
             <select id="regDepartment" required>
 
-                <option value="">
-                    Select Department
-                </option>
+                <option value="">Select Department</option>
 
                 <option value="CSE">
                     Computer Science & Engineering
@@ -348,9 +365,7 @@
             </select>
 
             <!-- EMAIL -->
-            <label for="regEmail">
-                Email Address
-            </label>
+            <label for="regEmail">Email Address</label>
 
             <div class="input-icon">
 
@@ -392,13 +407,57 @@
 
             </div>
 
-            <!-- BLOOD GROUP (OPTIONAL) -->
+            <!-- RESIDENCE TYPE (HOSTELLER VS DAY SCHOLAR) -->
+            <label>Campus Residence *</label>
+            <div class="residence-toggle-grid" role="radiogroup" aria-label="Campus Residence">
+                <button
+                    type="button"
+                    class="residence-choice-btn active"
+                    id="btnHosteller"
+                    onclick="setResidenceType('hostel')"
+                    aria-checked="true">
+                    <svg class="icon"><use href="#icon-home"></use></svg>
+                    <span>Hosteller</span>
+                </button>
+                <button
+                    type="button"
+                    class="residence-choice-btn"
+                    id="btnDayScholar"
+                    onclick="setResidenceType('day_scholar')"
+                    aria-checked="false">
+                    <svg class="icon"><use href="#icon-walk"></use></svg>
+                    <span>Day Scholar</span>
+                </button>
+            </div>
+            <input type="hidden" id="regResidenceType" value="hostel">
+
+            <!-- RESIDENCE DETAILS -->
+            <div class="form-group" id="regResidenceWrap">
+                <label for="regResidenceDetails" id="regResidenceLabel">
+                    Hostel Name &amp; Room Number *
+                </label>
+                <div class="input-icon">
+                    <svg class="icon" id="regResidenceIcon"><use href="#icon-home"></use></svg>
+                    <input
+                        id="regResidenceDetails"
+                        type="text"
+                        placeholder="e.g. Hostel H-2 (Aryabhatta), Room 214"
+                        maxlength="120"
+                        required>
+                </div>
+            </div>
+
+            <!-- BLOOD GROUP -->
             <label for="regBloodGroup">
                 Blood Group (Optional)
             </label>
 
             <select id="regBloodGroup">
-                <option value="">Select Blood Group (Optional)</option>
+
+                <option value="">
+                    Select Blood Group (Optional)
+                </option>
+
                 <option value="A+">A+</option>
                 <option value="A-">A-</option>
                 <option value="B+">B+</option>
@@ -407,14 +466,16 @@
                 <option value="AB-">AB-</option>
                 <option value="O+">O+</option>
                 <option value="O-">O-</option>
+
             </select>
 
-            <!-- EMERGENCY GUARDIAN CONTACT (OPTIONAL) -->
+            <!-- EMERGENCY CONTACT -->
             <label for="regEmergencyKin">
                 Emergency / Guardian Phone (Optional)
             </label>
 
             <div class="input-icon has-prefix">
+
                 <svg class="icon">
                     <use href="#icon-phone"></use>
                 </svg>
@@ -428,18 +489,61 @@
                     inputmode="numeric"
                     placeholder="Guardian mobile number"
                     oninput="handlePhoneInput(this)">
+
             </div>
 
             <!-- FIREBASE PHONE VERIFICATION -->
-            <div id="regRecaptchaContainer" style="margin: 12px 0;"></div>
-            <div id="regOtpSection" style="display:none; margin-top:16px;">
-                <label for="regOtpCode">6-Digit Verification Code</label>
+            <div
+                id="regRecaptchaContainer"
+                style="margin:12px 0;">
+            </div>
+
+            <div
+                id="regOtpSection"
+                style="display:none; margin-top:16px;">
+
+                <label for="regOtpCode">
+                    6-Digit Verification Code
+                </label>
+
                 <div class="input-icon">
-                    <input id="regOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter Firebase verification code">
+
+                    <input
+                        id="regOtpCode"
+                        type="text"
+                        inputmode="numeric"
+                        autocomplete="one-time-code"
+                        maxlength="6"
+                        placeholder="Enter Firebase verification code">
+
                 </div>
-                <p class="muted" id="regOtpHint">Enter the code configured for this test number in Firebase Console, or the SMS code received on a real number.</p>
-                <button type="button" id="regVerifyOtpBtn" class="primary-btn" onclick="verifyRegistrationOtp()">Verify OTP & Create Account</button>
-                <button type="button" id="regChangePhoneBtn" class="secondary-btn" onclick="changeRegistrationPhone()">Change Mobile Number</button>
+
+                <p class="muted" id="regOtpHint">
+                    Enter the code configured for this test number
+                    in Firebase Console, or the SMS code received
+                    on a real number.
+                </p>
+
+                <button
+                    type="button"
+                    id="regVerifyOtpBtn"
+                    class="primary-btn"
+                    onclick="verifyRegistrationOtp()">
+
+                    Verify OTP & Create Account
+
+                </button>
+
+                <button
+                    type="button"
+                    id="regChangePhoneBtn"
+                    class="secondary-btn"
+                    onclick="changeRegistrationPhone()">
+
+                    Change Mobile Number
+
+                </button>
+
             </div>
 
             <!-- SUBMIT BUTTON -->
@@ -447,34 +551,82 @@
                 id="regSubmitBtn"
                 type="submit"
                 class="primary-btn">
+
                 Send Verification Code
+
             </button>
 
         </form>
 
         <p
             id="registerMessage"
-            class="message">
+            class="message"
+            aria-live="polite">
         </p>
 
         <div class="auth-divider">
             <span>Already registered?</span>
         </div>
 
-        <a
-            href="index.html"
-            class="secondary-btn">
-
+        <a href="index.html" class="secondary-btn">
             Back to Login
-
         </a>
 
     </div>
 
 </div>
 
+<!-- ======================================
+     APP FOOTER (Professional Campus Footer)
+======================================= -->
+<footer class="app-footer" role="contentinfo">
+    <div class="footer-inner">
+        <section class="footer-brand" aria-label="About REC MedAssist">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <img src="assets/rec-medassist-icon.svg" alt="REC MedAssist" style="width: 32px; height: 32px;">
+                <span class="footer-brand-title">REC MedAssist</span>
+            </div>
+            <p class="footer-brand-description">Official digital healthcare &amp; emergency medical assistance platform for Rajkiya Engineering College students, faculty, and campus staff.</p>
+        </section>
 
-<!-- SVG -->
+        <nav class="footer-column" aria-label="Quick Access">
+            <h3 class="footer-column-title">Quick Access</h3>
+            <a href="index.html" class="footer-link">
+                <svg class="icon" aria-hidden="true"><use href="#icon-user"></use></svg> Sign In Portal
+            </a>
+            <a href="register.html" class="footer-link">
+                <svg class="icon" aria-hidden="true"><use href="#icon-users"></use></svg> Student Registration
+            </a>
+        </nav>
+
+        <nav class="footer-column" aria-label="Emergency Helplines">
+            <h3 class="footer-column-title">Emergency Helplines</h3>
+            <a href="tel:112" class="footer-link">
+                <svg class="icon" aria-hidden="true"><use href="#icon-phone"></use></svg> 112 National Helpline
+            </a>
+            <a href="tel:108" class="footer-link">
+                <svg class="icon" aria-hidden="true"><use href="#icon-ambulance"></use></svg> 108 Medical Ambulance
+            </a>
+            <a href="tel:05352702812" class="footer-link">
+                <svg class="icon" aria-hidden="true"><use href="#icon-phone"></use></svg> Campus Desk: 0535-2702812
+            </a>
+        </nav>
+
+        <nav class="footer-column" aria-label="Legal & Privacy">
+            <h3 class="footer-column-title">Privacy &amp; Policy</h3>
+            <a href="index.html" class="footer-link">
+                <svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg> Privacy Policy
+            </a>
+            <a href="index.html" class="footer-link">
+                <svg class="icon" aria-hidden="true"><use href="#icon-file-text"></use></svg> Terms of Service
+            </a>
+        </nav>
+
+        <p class="footer-copy">© 2026 REC MedAssist • Rajkiya Engineering College. All rights reserved.</p>
+    </div>
+</footer>
+
+<!-- SVG DEFINITIONS -->
 <svg width="0" height="0" class="svg-defs">
 
     <symbol id="icon-user" viewBox="0 0 24 24">
@@ -514,6 +666,11 @@
         <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
     </symbol>
 
+    <symbol id="icon-shield-check" viewBox="0 0 24 24">
+        <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/>
+        <path d="m9 12 2 2 4-4"/>
+    </symbol>
+
     <symbol id="icon-eye" viewBox="0 0 24 24">
         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
         <circle cx="12" cy="12" r="3"/>
@@ -525,20 +682,27 @@
     </symbol>
 
     <symbol id="icon-sun" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="4" />
-        <path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" />
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>
     </symbol>
 
     <symbol id="icon-moon" viewBox="0 0 24 24">
-        <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" />
+        <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/>
     </symbol>
 
 </svg>
 
-
+<script src="assets/icons.js"></script>
 <script src="firebase-config.js?v=firebase-phone-auth-v2"></script>
 <script src="colleges.js?v=college-directory-v3"></script>
-<script src="register.js?v=college-directory-v3"></script>
+<script src="register.js?v=student-only-registration-v4"></script>
+<script>
+    if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+            navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+    }
+</script>
 
 </body>
 </html>

@@ -434,7 +434,7 @@ function renderTriageResult(data, originalQuery = "") {
                 <div class="triage-dispensary-chips">
                     ${data.dispensaryMedicines.map(med => `
                         <span class="dispensary-match-pill" onclick="searchDispensaryItem('${escapeHTML(med)}')">
-                            📦 ${escapeHTML(med)} <small>(Check stock)</small>
+                            <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-package"></use></svg> ${escapeHTML(med)} <small>(Check stock)</small>
                         </span>
                     `).join("")}
                 </div>
@@ -449,7 +449,7 @@ function renderTriageResult(data, originalQuery = "") {
             <div class="triage-result-header">
                 <div>
                     <div style="display:flex; align-items:center; gap: 8px;">
-                        <span class="ai-badge-mini">✨ Gemini Clinical Triage</span>
+                        <span class="ai-badge-mini"><svg class="icon" aria-hidden="true"><use href="#icon-sparkles"></use></svg> Gemini Clinical Triage</span>
                         <span id="aiTriageRefiningBadge" style="display:none; font-size: 11px; color: var(--primary);">Updating...</span>
                     </div>
                     <h3 style="font-size: 17px; margin-top: 4px; margin-bottom: 3px; font-weight: 700;">${escapeHTML(data.title)}</h3>
@@ -468,13 +468,13 @@ function renderTriageResult(data, originalQuery = "") {
 
             <div class="triage-advice-grid">
                 <div class="advice-col dos">
-                    <h4>✅ Immediate First-Aid Do's</h4>
+                    <h4><svg class="icon icon-success" aria-hidden="true"><use href="#icon-check"></use></svg> Immediate First-Aid Do's</h4>
                     <ul>
                         ${(data.dos || []).map(item => `<li>${escapeHTML(item)}</li>`).join("")}
                     </ul>
                 </div>
                 <div class="advice-col donts">
-                    <h4>❌ Critical Don'ts</h4>
+                    <h4><svg class="icon icon-danger" aria-hidden="true"><use href="#icon-x"></use></svg> Critical Don'ts</h4>
                     <ul>
                         ${(data.donts || []).map(item => `<li>${escapeHTML(item)}</li>`).join("")}
                     </ul>
@@ -517,8 +517,9 @@ function renderTriageResult(data, originalQuery = "") {
             </div>
             <div id="triageFollowUpResult" class="triage-followup-result" style="display: none;"></div>
 
-            <div class="triage-ai-footer-note">
-                ℹ️ <em>Emergency Triage Assessment by Google Gemini AI. Always consult the on-duty campus medical officer for formal medical diagnosis.</em>
+            <div class="triage-ai-footer-note" style="display:flex; align-items:center; gap:6px;">
+                <svg class="icon icon-primary" style="flex-shrink:0;"><use href="#icon-sparkles"></use></svg>
+                <em>Emergency Triage Assessment by Google Gemini AI. Always consult the on-duty campus medical officer for formal medical diagnosis.</em>
             </div>
         </div>
     `;
@@ -555,7 +556,9 @@ async function handleTriageFollowUpSubmit() {
     resultBox.style.display = "block";
     resultBox.innerHTML = `
         <div style="display: flex; align-items: center; gap: 8px; color: var(--primary);">
-            <div class="ai-sparkle-spin" style="width: 16px; height: 16px;">✨</div>
+            <div class="ai-sparkle-spin" style="width: 16px; height: 16px;">
+                <svg class="icon" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
+            </div>
             <span>Gemini AI is generating clinical answer...</span>
         </div>
     `;
@@ -565,7 +568,7 @@ async function handleTriageFollowUpSubmit() {
         const answer = await GeminiService.askGeminiMedicalAssistant(context);
         resultBox.innerHTML = `
             <div class="followup-answer-card">
-                <strong>💡 AI Medical Guidance:</strong>
+                <strong><svg class="icon" aria-hidden="true"><use href="#icon-sparkles"></use></svg> AI Medical Guidance:</strong>
                 <div style="margin-top: 6px; line-height: 1.5;">${formatAiMarkdown(answer)}</div>
             </div>
         `;
@@ -593,7 +596,7 @@ async function enhanceCurrentRequestDescription() {
     const btn = document.getElementById("enhanceDescriptionBtn");
     if (btn) {
         btn.disabled = true;
-        btn.innerHTML = `<span class="ai-sparkle-spin">✨</span> Enhancing...`;
+        btn.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#icon-sparkles"></use></svg> Enhancing...`;
     }
 
     try {
@@ -607,7 +610,7 @@ async function enhanceCurrentRequestDescription() {
     } finally {
         if (btn) {
             btn.disabled = false;
-            btn.innerHTML = `<svg aria-hidden="true" style="width: 13px; height: 13px;"><use href="#icon-sparkles"></use></svg><span>✨ Enhance with AI</span>`;
+            btn.innerHTML = `<svg aria-hidden="true" style="width: 13px; height: 13px;"><use href="#icon-sparkles"></use></svg><span>Enhance with AI</span>`;
         }
     }
 }
@@ -998,17 +1001,21 @@ function renderPassportUserReportsList() {
 
     container.innerHTML = userPastReports.map(rep => {
         const isPdf = (rep.fileType || "").includes("pdf") || (rep.fileData || "").startsWith("data:application/pdf");
-        const categoryIcon = rep.category === "Allergy Report" ? "⚠️" : (rep.category === "Past Prescription" ? "💊" : (rep.category === "Diagnostic / Lab Test" ? "🔬" : (rep.category === "X-Ray / Scan" ? "🩻" : "📄")));
+        const categoryIcon = rep.category === "Allergy Report"
+            ? '<svg class="icon icon-sm icon-danger" aria-hidden="true"><use href="#icon-alert"></use></svg>'
+            : (rep.category === "Past Prescription"
+                ? '<svg class="icon icon-sm icon-primary" aria-hidden="true"><use href="#icon-pill"></use></svg>'
+                : '<svg class="icon icon-sm" aria-hidden="true"><use href="#icon-file-text"></use></svg>');
 
         return `
             <div style="background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:10px 12px; font-size:12px; display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
                 <div style="flex:1; min-width:0;">
                     <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                        <span style="font-weight:700; color:var(--text); font-size:13px;">${categoryIcon} ${escapeHTML(rep.title)}</span>
+                        <span style="font-weight:700; color:var(--text); font-size:13px; display:flex; align-items:center; gap:5px;">${categoryIcon} ${escapeHTML(rep.title)}</span>
                         <span class="status-badge" style="background:var(--primary-soft); color:var(--primary); font-size:10.5px; padding:1px 6px;">${escapeHTML(rep.category || 'Medical Record')}</span>
                         ${isPdf ? '<span class="status-badge" style="background:#fee2e2; color:#b91c1c; font-size:10px; padding:1px 5px;">PDF</span>' : '<span class="status-badge" style="background:#e0e7ff; color:#3730a3; font-size:10px; padding:1px 5px;">PHOTO</span>'}
                     </div>
-                    ${rep.conditionTag ? `<div style="color:var(--danger); font-size:11.5px; margin-top:3px;"><strong>Allergy/Condition Tag:</strong> ⚠️ ${escapeHTML(rep.conditionTag)}</div>` : ''}
+                    ${rep.conditionTag ? `<div style="color:var(--danger); font-size:11.5px; margin-top:3px; display:flex; align-items:center; gap:4px;"><strong>Allergy/Condition Tag:</strong> <svg class="icon icon-sm icon-danger" aria-hidden="true"><use href="#icon-alert"></use></svg> ${escapeHTML(rep.conditionTag)}</div>` : ''}
                     <div style="color:var(--text-secondary); font-size:11px; margin-top:2px;">
                         Date: ${escapeHTML(rep.reportDate || '-')} • File: ${escapeHTML(rep.fileName || 'scan')} ${rep.fileSize ? `(${escapeHTML(rep.fileSize)})` : ''}
                     </div>
@@ -1016,10 +1023,10 @@ function renderPassportUserReportsList() {
                 </div>
                 <div style="display:flex; gap:6px; flex-shrink:0;">
                     <button type="button" class="admin-btn" style="padding:4px 8px; font-size:11px;" onclick="openDocumentViewerById('${rep.id}')" title="View Document">
-                        👁️ View
+                        <svg class="icon" aria-hidden="true"><use href="#icon-eye"></use></svg> View
                     </button>
                     <button type="button" class="admin-btn danger" style="padding:4px 8px; font-size:11px;" onclick="deletePastReport('${rep.id}')" title="Delete">
-                        🗑️
+                        <svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg>
                     </button>
                 </div>
             </div>
@@ -1038,7 +1045,7 @@ function populateRequestAttachedReportsDropdown() {
         userPastReports.forEach(r => {
             const opt = document.createElement("option");
             opt.value = r.id;
-            opt.textContent = `📎 [${r.category}] ${r.title} ${r.conditionTag ? `(${r.conditionTag})` : ''}`;
+            opt.textContent = `[${r.category}] ${r.title} ${r.conditionTag ? `(${r.conditionTag})` : ''}`;
             select.appendChild(opt);
         });
     }
@@ -1227,7 +1234,7 @@ async function handleSavePastReport() {
 
     userPastReports.unshift(newReportRecord);
 
-    const targetUid = currentUser?.uid || "demo-student-uid-rec";
+    const targetUid = getCurrentProfileUid();
 
     // Save locally
     try {
@@ -1272,7 +1279,7 @@ async function deletePastReport(reportId) {
     if (!confirm("Are you sure you want to remove this medical report from your Health Passport?")) return;
 
     userPastReports = userPastReports.filter(r => r.id !== reportId);
-    const targetUid = currentUser?.uid || "demo-student-uid-rec";
+    const targetUid = getCurrentProfileUid();
 
     try {
         localStorage.setItem(`rec_user_past_reports_${targetUid}`, JSON.stringify(userPastReports));
@@ -1322,7 +1329,7 @@ function openDocumentViewer(report) {
     if (metaEl) {
         metaEl.innerHTML = `
             <span><strong>Date:</strong> ${escapeHTML(report.reportDate || '-')}</span>
-            ${report.conditionTag ? `<span style="color:var(--danger);"><strong>Allergy / Condition:</strong> ⚠️ ${escapeHTML(report.conditionTag)}</span>` : ''}
+            ${report.conditionTag ? `<span style="color:var(--danger); display:inline-flex; align-items:center; gap:4px;"><svg class="icon icon-danger"><use href="#icon-alert"></use></svg> <strong>Allergy / Condition:</strong> ${escapeHTML(report.conditionTag)}</span>` : ''}
             <span><strong>File:</strong> ${escapeHTML(report.fileName || 'scan')} ${report.fileSize ? `(${escapeHTML(report.fileSize)})` : ''}</span>
             ${report.notes ? `<div style="width:100%; color:var(--text-secondary); margin-top:3px;"><strong>Doctor / Patient Notes:</strong> ${escapeHTML(report.notes)}</div>` : ''}
         `;
@@ -1358,6 +1365,10 @@ function closeDocumentViewerModal() {
     if (contentEl) contentEl.innerHTML = "";
 }
 
+function getCurrentProfileUid() {
+    return (currentUserData && currentUserData.uid) || (currentUser && currentUser.uid) || null;
+}
+
 async function saveMedicalPassport(event) {
     if (event) event.preventDefault();
 
@@ -1377,12 +1388,12 @@ async function saveMedicalPassport(event) {
     };
 
     // Save to localStorage
-    localStorage.setItem(`rec_health_passport_${currentUser?.uid}`, JSON.stringify(userHealthProfile));
+    localStorage.setItem(`rec_health_passport_${getCurrentProfileUid()}`, JSON.stringify(userHealthProfile));
 
     // Update in Firestore users collection
     if (currentUser) {
         try {
-            await db.collection("users").doc(currentUser.uid).update({
+            await db.collection("users").doc(getCurrentProfileUid()).update({
                 bloodGroup: blood,
                 emergencyContactName: name,
                 emergencyContactPhone: phone,
@@ -1396,8 +1407,8 @@ async function saveMedicalPassport(event) {
 
         // Also sync to medical_profiles collection for Medical Officer review
         try {
-            await db.collection("medical_profiles").doc(currentUser.uid).set({
-                userId: currentUser.uid,
+            await db.collection("medical_profiles").doc(getCurrentProfileUid()).set({
+                userId: getCurrentProfileUid(),
                 name: currentUserData?.name || currentUser.displayName || "",
                 collegeId: currentUserData?.collegeId || "",
                 bloodGroup: blood,
@@ -1423,7 +1434,8 @@ async function loadSavedHealthProfile() {
     if (!currentUser) return;
 
     // First try localStorage
-    const local = localStorage.getItem(`rec_health_passport_${currentUser.uid}`);
+    const profileUid = getCurrentProfileUid();
+    const local = localStorage.getItem(`rec_health_passport_${profileUid}`);
     if (local) {
         try {
             userHealthProfile = { ...userHealthProfile, ...JSON.parse(local) };
@@ -1440,14 +1452,14 @@ async function loadSavedHealthProfile() {
     }
 
     // Load past reports from localStorage first for instant rendering
-    const localPast = localStorage.getItem(`rec_user_past_reports_${currentUser.uid}`);
+    const localPast = localStorage.getItem(`rec_user_past_reports_${profileUid}`);
     if (localPast) {
         try { userPastReports = JSON.parse(localPast); } catch (e) {}
     }
 
     // Load verified reports & userReports from medical_profiles/{currentUser.uid}
     try {
-        const medDoc = await db.collection("medical_profiles").doc(currentUser.uid).get();
+        const medDoc = await db.collection("medical_profiles").doc(profileUid).get();
         if (medDoc.exists) {
             const medData = medDoc.data() || {};
             if (medData.bloodGroup) userHealthProfile.bloodGroup = medData.bloodGroup;
@@ -1456,7 +1468,7 @@ async function loadSavedHealthProfile() {
             userHealthProfile.reports = medData.reports || [];
             if (Array.isArray(medData.userReports) && medData.userReports.length > 0) {
                 userPastReports = medData.userReports;
-                localStorage.setItem(`rec_user_past_reports_${currentUser.uid}`, JSON.stringify(userPastReports));
+                localStorage.setItem(`rec_user_past_reports_${profileUid}`, JSON.stringify(userPastReports));
             }
         }
     } catch (e) {}
@@ -1492,149 +1504,6 @@ let myRequestsFilter = "all";
 // AUTHENTICATION & USER PROFILE
 // ========================================
 
-function initDemoStudentSession(role = "Student") {
-    currentUser = {
-        uid: "demo-student-uid-rec",
-        email: "student@rec.ac.in",
-        displayName: localStorage.getItem("medassist-demo-name") || (role === "Staff" ? "Vinay Kumar (Staff)" : "Ayushka Yadav (Student)")
-    };
-    currentUserData = {
-        name: currentUser.displayName,
-        email: role === "Staff" ? "staff@rec.ac.in" : "student@rec.ac.in",
-        role: role,
-        collegeId: role === "Staff" ? "STAFF042" : "REC/CSE/2022/042",
-        department: role === "Staff" ? "Health Center" : "CSE",
-        phone: role === "Staff" ? "+91 9453310413" : "+91 8318024748",
-        bloodGroup: "B+",
-        allergies: "None reported",
-        conditions: "None",
-        emergencyContactPhone: "+91 7052183114",
-        approvalStatus: "approved"
-    };
-
-    // Guarantee active Firebase Auth user session for database operations
-    if (auth && !auth.currentUser) {
-        const demoEmail = role === "Staff" ? "staff.demo@rec.ac.in" : "student.demo@rec.ac.in";
-        const demoPass = role === "Staff" ? "DemoStaff@12345" : "DemoUser@12345";
-        auth.signInWithEmailAndPassword(demoEmail, demoPass).then((cred) => {
-            if (cred && cred.user) {
-                currentUser = cred.user;
-                db.collection("users").doc(cred.user.uid).set({
-                    ...currentUserData,
-                    uid: cred.user.uid,
-                    approvalStatus: "approved",
-                    role: role
-                }, { merge: true }).catch(() => {});
-            }
-        }).catch(() => {
-            auth.createUserWithEmailAndPassword(demoEmail, demoPass).then((cred) => {
-                if (cred && cred.user) {
-                    currentUser = cred.user;
-                    db.collection("users").doc(cred.user.uid).set({
-                        ...currentUserData,
-                        uid: cred.user.uid,
-                        approvalStatus: "approved",
-                        role: role
-                    }, { merge: true }).catch(() => {});
-                }
-            }).catch(() => {});
-        });
-    }
-
-    initNetworkMonitor();
-    renderDispensaryItems();
-}
-
-function initDemoAdminSessionOnDashboard() {
-    currentUser = {
-        uid: "demo-admin-uid-rec",
-        email: "yadavkranti921@gmail.com",
-        displayName: localStorage.getItem("medassist-user-name") || "Kranti Yadav (Admin)"
-    };
-    currentUserData = {
-        name: currentUser.displayName,
-        email: "yadavkranti921@gmail.com",
-        role: "Admin",
-        collegeId: "ADMIN001",
-        department: "Medical Command",
-        phone: "+91 8787260787",
-        bloodGroup: "O+",
-        allergies: "None reported",
-        conditions: "None",
-        emergencyContactPhone: "+91 9453310413",
-        approvalStatus: "approved"
-    };
-
-    if (auth && !auth.currentUser) {
-        auth.signInWithEmailAndPassword("admin.demo@rec.ac.in", "DemoAdmin@12345").then((cred) => {
-            if (cred && cred.user) {
-                currentUser = cred.user;
-                db.collection("users").doc(cred.user.uid).set({
-                    ...currentUserData,
-                    uid: cred.user.uid,
-                    approvalStatus: "approved",
-                    role: "Admin"
-                }, { merge: true }).catch(() => {});
-            }
-        }).catch(() => {
-            auth.createUserWithEmailAndPassword("admin.demo@rec.ac.in", "DemoAdmin@12345").then((cred) => {
-                if (cred && cred.user) {
-                    currentUser = cred.user;
-                    db.collection("users").doc(cred.user.uid).set({
-                        ...currentUserData,
-                        uid: cred.user.uid,
-                        approvalStatus: "approved",
-                        role: "Admin"
-                    }, { merge: true }).catch(() => {});
-                }
-            }).catch(() => {});
-        });
-    }
-
-    initNetworkMonitor();
-    renderDispensaryItems();
-
-    const userName = document.getElementById("userName");
-    const userRole = document.getElementById("userRole");
-    if (userName) userName.textContent = currentUserData.name;
-    if (userRole) userRole.textContent = "Admin";
-
-    loadSavedHealthProfile();
-    document.body.classList.add("role-admin", "role-staff");
-    loadManageRequests();
-    loadMyRequests();
-    showToast("Dispensary Portal", `Viewing as Administrator: ${currentUserData.name}`, "info");
-}
-
-function initDemoMedicalOfficerSessionOnDashboard() {
-    currentUser = {
-        uid: "demo-mo-uid-rec",
-        email: "cmo@rec.ac.in",
-        displayName: "Dr. S. K. Sharma (Medical Officer)"
-    };
-    currentUserData = {
-        name: localStorage.getItem("medassist-user-name") || "Dr. S. K. Sharma (Medical Officer)",
-        email: "cmo@rec.ac.in",
-        role: "MedicalOfficer",
-        collegeId: "MCI-UP-48201",
-        department: "Health Centre & Dispensary",
-        phone: "+91 7052183114",
-        bloodGroup: "O+",
-        approvalStatus: "approved",
-        uid: "demo-mo-uid-rec"
-    };
-
-    if (auth && typeof auth.signInWithEmailAndPassword === "function") {
-        auth.signInWithEmailAndPassword("mo.demo@rec.ac.in", "DemoDoctor@12345").then((res) => {
-            if (res && res.user) currentUser = res.user;
-        }).catch(() => {});
-    }
-
-    initNetworkMonitor();
-    renderDispensaryItems();
-    applyMoDashboardView();
-}
-
 function applyMoDashboardView() {
     const userName = document.getElementById("userName");
     const userRole = document.getElementById("userRole");
@@ -1661,17 +1530,7 @@ function applyMoDashboardView() {
 
 
 auth.onAuthStateChanged(async (user) => {
-    const isExplicitDemo = localStorage.getItem("medassist-is-demo") === "true";
-    const demoRole = localStorage.getItem("medassist-demo-role");
-    const storedUserId = localStorage.getItem("medassist-user-id");
-    const storedRole = localStorage.getItem("medassist-user-role");
-    const storedPhone = (localStorage.getItem("medassist-user-phone") || "").replace(/\D/g, "").slice(-10);
-    const storedName = localStorage.getItem("medassist-user-name");
-
-   if (!user) {
-       localStorage.removeItem("medassist-is-demo");
-       localStorage.removeItem("medassist-demo-role");
-
+    if (!user) {
         window.location.replace("index.html");
         return;
     }
@@ -1681,82 +1540,31 @@ auth.onAuthStateChanged(async (user) => {
     renderDispensaryItems();
 
     try {
-        const cleanPhone = (user.phoneNumber || storedPhone || "").replace(/\D/g, "").slice(-10);
-
+        const verifiedPhone = user.phoneNumber || "";
+        const cleanPhone = verifiedPhone.replace(/\D/g, "").slice(-10);
+        const storedUserId = localStorage.getItem("medassist-user-id");
         let userDoc = null;
 
-        // 1. Check by stored registered user ID (from login)
+        // A stored document ID is only a lookup hint; its phone must match the
+        // phone number Firebase has actually verified in this session.
         if (storedUserId) {
             try {
                 const candidate = await db.collection("users").doc(storedUserId).get();
-                if (candidate.exists) {
-                    const cData = candidate.data();
-                    const cPhone = (cData.phone || "").replace(/\D/g, "").slice(-10);
-                    if (!cleanPhone || !cPhone || cPhone === cleanPhone) {
-                        userDoc = candidate;
-                    }
-                }
-            } catch (e) {}
+                if (candidate.exists && candidate.data().phone === verifiedPhone) userDoc = candidate;
+            } catch (error) { console.warn("Stored profile lookup failed:", error); }
         }
-
-        // 2. Check direct UID document
         if (!userDoc) {
-            try {
-                const uidDoc = await db.collection("users").doc(user.uid).get();
-                if (uidDoc.exists) {
-                    const uData = uidDoc.data();
-                    if (uData.linkedUid) {
-                        try {
-                            const linkedDoc = await db.collection("users").doc(uData.linkedUid).get();
-                            if (linkedDoc.exists) userDoc = linkedDoc;
-                        } catch (le) {}
-                    }
-                    if (!userDoc) {
-                        const uPhone = (uData.phone || "").replace(/\D/g, "").slice(-10);
-                        if (!cleanPhone || !uPhone || uPhone === cleanPhone) {
-                            userDoc = uidDoc;
-                        }
-                    }
-                }
-            } catch (e) {}
+            const directDoc = await db.collection("users").doc(user.uid).get();
+            if (directDoc.exists && directDoc.data().phone === verifiedPhone) userDoc = directDoc;
         }
-
-        // 3. Check 1-to-1 phone index
         if (!userDoc && cleanPhone) {
-            try {
-                const phoneIdx = await db.collection("phone_index").doc(cleanPhone).get();
-                if (phoneIdx.exists && phoneIdx.data().uid) {
-                    const candidate = await db.collection("users").doc(phoneIdx.data().uid).get();
-                    if (candidate.exists) userDoc = candidate;
-                }
-            } catch (e) {}
-        }
-
-        // 4. Check users collection by phone query
-        if (!userDoc && cleanPhone) {
-            try {
-                const snap = await db.collection("users").where("phone", "==", `+91${cleanPhone}`).limit(1).get();
-                if (!snap.empty) userDoc = snap.docs[0];
-            } catch (e) {}
-        }
-
-        // 5. Load only the authenticated user's registered Firestore profile.
-              if (userDoc && userDoc.exists) {
-              currentUserData = {
-              ...userDoc.data(),
-              uid: userDoc.id
-        };
-            } else {
-            showToast(
-            "Profile Not Found",
-            "Your registered profile could not be found. Please contact your college administrator.",
-            "error",
-            5000
-        );
-
-            await auth.signOut();
-            window.location.replace("index.html");
-            return;
+            let indexDoc = await db.collection("phone_index").doc(verifiedPhone).get();
+            if (!indexDoc.exists) {
+                try { indexDoc = await db.collection("phone_index").doc(cleanPhone).get(); } catch (_) {}
+            }
+            if (indexDoc.exists && indexDoc.data().uid) {
+                const candidate = await db.collection("users").doc(indexDoc.data().uid).get();
+                if (candidate.exists && candidate.data().phone === verifiedPhone) userDoc = candidate;
             }
 
         // A registered name is mandatory.
@@ -1775,41 +1583,16 @@ auth.onAuthStateChanged(async (user) => {
            return;
            }
 
-        // Validate allowed roles: Student, Staff, Admin, and MedicalOfficer
+        if (!userDoc) throw new Error("Your verified mobile number does not have a registered REC MedAssist profile.");
+        currentUserData = { ...userDoc.data(), uid: userDoc.id };
+        currentUserData.name = String(currentUserData.name || "").trim();
+        if (!currentUserData.name) throw new Error("Your registered profile is missing a name.");
         if (!["Student", "Staff", "Admin", "MedicalOfficer"].includes(currentUserData.role)) {
-            await auth.signOut();
-            window.location.href = "index.html";
-            return;
+            throw new Error("Your account role is not configured. Contact the administrator.");
         }
-
-        // Admin and MedicalOfficer accounts are always approved
-        if (currentUserData.role === "Admin" || currentUserData.role === "MedicalOfficer") {
-            currentUserData.approvalStatus = "approved";
-        }
-
-        // Approval Check for non-admins
-        if (currentUserData.role !== "Admin" && currentUserData.role !== "MedicalOfficer") {
-            if (currentUserData.approvalStatus === "pending") {
-                showToast("Approval Pending", "Your account is awaiting Admin approval.", "warning", 6000);
-                await auth.signOut();
-                setTimeout(() => { window.location.href = "index.html"; }, 1500);
-                return;
-            }
-
-            if (currentUserData.approvalStatus === "rejected") {
-                showToast("Account Rejected", "Your registration was rejected by Admin.", "error", 6000);
-                await auth.signOut();
-                setTimeout(() => { window.location.href = "index.html"; }, 1500);
-                return;
-            }
-
-            if (currentUserData.approvalStatus !== "approved" && cleanPhone !== "8787260787") {
-                showToast("Account Inactive", "Your account is not approved yet.", "error", 5000);
-                await auth.signOut();
-                setTimeout(() => { window.location.href = "index.html"; }, 1500);
-                return;
-            }
-        }
+        if (currentUserData.approvalStatus === "pending") throw new Error("Your account is awaiting administrator approval.");
+        if (currentUserData.approvalStatus === "rejected") throw new Error("Your registration was rejected by the administrator.");
+        if (currentUserData.approvalStatus !== "approved") throw new Error("Your account is not approved for portal access.");
 
 // Display the exact name saved in the user's Firestore profile.
 const userName = document.getElementById("userName");
@@ -2494,8 +2277,8 @@ function createMyRequestCard(request) {
     const healthBadgesHTML = (request.bloodGroup || request.allergies)
         ? `
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
-                ${request.bloodGroup ? `<span class="health-profile-badge">🩸 Blood: ${escapeHTML(request.bloodGroup)}</span>` : ""}
-                ${request.allergies ? `<span class="health-profile-badge" style="background:var(--danger-light);color:var(--danger);">⚠️ Allergy: ${escapeHTML(request.allergies)}</span>` : ""}
+                ${request.bloodGroup ? `<span class="health-profile-badge"><svg class="icon icon-sm icon-danger" aria-hidden="true"><use href="#icon-droplet"></use></svg> Blood: ${escapeHTML(request.bloodGroup)}</span>` : ""}
+                ${request.allergies ? `<span class="health-profile-badge" style="background:var(--danger-light);color:var(--danger);"><svg class="icon icon-sm icon-danger" aria-hidden="true"><use href="#icon-alert"></use></svg> Allergy: ${escapeHTML(request.allergies)}</span>` : ""}
             </div>
         `
         : "";
@@ -2505,19 +2288,19 @@ function createMyRequestCard(request) {
         <div class="mo-prescription-banner" style="margin-top:12px; background:var(--primary-light); border:1px solid var(--primary-glow); border-radius:var(--radius-md); padding:12px 14px;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                 <div>
-                    <span style="font-size:11px; text-transform:uppercase; letter-spacing:0.05em; font-weight:800; color:var(--primary);">
-                        🩺 MEDICAL OFFICER CLINICAL ORDER
+                    <span style="font-size:11px; text-transform:uppercase; letter-spacing:0.05em; font-weight:800; color:var(--primary); display:flex; align-items:center; gap:5px;">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-stethoscope"></use></svg> MEDICAL OFFICER CLINICAL ORDER
                     </span>
                     <strong style="display:block; font-size:13.5px; color:var(--text); margin-top:2px;">
                         ${escapeHTML(request.moDoctorName || "Dr. S. K. Sharma (CMO)")}
                     </strong>
                 </div>
                 <span class="health-profile-badge" style="background:var(--success-light); color:var(--success); font-weight:700;">
-                    ✔ Prescribed
+                    <svg class="icon icon-sm icon-success" aria-hidden="true"><use href="#icon-check"></use></svg> Prescribed
                 </span>
             </div>
             <div style="margin-top:8px; font-size:13px; line-height:1.5; color:var(--text);">
-                <strong>Prescription & Dosage:</strong>
+                <strong>Prescription &amp; Dosage:</strong>
                 <div style="background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:8px 10px; margin-top:4px; font-family:monospace; font-size:12.5px;">
                     ${escapeHTML(request.moPrescription)}
                 </div>
@@ -2534,7 +2317,7 @@ function createMyRequestCard(request) {
     const needInfoHTML = (status === 'need_info') ? `
         <div class="need-info-action-box" style="margin-top:12px; background:var(--info-light); border:1px solid var(--info); border-radius:var(--radius-md); padding:12px 14px;">
             <div style="display:flex; align-items:center; gap:6px; color:var(--info); font-weight:700; font-size:13px;">
-                💬 Doctor Requested Clarification
+                <svg class="icon" aria-hidden="true"><use href="#icon-chat"></use></svg> Doctor Requested Clarification
             </div>
             <p style="margin-top:4px; font-size:13px; color:var(--text);">
                 "${escapeHTML(request.needInfoPrompt || request.moRemarks || "Please provide further details on your symptoms.")}"
@@ -2567,13 +2350,13 @@ function createMyRequestCard(request) {
     const attachedReportHTML = request.attachedReport ? `
         <div style="margin-top:10px; background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <div style="font-size:12px; display:flex; align-items:center; gap:6px; min-width:0;">
-                <span>📎</span>
+                <svg class="icon" aria-hidden="true"><use href="#icon-paperclip"></use></svg>
                 <strong style="color:var(--text); white-space:nowrap;">Attached Report:</strong>
                 <span style="color:var(--text-secondary); text-overflow:ellipsis; overflow:hidden; white-space:nowrap;">${escapeHTML(request.attachedReport.title)}</span>
                 <span class="status-badge" style="font-size:10px; padding:1px 5px; flex-shrink:0;">${escapeHTML(request.attachedReport.category || 'Record')}</span>
             </div>
             <button type="button" class="admin-btn" style="padding:3px 8px; font-size:11px; flex-shrink:0;" onclick="openDocumentViewerById('${request.attachedReport.id}')">
-                👁️ View
+                <svg class="icon" aria-hidden="true"><use href="#icon-eye"></use></svg> View
             </button>
         </div>
     ` : "";
@@ -2582,7 +2365,7 @@ function createMyRequestCard(request) {
         ? `
             <div class="request-card-actions">
                 <button type="button" class="btn-cancel-req" onclick="cancelMyRequest('${request.id}')">
-                    ✕ Cancel Request
+                    <svg class="icon" aria-hidden="true"><use href="#icon-x"></use></svg> Cancel Request
                 </button>
             </div>
         `
@@ -2754,7 +2537,7 @@ function createRequestProgress(status) {
     if (status === "cancelled") {
         return `
             <div class="request-cancelled-box">
-                <span class="cancelled-badge">✕ Request Cancelled</span>
+                <span class="cancelled-badge"><svg class="icon" aria-hidden="true"><use href="#icon-x"></use></svg> Request Cancelled</span>
                 <p class="muted" style="font-size:12px; margin-top:4px;">This emergency / medical assistance request was withdrawn by the student.</p>
             </div>
         `;
@@ -2960,6 +2743,8 @@ function escapeHTML(value) {
 // status / updatedAt / updatedBy fields.
 // ========================================
 
+let lastManagedRequests = [];
+
 function loadManageRequests() {
     const container =
         document.getElementById("manageRequestsContainer");
@@ -2973,6 +2758,7 @@ function loadManageRequests() {
         .limit(150)
         .onSnapshot(
             (snapshot) => {
+                lastManagedRequests = [];
                 if (snapshot.empty) {
                     container.innerHTML = `
                         <div class="empty-state">
@@ -2985,9 +2771,11 @@ function loadManageRequests() {
                 let html = "";
 
                 snapshot.forEach((doc) => {
+                    const data = doc.data();
+                    lastManagedRequests.push({ id: doc.id, ...data });
                     html += createManageRequestCard(
                         doc.id,
-                        doc.data()
+                        data
                     );
                 });
 
@@ -3022,9 +2810,9 @@ function createManageRequestCard(id, data) {
     const healthBadgesHTML = (data.bloodGroup || data.allergies || data.emergencyContact)
         ? `
             <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; margin-bottom: 6px;">
-                ${data.bloodGroup ? `<span class="health-profile-badge">🩸 Blood: ${escapeHTML(data.bloodGroup)}</span>` : ""}
-                ${data.allergies ? `<span class="health-profile-badge" style="background:var(--danger-light);color:var(--danger);">⚠️ Allergy: ${escapeHTML(data.allergies)}</span>` : ""}
-                ${data.emergencyContact ? `<span class="health-profile-badge" style="background:var(--warning-light);color:var(--warning-dark);">📞 Kin: ${escapeHTML(data.emergencyContact)}</span>` : ""}
+                ${data.bloodGroup ? `<span class="health-profile-badge"><svg class="icon icon-danger"><use href="#icon-droplet"></use></svg> Blood: ${escapeHTML(data.bloodGroup)}</span>` : ""}
+                ${data.allergies ? `<span class="health-profile-badge" style="background:var(--danger-light);color:var(--danger);"><svg class="icon icon-warning"><use href="#icon-alert"></use></svg> Allergy: ${escapeHTML(data.allergies)}</span>` : ""}
+                ${data.emergencyContact ? `<span class="health-profile-badge" style="background:var(--warning-light);color:var(--warning-dark);"><svg class="icon"><use href="#icon-phone"></use></svg> Kin: ${escapeHTML(data.emergencyContact)}</span>` : ""}
             </div>
         `
         : "";
@@ -3033,7 +2821,7 @@ function createManageRequestCard(id, data) {
         ? `
             <div class="contact-links" style="margin-top: 10px; display: flex; gap: 8px;">
                 <a href="tel:+91${cleanPhone}" class="btn-contact-action btn-call" title="Direct Phone Call">
-                    <svg aria-hidden="true" style="width:14px;height:14px;"><use href="#icon-phone"></use></svg>
+                    <svg class="icon"><use href="#icon-phone"></use></svg>
                     Call Student
                 </a>
                 <a
@@ -3043,7 +2831,7 @@ function createManageRequestCard(id, data) {
                     class="btn-contact-action btn-whatsapp"
                     title="Send WhatsApp Message"
                 >
-                    💬 WhatsApp
+                    <svg class="icon"><use href="#icon-chat"></use></svg> WhatsApp
                 </a>
             </div>
         `
@@ -3065,7 +2853,7 @@ function createManageRequestCard(id, data) {
                     </span>
                 </div>
 
-                ${isUrgent ? `<strong class="urgent-label">🚨 URGENT</strong>` : ""}
+                ${isUrgent ? `<strong class="urgent-label"><svg class="icon icon-danger"><use href="#icon-alert"></use></svg> URGENT</strong>` : ""}
 
             </div>
 
@@ -3080,12 +2868,12 @@ function createManageRequestCard(id, data) {
                 <p class="request-time">${escapeHTML(date)}</p>
 
                 ${healthBadgesHTML}
-                ${data.locationVerified ? `<span class="health-profile-badge" style="background:var(--success-light);color:var(--success);margin-bottom:6px;display:inline-block;">📍 Location Verified on Ground</span>` : ""}
+                ${data.locationVerified ? `<span class="health-profile-badge" style="background:var(--success-light);color:var(--success);margin-bottom:6px;display:inline-flex;align-items:center;gap:4px;"><svg class="icon icon-success"><use href="#icon-location"></use></svg> Location Verified</span>` : ""}
 
                 ${data.moDecision ? `
                     <div style="background:var(--primary-light); border:1px solid var(--primary-glow); border-radius:6px; padding:8px 10px; margin-top:8px; font-size:12.5px;">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <strong style="color:var(--primary);">🩺 Doctor's Decision: ${escapeHTML(formatRequestStatus(data.status))}</strong>
+                            <strong style="color:var(--primary);display:inline-flex;align-items:center;gap:4px;"><svg class="icon"><use href="#icon-stethoscope"></use></svg> Doctor's Decision: ${escapeHTML(formatRequestStatus(data.status))}</strong>
                             <small style="color:var(--muted);">${escapeHTML(data.moDoctorName || 'Medical Officer')}</small>
                         </div>
                         ${data.moPrescription ? `<p style="margin:4px 0 0; color:var(--text); font-family:monospace;"><strong>Rx:</strong> ${escapeHTML(data.moPrescription)}</p>` : ''}
@@ -3102,13 +2890,13 @@ function createManageRequestCard(id, data) {
                 ${
                     status === "pending"
                         ? `
-                            <button onclick="forwardRequestToDoctor('${id}')" class="admin-btn" style="background:var(--primary); color:#fff;">
-                                🩺 Forward to Doctor (MO)
+                            <button onclick="forwardRequestToDoctor('${id}')" class="admin-btn" style="background:var(--primary); color:#fff; display:inline-flex; align-items:center; gap:6px;">
+                                <svg class="icon"><use href="#icon-stethoscope"></use></svg> Forward to Doctor (MO)
                             </button>
 
                             ${!data.locationVerified ? `
-                                <button onclick="verifyStudentLocation('${id}')" class="admin-btn">
-                                    📍 Verify Location
+                                <button onclick="verifyStudentLocation('${id}')" class="admin-btn" style="display:inline-flex; align-items:center; gap:6px;">
+                                    <svg class="icon"><use href="#icon-location"></use></svg> Verify Location
                                 </button>
                             ` : ""}
 
@@ -3126,13 +2914,13 @@ function createManageRequestCard(id, data) {
                 ${
                     status === "pending_mo_review"
                         ? `
-                            <span style="font-size: 12px; color: var(--warning-dark); font-weight: 700; align-self: center; padding: 4px 8px;">
-                                🩺 Sent to Doctor for Clinical Review
+                            <span style="font-size: 12px; color: var(--warning-dark); font-weight: 700; align-self: center; padding: 4px 8px; display:inline-flex; align-items:center; gap:6px;">
+                                <svg class="icon icon-warning"><use href="#icon-stethoscope"></use></svg> Sent to Doctor for Clinical Review
                             </span>
 
                             ${!data.locationVerified ? `
-                                <button onclick="verifyStudentLocation('${id}')" class="admin-btn">
-                                    📍 Verify Location
+                                <button onclick="verifyStudentLocation('${id}')" class="admin-btn" style="display:inline-flex; align-items:center; gap:6px;">
+                                    <svg class="icon"><use href="#icon-location"></use></svg> Verify Location
                                 </button>
                             ` : ""}
 
@@ -3146,8 +2934,8 @@ function createManageRequestCard(id, data) {
                 ${
                     status === "mo_approved"
                         ? `
-                            <button onclick="updateManagedRequestStatus('${id}', 'in_progress')" class="admin-btn accept-btn" style="background:var(--primary); color:#fff;">
-                                🚑 Dispatch Prescribed Medication
+                            <button onclick="updateManagedRequestStatus('${id}', 'in_progress')" class="admin-btn accept-btn" style="background:var(--primary); color:#fff; display:inline-flex; align-items:center; gap:6px;">
+                                <svg class="icon"><use href="#icon-ambulance"></use></svg> Dispatch Prescribed Medication
                             </button>
                         `
                         : ""
@@ -3166,12 +2954,12 @@ function createManageRequestCard(id, data) {
                 ${
                     status !== "resolved"
                         ? `
-                            <button onclick="updateManagedRequestStatus('${id}', 'resolved')" class="admin-btn success resolve-btn">
-                                ✔ Mark Resolved
+                            <button onclick="updateManagedRequestStatus('${id}', 'resolved')" class="admin-btn success resolve-btn" style="display:inline-flex; align-items:center; gap:6px;">
+                                <svg class="icon icon-success"><use href="#icon-check"></use></svg> Mark Resolved
                             </button>
                         `
                         : `
-                            <span style="font-size: 12px; color: var(--success); font-weight: 700;">Case Resolved</span>
+                            <span style="font-size: 12px; color: var(--success); font-weight: 700; display:inline-flex; align-items:center; gap:4px;"><svg class="icon icon-success"><use href="#icon-check"></use></svg> Case Resolved</span>
                         `
                 }
 
@@ -3432,7 +3220,7 @@ async function triggerPwaInstall() {
         deferredInstallPrompt = null;
         closeDownloadModal();
     } else {
-        alert("To install REC MedAssist on your device:\n\n• Android: Tap ⋮ in Chrome menu and tap 'Install app' or 'Add to Home screen'.\n• iPhone/iPad: Tap the Share button (⎋) in Safari and tap 'Add to Home Screen' (➕).\n• Desktop: Click the Install icon in the browser address bar.");
+        openDownloadModal();
     }
 }
 
@@ -3462,6 +3250,66 @@ function closeTermsModal() {
     if (modal) {
         modal.classList.remove("active");
     }
+}
+
+// ========================================
+// STAFF INCIDENT SHIFT BRIEFING
+// ========================================
+
+function closeStaffShiftBriefing() {
+    const modal = document.getElementById("staffShiftModal");
+    if (modal) modal.classList.remove("active");
+}
+
+async function openStaffShiftBriefing() {
+    const modal = document.getElementById("staffShiftModal");
+    const body = document.getElementById("staffShiftBody");
+    if (!modal || !body) return;
+
+    modal.classList.add("active");
+    body.innerHTML = `
+        <div style="text-align: center; padding: 24px;">
+            <div style="animation: spin 1.5s linear infinite; display: inline-block;">
+                <svg class="icon icon-lg" style="width:32px;height:32px;color:var(--primary);"><use href="#icon-sparkles"></use></svg>
+            </div>
+            <p style="margin-top: 12px; font-weight: 600; color: var(--text);">Compiling Staff Incident Shift Briefing...</p>
+            <span class="muted" style="font-size: 12px;">Synthesizing active campus triage, hotspots & critical actions</span>
+        </div>
+    `;
+
+    try {
+        let records = lastManagedRequests;
+        if (!records || records.length === 0) {
+            const snap = await db.collection("medical_requests").orderBy("createdAt", "desc").limit(50).get();
+            records = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        }
+
+        const report = await GeminiService.generateCampusShiftSummary(records);
+        body.innerHTML = `
+            <div class="ai-shift-report-content" style="font-size: 13.5px; line-height: 1.6; color: var(--text);">
+                ${formatStaffAiMarkdown(report)}
+            </div>
+        `;
+    } catch (err) {
+        console.error("Staff shift briefing error:", err);
+        body.innerHTML = `
+            <div style="text-align: center; padding: 20px;">
+                <p style="color:var(--danger); margin-bottom: 8px;">Incident shift report temporarily unavailable.</p>
+                <button type="button" class="admin-btn" onclick="openStaffShiftBriefing()">Try Again</button>
+            </div>
+        `;
+    }
+}
+
+function formatStaffAiMarkdown(text) {
+    if (!text) return "";
+    return text
+        .replace(/^### (.*$)/gim, '<h4 style="margin:12px 0 6px;color:var(--primary);font-size:14.5px;">$1</h4>')
+        .replace(/^## (.*$)/gim, '<h3 style="margin:14px 0 6px;color:var(--primary);font-size:15.5px;">$1</h3>')
+        .replace(/^# (.*$)/gim, '<h2 style="margin:16px 0 8px;color:var(--primary);font-size:16.5px;">$1</h2>')
+        .replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>')
+        .replace(/^\s*[-•]\s+(.*$)/gim, '<div style="margin-left:14px;margin-bottom:4px;display:flex;gap:6px;"><span>•</span><span>$1</span></div>')
+        .replace(/\n\n/g, '<div style="height:8px;"></div>');
 }
 
 // ========================================

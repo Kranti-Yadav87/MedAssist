@@ -25,7 +25,7 @@
         })();
     </script>
 
-    <link rel="stylesheet" href="style.css?v=mo-exec-v1">
+    <link rel="stylesheet" href="style.css?v=responsive-grid-menu-v3">
 
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -43,7 +43,7 @@
 <header class="topbar">
 
     <div class="brand">
-        <div class="brand-logo brand-emblem-badge">
+        <div class="brand-logo">
             <img src="assets/rec-medassist-icon.svg" alt="REC MedAssist" class="brand-topbar-img">
         </div>
         <div>
@@ -53,13 +53,9 @@
     </div>
 
     <div class="user-area">
-        <a href="dashboard.html" class="nav-switch-link" id="navToDispensaryBtn" title="Switch to Dispensary & Services Portal">
-            🏥 Dispensary & Services
-        </a>
-
-        <div class="user-profile-badge">
-            <strong id="moDoctorName">Dr. S. K. Sharma</strong>
-            <small id="moDoctorLicense">Chief Medical Officer • Reg. No. MCI-UP-48201</small>
+        <div class="user-info">
+            <strong id="moDoctorName">Chief Medical Officer</strong>
+            <small id="moDoctorLicense">Campus Clinical Command</small>
         </div>
 
         <button
@@ -126,7 +122,7 @@
                 onclick="toggleMoAudioAlarm()"
                 title="Toggle sound alert for emergency medical requests"
             >
-                🔔 Audio Alert: ON
+                <svg class="icon" aria-hidden="true"><use href="#icon-alert"></use></svg> Audio Alert: ON
             </button>
 
             <button
@@ -135,54 +131,50 @@
                 onclick="window.print()"
                 title="Print clinical summary log"
             >
-                📄 Print Log
+                Print Log
             </button>
         </div>
     </div>
 
     <!-- ======================================
-         CLINICAL STATS OVERVIEW
+         CLINICAL STATS OVERVIEW (Matching Admin Clean Design)
     ======================================= -->
-    <section class="admin-stats-grid">
+    <section class="admin-stats">
 
-        <div class="stat-card stat-pending-mo" onclick="filterMoQueue('pending_mo_review')">
-            <div class="stat-icon-wrapper" style="background: var(--warning-light); color: var(--warning);">
-                <svg aria-hidden="true" style="width: 22px; height: 22px;"><use href="#icon-stethoscope"></use></svg>
+        <div class="stat-card stat-pending" onclick="filterMoQueue('pending_mo_review')" style="cursor: pointer;" title="Filter: Pending Clinical Review">
+            <div class="stat-card-header">
+                <span>Pending Review</span>
+                <div class="stat-icon"><svg class="icon"><use href="#icon-stethoscope"></use></svg></div>
             </div>
-            <div>
-                <span>Pending Clinical Review</span>
-                <strong id="statPendingMo">0</strong>
-            </div>
+            <strong id="statPendingMo">0</strong>
+            <small class="stat-meta">Doctor Review Required</small>
         </div>
 
-        <div class="stat-card stat-urgent" onclick="filterMoQueue('urgent')">
-            <div class="stat-icon-wrapper" style="background: var(--danger-light); color: var(--danger);">
-                <svg aria-hidden="true" style="width: 22px; height: 22px;"><use href="#icon-alert"></use></svg>
-            </div>
-            <div>
+        <div class="stat-card stat-active" onclick="filterMoQueue('urgent')" style="cursor: pointer;" title="Filter: Urgent Cases">
+            <div class="stat-card-header">
                 <span>Urgent Cases</span>
-                <strong id="statUrgentMo">0</strong>
+                <div class="stat-icon"><svg class="icon"><use href="#icon-alert"></use></svg></div>
             </div>
+            <strong id="statUrgentMo">0</strong>
+            <small class="stat-meta">Critical Priority Triage</small>
         </div>
 
-        <div class="stat-card stat-approved" onclick="filterMoQueue('mo_approved')">
-            <div class="stat-icon-wrapper" style="background: var(--success-light); color: var(--success);">
-                <svg aria-hidden="true" style="width: 22px; height: 22px;"><use href="#icon-check"></use></svg>
+        <div class="stat-card stat-resolved" onclick="filterMoQueue('mo_approved')" style="cursor: pointer;" title="Filter: Approved & Prescribed">
+            <div class="stat-card-header">
+                <span>Approved &amp; Prescribed</span>
+                <div class="stat-icon"><svg class="icon"><use href="#icon-check"></use></svg></div>
             </div>
-            <div>
-                <span>Approved & Prescribed</span>
-                <strong id="statApprovedMo">0</strong>
-            </div>
+            <strong id="statApprovedMo">0</strong>
+            <small class="stat-meta">Medication Authorized</small>
         </div>
 
-        <div class="stat-card stat-need-info" onclick="filterMoQueue('need_info')">
-            <div class="stat-icon-wrapper" style="background: var(--info-light); color: var(--info);">
-                <svg aria-hidden="true" style="width: 22px; height: 22px;"><use href="#icon-chat"></use></svg>
-            </div>
-            <div>
+        <div class="stat-card stat-approvals" onclick="filterMoQueue('need_info')" style="cursor: pointer;" title="Filter: Info Requested">
+            <div class="stat-card-header">
                 <span>Info Requested</span>
-                <strong id="statNeedInfoMo">0</strong>
+                <div class="stat-icon"><svg class="icon"><use href="#icon-chat"></use></svg></div>
             </div>
+            <strong id="statNeedInfoMo">0</strong>
+            <small class="stat-meta">Waiting Student Response</small>
         </div>
 
     </section>
@@ -199,11 +191,11 @@
 
         <div class="request-filter-tabs">
             <button type="button" class="filter-tab active" data-filter="all" onclick="filterMoQueue('all', this)">All Cases (<span id="countAllMo">0</span>)</button>
-            <button type="button" class="filter-tab" data-filter="urgent" onclick="filterMoQueue('urgent', this)">🚨 Urgent (<span id="countUrgentMo">0</span>)</button>
-            <button type="button" class="filter-tab" data-filter="pending_mo_review" onclick="filterMoQueue('pending_mo_review', this)">🩺 Doctor Review Needed (<span id="countPendingMo">0</span>)</button>
-            <button type="button" class="filter-tab" data-filter="need_info" onclick="filterMoQueue('need_info', this)">💬 Info Requested (<span id="countNeedInfoMo">0</span>)</button>
-            <button type="button" class="filter-tab" data-filter="mo_approved" onclick="filterMoQueue('mo_approved', this)">✔ Approved (<span id="countApprovedMo">0</span>)</button>
-            <button type="button" class="filter-tab" data-filter="mo_rejected" onclick="filterMoQueue('mo_rejected', this)">✕ Declined (<span id="countRejectedMo">0</span>)</button>
+            <button type="button" class="filter-tab" data-filter="urgent" onclick="filterMoQueue('urgent', this)"><svg class="icon icon-danger" aria-hidden="true"><use href="#icon-alert"></use></svg> Urgent (<span id="countUrgentMo">0</span>)</button>
+            <button type="button" class="filter-tab" data-filter="pending_mo_review" onclick="filterMoQueue('pending_mo_review', this)">Doctor Review Needed (<span id="countPendingMo">0</span>)</button>
+            <button type="button" class="filter-tab" data-filter="need_info" onclick="filterMoQueue('need_info', this)">Info Requested (<span id="countNeedInfoMo">0</span>)</button>
+            <button type="button" class="filter-tab" data-filter="mo_approved" onclick="filterMoQueue('mo_approved', this)"><svg class="icon icon-success" aria-hidden="true"><use href="#icon-check"></use></svg> Approved (<span id="countApprovedMo">0</span>)</button>
+            <button type="button" class="filter-tab" data-filter="mo_rejected" onclick="filterMoQueue('mo_rejected', this)"><svg class="icon icon-danger" aria-hidden="true"><use href="#icon-x"></use></svg> Declined (<span id="countRejectedMo">0</span>)</button>
         </div>
 
         <div id="moQueueContainer" class="admin-requests-grid">
@@ -274,7 +266,7 @@
             <div id="reviewAttachedReportsSection" style="display:none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 16px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                     <strong style="font-size:13px; color:var(--primary); display:flex; align-items:center; gap:6px;">
-                        📁 Attached Medical Report & Student Health Records
+                        <svg class="icon" aria-hidden="true"><use href="#icon-paperclip"></use></svg> Attached Medical Report &amp; Student Health Records
                     </strong>
                     <span id="reviewAttachedReportsCount" style="font-size:11px; background:var(--primary-light); color:var(--primary); padding:2px 8px; border-radius:12px; font-weight:700;">0 Documents</span>
                 </div>
@@ -290,16 +282,16 @@
                 <div class="form-group" style="margin-bottom: 14px;">
                     <label for="reviewTriageAction" style="font-weight: 700; font-size: 13px; display: block; margin-bottom: 6px;">Clinical Triage Decision</label>
                     <select id="reviewTriageAction" style="width: 100%; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text);" required>
-                        <option value="routine_meds">💊 Routine Consultation & Medication Dispensing</option>
-                        <option value="urgent_dispatch">🚨 Urgent On-Site First Aid & Medication Dispatch</option>
-                        <option value="infirmary_bed">🛏️ Campus Infirmary Bed Admission & Monitoring</option>
-                        <option value="external_hospital">🚑 Immediate External Hospital / Ambulance Transfer</option>
+                        <option value="routine_meds">Routine Consultation &amp; Medication Dispensing</option>
+                        <option value="urgent_dispatch">Urgent On-Site First Aid &amp; Medication Dispatch</option>
+                        <option value="infirmary_bed">Campus Infirmary Bed Admission &amp; Monitoring</option>
+                        <option value="external_hospital">Immediate External Hospital / Ambulance Transfer</option>
                     </select>
                 </div>
 
                 <div class="form-group" style="margin-bottom: 14px;">
                     <label for="reviewPrescription" style="font-weight: 700; font-size: 13px; display: block; margin-bottom: 6px;">
-                        Doctor's Prescription & Dosage Instructions <span style="color: var(--danger);">*</span>
+                        Doctor's Prescription &amp; Dosage Instructions <span style="color: var(--danger);">*</span>
                     </label>
                     <textarea
                         id="reviewPrescription"
@@ -347,7 +339,7 @@
                         onclick="submitClinicalDecision('rejected')"
                         title="Decline request or refer to external hospital"
                     >
-                        ✕ Decline / External Refer
+                        <svg class="icon" aria-hidden="true"><use href="#icon-x"></use></svg> Decline / External Refer
                     </button>
 
                     <button
@@ -357,7 +349,7 @@
                         onclick="submitClinicalDecision('need_info')"
                         title="Ask student to clarify symptoms"
                     >
-                        💬 Request Clarification
+                        <svg class="icon" aria-hidden="true"><use href="#icon-chat"></use></svg> Request Clarification
                     </button>
 
                     <button
@@ -365,7 +357,7 @@
                         class="admin-btn success"
                         id="submitApprovePrescribeBtn"
                     >
-                        ✔ Approve & Prescribe
+                        <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg> Approve &amp; Prescribe
                     </button>
                 </div>
             </form>
@@ -439,7 +431,9 @@
 
                 <div class="modal-actions" style="display: flex; gap: 8px; justify-content: flex-end;">
                     <button type="button" class="secondary-btn" onclick="closeAddReportModal()">Cancel</button>
-                    <button type="submit" class="primary-btn" id="btnSaveClinicalReport">💾 Save to Student Record</button>
+                    <button type="submit" class="primary-btn" id="btnSaveClinicalReport">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-save"></use></svg> Save to Student Record
+                    </button>
                 </div>
             </form>
         </div>
@@ -451,31 +445,25 @@
 ======================================= -->
 <footer class="app-footer" role="contentinfo">
     <div class="footer-inner">
-        <div class="footer-brand">
-            <div class="footer-logo">
-                <img src="assets/rec-medassist-icon.svg" alt="REC MedAssist" class="footer-logo-img">
-            </div>
+        <section class="footer-brand" aria-label="About REC MedAssist">
             <span class="footer-brand-title">REC MedAssist</span>
-        </div>
+            <p class="footer-brand-description">Campus medical assistance and emergency coordination platform for REC students and staff.</p>
+        </section>
 
-        <nav class="footer-nav" aria-label="Footer navigation">
+        <nav class="footer-column" aria-label="Quick links">
+            <h3 class="footer-column-title">Quick Links</h3>
             <a href="dashboard.html" class="footer-link">Home</a>
-            <button type="button" class="footer-link-btn" onclick="openPrivacyModal()">Privacy Policy</button>
-            <button type="button" class="footer-link-btn" onclick="openTermsModal()">Terms and Conditions</button>
-            <a href="dashboard.html" class="footer-link">Web App</a>
-            <button type="button" class="footer-link-btn footer-download-btn" onclick="openDownloadModal()">
-                <svg class="footer-download-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                    <polyline points="7 10 12 15 17 10"></polyline>
-                    <line x1="12" y1="15" x2="12" y2="3"></line>
-                </svg>
-                <span>Download</span>
-            </button>
+            <a href="dashboard.html#servicesSection" class="footer-link">Web App</a>
+            <button type="button" class="footer-link-btn footer-download-btn" onclick="openDownloadModal()">Download App</button>
         </nav>
 
-        <p class="footer-copy">
-            © 2026 REC MedAssist • Clinical Health Services
-        </p>
+        <nav class="footer-column" aria-label="Legal">
+            <h3 class="footer-column-title">Legal</h3>
+            <button type="button" class="footer-link-btn" onclick="openTermsModal()">Terms and Conditions</button>
+            <button type="button" class="footer-link-btn" onclick="openPrivacyModal()">Privacy Policy</button>
+        </nav>
+
+        <p class="footer-copy">© 2026 REC MedAssist • Clinical Health Services</p>
     </div>
 </footer>
 
@@ -541,7 +529,9 @@
                 <h2 id="docViewerTitle" style="font-size:17px; margin-top:2px;">Medical Report View</h2>
             </div>
             <div style="display:flex; gap:8px; align-items:center;">
-                <a id="docViewerDownloadBtn" href="" download="medical-report" class="admin-btn" style="padding:6px 12px; font-size:12px; text-decoration:none;">⬇ Download</a>
+                <a id="docViewerDownloadBtn" href="" download="medical-report" class="admin-btn" style="padding:6px 12px; font-size:12px; text-decoration:none;">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-download"></use></svg> Download
+                </a>
                 <button type="button" class="modal-close" onclick="closeDocumentViewerModal()" aria-label="Close">×</button>
             </div>
         </div>
@@ -571,25 +561,33 @@
             <p>Install REC MedAssist on your phone or computer for instant 1-tap emergency medical access even with unstable connection.</p>
             <div class="download-install-steps">
                 <div class="install-step">
-                    <strong>📱 Android (Chrome):</strong> Tap the 3 dots menu (⋮) and choose <em>"Install App"</em> or <em>"Add to Home screen"</em>.
+                    <strong><svg class="icon" aria-hidden="true"><use href="#icon-smartphone"></use></svg> Android (Chrome):</strong> Tap the 3 dots menu (⋮) and choose <em>"Install App"</em> or <em>"Add to Home screen"</em>.
                 </div>
                 <div class="install-step">
-                    <strong>🍎 iPhone / iPad (Safari):</strong> Tap the Share button (<span style="font-size:16px;">⎋</span>) and select <em>"Add to Home Screen"</em>.
+                    <strong><svg class="icon" aria-hidden="true"><use href="#icon-apple"></use></svg> iPhone / iPad (Safari):</strong> Tap the Share button and select <em>"Add to Home Screen"</em>.
                 </div>
                 <div class="install-step">
-                    <strong>💻 Laptop / Desktop (Chrome/Edge):</strong> Click the Install icon in the browser address bar.
+                    <strong><svg class="icon" aria-hidden="true"><use href="#icon-monitor"></use></svg> Laptop / Desktop (Chrome/Edge):</strong> Click the Install icon in the browser address bar.
                 </div>
             </div>
             <button type="button" class="primary-btn download-btn-action" id="pwaInstallActionBtn" onclick="triggerPwaInstall()">
-                ⚡ Install PWA on Device
+                <svg class="icon" aria-hidden="true"><use href="#icon-download"></use></svg> Install PWA on Device
             </button>
         </div>
     </div>
 </div>
 
+<script src="assets/icons.js"></script>
 <script src="firebase-config.js?v=mo-v1"></script>
-<script src="gemini-service.js?v=mo-v1"></script>
-<script src="medical-officer.js?v=mo-v1"></script>
-
+<script src="gemini-service.js?v=gemini-service-v2"></script>
+<script src="medical-officer.js?v=clinical-mo-portal-v3"></script>
+<script>
+    if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+            navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+    }
+</script>
+<script src="responsive-nav.js?v=nav-grid-v1"></script>
 </body>
 </html>

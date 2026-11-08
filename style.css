@@ -138,6 +138,97 @@ a {
 }
 
 button {
+    font: inherit;
+}
+
+/* ========================================
+   UNIVERSAL VECTOR ICON SYSTEM
+   ======================================== */
+svg.icon,
+.icon {
+    width: 1.15em;
+    height: 1.15em;
+    display: inline-block;
+    vertical-align: -0.2em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+
+.icon-sm {
+    width: 0.95em;
+    height: 0.95em;
+}
+
+.icon-lg {
+    width: 1.35em;
+    height: 1.35em;
+    vertical-align: -0.25em;
+}
+
+.icon-xl {
+    width: 1.75em;
+    height: 1.75em;
+    vertical-align: -0.3em;
+}
+
+.icon-success {
+    color: var(--success);
+}
+
+.icon-danger {
+    color: var(--danger);
+}
+
+.icon-warning {
+    color: var(--warning);
+}
+
+.icon-primary {
+    color: var(--primary);
+}
+
+/* Residence Selection Cards (Register) */
+.residence-toggle-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 8px;
+    margin-bottom: 14px;
+}
+
+.residence-choice-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 14px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-md);
+    color: var(--text-secondary);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.residence-choice-btn:hover {
+    border-color: var(--primary);
+    background: var(--primary-light);
+    color: var(--primary);
+}
+
+.residence-choice-btn.active {
+    border-color: var(--primary);
+    background: var(--primary-light);
+    color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
     cursor: pointer;
 }
 
@@ -4061,7 +4152,7 @@ body.role-admin button.staff-only {
 
 .toast-container {
     position: fixed;
-    top: 24px;
+    top: 86px;
     right: 24px;
     z-index: 9999;
     display: flex;
@@ -4070,6 +4161,16 @@ body.role-admin button.staff-only {
     max-width: 380px;
     width: calc(100% - 48px);
     pointer-events: none;
+}
+
+@media (max-width: 600px) {
+    .toast-container {
+        top: auto;
+        bottom: 24px;
+        right: 16px;
+        left: 16px;
+        width: auto;
+    }
 }
 
 .toast-item {
@@ -7012,3 +7113,789 @@ body.role-admin button.staff-only {
 }
 
 
+
+
+/* REC MedAssist presentation polish — November 2026 */
+.reg-no-roll-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    max-width: max-content;
+    white-space: nowrap;
+    font-size: 11px !important;
+    line-height: 1.2;
+}
+.reg-no-roll-toggle[hidden] { display: none !important; }
+.reg-no-roll-toggle input[type="checkbox"] {
+    appearance: auto;
+    -webkit-appearance: checkbox;
+    width: 14px !important;
+    min-width: 14px !important;
+    height: 14px !important;
+    min-height: 14px !important;
+    margin: 0;
+    padding: 0;
+    flex: 0 0 14px;
+    accent-color: var(--primary);
+}
+#regCollegeId:disabled { opacity: .82; cursor: not-allowed; }
+
+.footer-inner {
+    width: 100%;
+    max-width: 1180px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(150px, 1fr) minmax(170px, 1fr);
+    align-items: start;
+    column-gap: clamp(24px, 5vw, 72px);
+    row-gap: 24px;
+    text-align: left;
+}
+.footer-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0;
+}
+.footer-brand-title {
+    color: var(--primary);
+    font-size: 21px;
+    font-weight: 800;
+}
+.footer-brand-description {
+    max-width: 390px;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.55;
+}
+.footer-column {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+}
+.footer-column-title {
+    margin: 0 0 3px;
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 800;
+}
+.footer-column .footer-link,
+.footer-column .footer-link-btn {
+    padding: 2px 0;
+    text-align: left;
+    font-size: 14px;
+    font-weight: 500;
+}
+.footer-column .footer-download-btn {
+    margin-top: 2px;
+    padding: 6px 12px;
+}
+.footer-copy {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin: 8px 0 0;
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
+    color: var(--text-secondary);
+    text-align: center;
+    font-size: 13px;
+}
+.emergency-quick-pill-btn { gap: 7px; }
+.emergency-quick-pill-btn .emergency-pulse-dot { display: none !important; }
+
+@media (max-width: 700px) {
+    .app-footer { padding: 34px 18px 28px; margin-top: 36px; }
+    .footer-inner {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        column-gap: 18px;
+        row-gap: 24px;
+    }
+    .footer-brand { grid-column: 1 / -1; }
+    .footer-brand-description { max-width: 100%; }
+    .footer-column { gap: 10px; }
+    .footer-column-title { font-size: 15px; }
+    .footer-column .footer-link,
+    .footer-column .footer-link-btn { font-size: 13px; }
+    .footer-copy { margin-top: 2px; padding-top: 18px; }
+    .auth-body .top-nav-inner { flex-wrap: wrap; }
+    .auth-body .top-nav-actions { margin-left: auto; }
+    .auth-body .emergency-quick-pill-btn { white-space: nowrap; }
+    .auth-body .auth-container {
+        grid-template-columns: minmax(0, 1fr);
+        width: 100%;
+        padding-left: 12px;
+        padding-right: 12px;
+        overflow: visible;
+    }
+    .auth-body .auth-card,
+    .auth-body .auth-intro { min-width: 0; width: 100%; }
+    .auth-body .auth-card * { max-width: 100%; }
+    .auth-body { overflow-x: hidden; }
+}
+@media (max-width: 380px) {
+    .auth-body .top-nav-inner { gap: 8px; }
+    .auth-body .top-nav-title { font-size: 13px; }
+    .auth-body .emergency-quick-pill-btn { padding: 7px 8px; font-size: 9px; }
+}
+
+
+/* =========================================================
+   REC MEDASSIST UI REFINEMENT — RESPONSIVE GRID & NAVIGATION
+   ========================================================= */
+.admin-stats-grid,
+.admin-stats,
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    align-items: stretch;
+    margin-bottom: 28px;
+}
+.admin-stats-grid > *,
+.admin-stats > *,
+.stats-grid > * {
+    min-width: 0;
+}
+.stat-card {
+    min-height: 142px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.triage-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+    margin-bottom: 10px;
+}
+.triage-header h2 {
+    margin-top: 0;
+}
+.triage-section {
+    padding: clamp(18px, 2.5vw, 30px);
+}
+.symptom-chips-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    gap: 10px;
+}
+.symptom-chip {
+    justify-content: center;
+    min-height: 44px;
+    text-align: center;
+    white-space: normal;
+}
+.ai-input-box {
+    min-width: 0;
+}
+.ai-input-box input {
+    min-width: 0;
+}
+.topbar {
+    flex-wrap: wrap;
+}
+.topbar-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 5vw;
+    width: min(320px, calc(100vw - 28px));
+    padding: 10px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 16px 40px rgba(10, 30, 40, .16);
+    z-index: 150;
+}
+.topbar-menu.is-open {
+    display: grid;
+    gap: 7px;
+}
+.topbar-menu .topbar-menu-item {
+    display: flex !important;
+    width: 100%;
+    min-height: 44px;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 10px 12px;
+    margin: 0;
+    border-radius: 10px;
+    text-decoration: none;
+}
+.menu-toggle {
+    width: 42px;
+    height: 42px;
+    padding: 10px;
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: var(--white);
+    cursor: pointer;
+    flex: 0 0 auto;
+}
+.menu-toggle span {
+    display: block;
+    height: 2px;
+    width: 19px;
+    border-radius: 3px;
+    background: var(--text);
+    transition: transform .2s ease, opacity .2s ease;
+}
+.menu-toggle.is-active span:first-child { transform: translateY(7px) rotate(45deg); }
+.menu-toggle.is-active span:nth-child(2) { opacity: 0; }
+.menu-toggle.is-active span:last-child { transform: translateY(-7px) rotate(-45deg); }
+
+.btn-topbar-pwa {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+    background: var(--surface);
+    color: var(--primary);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.btn-topbar-pwa:hover {
+    background: var(--primary-light);
+    border-color: var(--primary);
+    color: var(--primary);
+    transform: translateY(-1px);
+}
+
+.btn-topbar-pwa svg {
+    width: 14px;
+    height: 14px;
+}
+
+.app-footer {
+    padding: 46px 24px 28px;
+    margin-top: 50px;
+    background: var(--surface, #f7fafb);
+    border-top: 1px solid var(--border);
+}
+.footer-inner {
+    width: min(1200px, 100%);
+    max-width: 1200px;
+    display: grid;
+    grid-template-columns: 1.4fr repeat(auto-fit, minmax(170px, 1fr));
+    gap: 32px;
+    align-items: start;
+    margin: 0 auto;
+    text-align: left;
+}
+.footer-brand {
+    display: block;
+    margin: 0;
+}
+.footer-brand-title {
+    display: inline-block;
+    margin-bottom: 10px;
+    color: var(--primary);
+    font-size: 21px;
+}
+.footer-brand-description {
+    max-width: 360px;
+    color: var(--muted);
+    line-height: 1.65;
+}
+.footer-column {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+}
+.footer-column-title {
+    margin: 0 0 4px;
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 800;
+}
+.footer-link,
+.footer-link-btn {
+    padding: 0;
+    text-align: left;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 14px;
+}
+.footer-link:hover,
+.footer-link-btn:hover {
+    color: var(--primary);
+}
+.footer-copy {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin: 8px 0 0;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    text-align: center;
+    font-size: 13px;
+}
+.dashboard-hero {
+    align-items: center;
+    min-width: 0;
+}
+.hero-content {
+    min-width: 0;
+}
+.emergency-btn {
+    flex: 0 1 auto;
+    max-width: 100%;
+}
+.campus-status-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+.status-item {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+    .admin-stats-grid,
+    .admin-stats,
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .topbar {
+        gap: 10px;
+        padding: 10px 4vw;
+    }
+    .topbar .user-area {
+        margin-left: auto;
+        gap: 8px;
+    }
+    .topbar .user-info,
+    .topbar .user-profile-badge {
+        max-width: 150px;
+    }
+    .dashboard-hero {
+        padding: 38px 4vw;
+        flex-wrap: wrap;
+    }
+    .dashboard-hero .hero-content {
+        max-width: 100%;
+    }
+    .campus-status-strip {
+        grid-template-columns: 1fr;
+    }
+}
+@media (max-width: 600px) {
+    .topbar {
+        min-height: 64px;
+        padding: 9px 14px;
+        gap: 8px;
+    }
+    .brand {
+        gap: 8px;
+        min-width: 0;
+    }
+    .brand-text strong,
+    .brand strong {
+        font-size: 15px;
+    }
+    .brand-text span {
+        display: none;
+    }
+    .brand-icon,
+    .brand-logo {
+        width: 38px;
+        height: 38px;
+    }
+    .topbar .user-area {
+        gap: 6px;
+        min-width: 0;
+    }
+    .topbar .user-info,
+    .topbar .user-profile-badge {
+        display: none;
+    }
+    .topbar .theme-toggle,
+    .topbar .logout-btn {
+        min-width: 38px;
+        width: 38px;
+        height: 38px;
+        min-height: 38px;
+        padding: 0;
+        justify-content: center;
+    }
+    .topbar .logout-btn span {
+        display: none;
+    }
+    .menu-toggle {
+        width: 38px;
+        height: 38px;
+    }
+    .topbar-menu {
+        right: 12px;
+        top: calc(100% + 5px);
+    }
+    .dashboard-hero {
+        padding: 30px 18px;
+        gap: 22px;
+    }
+    .hero-content h1 {
+        font-size: clamp(27px, 8vw, 36px);
+        overflow-wrap: anywhere;
+    }
+    .hero-content p {
+        font-size: 14px;
+        line-height: 1.65;
+    }
+    .emergency-btn {
+        width: 100%;
+        min-height: 56px;
+        justify-content: center;
+        font-size: 15px;
+    }
+    .triage-section {
+        padding: 18px 14px;
+        border-radius: 16px;
+    }
+    .triage-header h2 {
+        font-size: 20px;
+        line-height: 1.25;
+    }
+    .triage-header p {
+        font-size: 13px;
+        line-height: 1.55;
+    }
+    .ai-input-box {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px;
+    }
+    .ai-input-box input {
+        flex: 1 1 100%;
+        width: 100%;
+        min-height: 44px;
+    }
+    .ai-submit-btn {
+        width: 100%;
+        justify-content: center;
+    }
+    .symptom-chips-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .symptom-chip {
+        padding: 9px 8px;
+        font-size: 12px;
+        line-height: 1.35;
+    }
+    .admin-stats-grid,
+    .admin-stats,
+    .stats-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+    .stat-card {
+        min-height: 116px;
+        padding: 17px;
+    }
+    .admin-container,
+    .dashboard-main {
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+    .admin-toolbar {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .admin-search-box {
+        width: 100%;
+        min-width: 0;
+    }
+    .admin-actions-group {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+    .footer-inner {
+        grid-template-columns: 1fr 1fr;
+        gap: 24px 16px;
+    }
+    .footer-brand {
+        grid-column: 1 / -1;
+    }
+    .footer-brand-description {
+        max-width: 100%;
+        font-size: 13px;
+    }
+    .footer-column-title {
+        font-size: 14px;
+    }
+    .footer-link,
+    .footer-link-btn {
+        font-size: 13px;
+    }
+    .app-footer {
+        padding: 30px 18px 18px;
+    }
+
+    /* Institutional account notice on public registration */
+
+    .institutional-notice {
+        margin: 16px 0 22px;
+        padding: 16px;
+        border: 1px solid var(--border-color, rgba(128, 128, 128, 0.25));
+        border-radius: 14px;
+        background: var(--card-bg, rgba(128, 128, 128, 0.06));
+    }
+
+    .institutional-notice-heading {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-bottom: 9px;
+    }
+
+    .institutional-notice-heading .icon {
+        width: 20px;
+        height: 20px;
+    }
+
+    .institutional-notice > p {
+        margin: 0 0 14px;
+        font-size: 13px;
+        line-height: 1.6;
+        color: var(--muted);
+    }
+
+    .institutional-role-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 0;
+        border-top: 1px solid var(--border-color, rgba(128, 128, 128, 0.18));
+    }
+
+    .institutional-role-name {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .institutional-role-name .icon {
+        width: 18px;
+        height: 18px;
+    }
+
+    .restricted-label {
+        font-size: 10px;
+        font-weight: 700;
+        padding: 5px 8px;
+        border-radius: 20px;
+        background: rgba(180, 130, 30, 0.12);
+        color: var(--warning, #b7791f);
+    }
+
+    .institutional-notice > small {
+        display: block;
+        margin-top: 12px;
+        font-size: 11px;
+        line-height: 1.6;
+        color: var(--muted);
+    }
+
+/* =====================================================
+   REC MEDASSIST — PROFESSIONAL UI REFINEMENT
+   LOGIN + MEDICAL OFFICER DASHBOARD
+   ===================================================== */
+
+/* LOGIN: Sign-in first, information section below/alongside */
+.auth-body .auth-container {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    align-items: center;
+    gap: clamp(24px, 4vw, 56px);
+}
+
+.auth-body .auth-card {
+    grid-column: 1;
+    grid-row: 1;
+    width: 100%;
+    max-width: 560px;
+    justify-self: center;
+}
+
+.auth-body .auth-intro {
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
+    min-width: 0;
+}
+
+/* Login card visual refinement */
+.auth-body .auth-card {
+    padding: clamp(26px, 3vw, 42px);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    box-shadow: 0 16px 48px rgba(15, 40, 50, 0.09);
+}
+
+.auth-body .auth-card h2 {
+    font-size: clamp(27px, 3vw, 34px);
+    letter-spacing: -0.035em;
+}
+
+.auth-body .auth-card > p.muted {
+    line-height: 1.7;
+}
+
+/* Reduce emergency quick access button */
+.auth-body .emergency-quick-pill-btn {
+    min-height: 34px;
+    padding: 7px 11px;
+    font-size: 11px;
+    gap: 6px;
+    border-radius: 9px;
+}
+
+.auth-body .emergency-quick-pill-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+/* Medical Officer: four equal metric cards */
+.admin-container > .admin-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    align-items: stretch;
+    margin-bottom: 30px;
+}
+
+.admin-container > .admin-stats-grid > .stat-card {
+    min-width: 0;
+    min-height: 126px;
+    padding: 20px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 16px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: 0 4px 16px rgba(15, 40, 50, 0.045);
+    cursor: pointer;
+}
+
+.admin-container > .admin-stats-grid > .stat-card::before {
+    height: 3px;
+    background: var(--primary);
+}
+
+.admin-container > .admin-stats-grid > .stat-card .stat-icon-wrapper {
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: var(--primary-light) !important;
+    color: var(--primary) !important;
+}
+
+.admin-container > .admin-stats-grid > .stat-card .stat-icon-wrapper svg {
+    width: 21px;
+    height: 21px;
+}
+
+.admin-container > .admin-stats-grid > .stat-card span {
+    display: block;
+    font-size: 11px;
+    line-height: 1.5;
+    letter-spacing: 0.035em;
+    color: var(--muted);
+}
+
+.admin-container > .admin-stats-grid > .stat-card strong {
+    display: block;
+    margin-top: 7px;
+    font-size: 30px;
+    font-weight: 750;
+    color: var(--text);
+}
+
+.admin-container > .admin-stats-grid > .stat-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--primary);
+    box-shadow: 0 9px 24px rgba(15, 40, 50, 0.08);
+}
+
+/* Tablet */
+@media (max-width: 1100px) {
+    .admin-container > .admin-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Login responsive layout */
+@media (max-width: 850px) {
+    .auth-body .auth-container {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
+    }
+
+    .auth-body .auth-card {
+        grid-column: 1;
+        grid-row: 1;
+        max-width: 560px;
+    }
+
+    .auth-body .auth-intro {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .admin-container > .admin-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+}
+
+/* Small mobile */
+@media (max-width: 520px) {
+    .admin-container > .admin-stats-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .admin-container > .admin-stats-grid > .stat-card {
+        min-height: 100px;
+        padding: 16px;
+    }
+
+    .admin-container > .admin-stats-grid > .stat-card strong {
+        font-size: 27px;
+    }
+
+    .auth-body .auth-card {
+        padding: 24px 18px;
+    }
+}
+
+
+}

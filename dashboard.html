@@ -25,14 +25,14 @@
         })();
     </script>
 
-    <link rel="stylesheet" href="style.css?v=medassist-exec-v1">
+    <link rel="stylesheet" href="style.css?v=responsive-grid-menu-v3">
 </head>
 
 <body>
 
     <!-- OFFLINE BANNER -->
     <div id="offlineBanner" class="offline-banner" role="alert">
-        ⚠️ You are currently offline. Immediate Emergency Helplines (112 / 108) remain active for phone calls.
+        You are currently offline. Immediate Emergency Helplines (112 / 108) remain active for phone calls.
     </div>
 
     <!-- FLOATING TOAST CONTAINER -->
@@ -62,7 +62,7 @@
                 title="Switch to Medical Officer Clinical Portal"
                 style="background: var(--primary-light); color: var(--primary); border: 1px solid var(--border);"
             >
-                🩺 Doctor Portal
+                <svg class="icon" aria-hidden="true"><use href="#icon-stethoscope"></use></svg> Doctor Portal
             </a>
 
             <a
@@ -71,7 +71,7 @@
                 id="commandCenterNavBtn"
                 title="Switch to Live Incident Command Center & Radar"
             >
-                🚨 Command Center
+                <svg class="icon" aria-hidden="true"><use href="#icon-alert"></use></svg> Command Center
             </a>
 
             <div class="user-info">
@@ -186,11 +186,7 @@
         =================================== -->
         <section class="triage-section" id="triageSection">
             <div class="triage-header">
-                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-                    <span class="ai-badge">
-                        <svg aria-hidden="true" style="width:14px;height:14px;"><use href="#icon-sparkles"></use></svg>
-                        Powered by Google Gemini AI
-                    </span>
+                <div class="triage-status-row">
                     <span class="ai-live-tag">
                         <span class="radar-dot" style="background:#10b981;"></span> 24/7 Campus Clinical Triage
                     </span>
@@ -226,14 +222,14 @@
             <div class="symptom-quick-label">Or select a quick emergency scenario:</div>
 
             <div class="symptom-chips-container" id="symptomChips">
-                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('bleeding')">🩸 Severe Bleeding / Cut</button>
-                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('burn')">🔥 Burn Injury</button>
-                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('fever')">🌡️ High Fever & Chills</button>
-                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('asthma')">🫁 Asthma / Breathing Issue</button>
-                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('fainting')">😵 Fainting / Dizziness</button>
-                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('sprain')">🦴 Fracture / Sprain</button>
-                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('vomiting')">🤢 Severe Vomiting / Nausea</button>
-                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('dehydration')">☀️ Heat Stroke / Dehydration</button>
+                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('bleeding')"><svg aria-hidden="true"><use href="#icon-alert"></use></svg> Severe Bleeding / Cut</button>
+                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('burn')"><svg aria-hidden="true"><use href="#icon-alert"></use></svg> Burn Injury</button>
+                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('fever')"><svg aria-hidden="true"><use href="#icon-medical"></use></svg> High Fever &amp; Chills</button>
+                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('asthma')"><svg aria-hidden="true"><use href="#icon-medical"></use></svg> Asthma / Breathing Issue</button>
+                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('fainting')"><svg aria-hidden="true"><use href="#icon-alert"></use></svg> Fainting / Dizziness</button>
+                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('sprain')"><svg aria-hidden="true"><use href="#icon-medical"></use></svg> Fracture / Sprain</button>
+                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('vomiting')"><svg aria-hidden="true"><use href="#icon-medical"></use></svg> Severe Vomiting / Nausea</button>
+                <button type="button" class="symptom-chip" onclick="selectTriageSymptom('dehydration')"><svg aria-hidden="true"><use href="#icon-alert"></use></svg> Heat Stroke / Dehydration</button>
             </div>
 
             <div id="triageResultArea" style="display: none;"></div>
@@ -603,12 +599,17 @@
 
             <div class="manage-requests-banner">
                 <div class="manage-requests-banner-text">
-                    <strong>⚡ Live Campus Incident Radar Available</strong>
-                    <span>Audio alarms, real-time dispatch map, filters, and CSV reports are available in the Incident Command Center.</span>
+                    <strong>Campus Incident Coordination &amp; Dispatch</strong>
+                    <span>Real-time dispatch, student location details, and incident shift intelligence.</span>
                 </div>
-                <a href="admin.html" class="banner-launch-btn">
-                    Launch Incident Command Center &rarr;
-                </a>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                    <button type="button" class="banner-launch-btn" onclick="openStaffShiftBriefing()" style="cursor:pointer; background:var(--primary); color:#fff; border:none; border-radius:var(--radius-sm); padding:10px 14px; font-weight:700; display:flex; align-items:center; gap:6px;">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-sparkles"></use></svg> Incident Shift Briefing
+                    </button>
+                    <a href="admin.html" class="banner-launch-btn">
+                        Launch Command Center &rarr;
+                    </a>
+                </div>
             </div>
 
 
@@ -1032,34 +1033,28 @@
          APP FOOTER (Centered Brand & Navigation)
     ======================================= -->
     <footer class="app-footer" role="contentinfo">
-        <div class="footer-inner">
-            <div class="footer-brand">
-                <div class="footer-logo">
-                    <img src="assets/rec-medassist-icon.svg" alt="REC MedAssist" class="footer-logo-img">
-                </div>
-                <span class="footer-brand-title">REC MedAssist</span>
-            </div>
+    <div class="footer-inner">
+        <section class="footer-brand" aria-label="About REC MedAssist">
+            <span class="footer-brand-title">REC MedAssist</span>
+            <p class="footer-brand-description">Campus medical assistance and emergency coordination platform for REC students and staff.</p>
+        </section>
 
-            <nav class="footer-nav" aria-label="Footer navigation">
-                <a href="#topSection" class="footer-link">Home</a>
-                <button type="button" class="footer-link-btn" onclick="openPrivacyModal()">Privacy Policy</button>
-                <button type="button" class="footer-link-btn" onclick="openTermsModal()">Terms and Conditions</button>
-                <a href="#servicesSection" class="footer-link">Web App</a>
-                <button type="button" class="footer-link-btn footer-download-btn" onclick="openDownloadModal()">
-                    <svg class="footer-download-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                        <polyline points="7 10 12 15 17 10"></polyline>
-                        <line x1="12" y1="15" x2="12" y2="3"></line>
-                    </svg>
-                    <span>Download</span>
-                </button>
-            </nav>
+        <nav class="footer-column" aria-label="Quick links">
+            <h3 class="footer-column-title">Quick Links</h3>
+            <a href="dashboard.html" class="footer-link">Home</a>
+            <a href="dashboard.html#servicesSection" class="footer-link">Web App</a>
+            <button type="button" class="footer-link-btn footer-download-btn" onclick="openDownloadModal()">Download App</button>
+        </nav>
 
-            <p class="footer-copy">
-                © 2026 REC MedAssist
-            </p>
-        </div>
-    </footer>
+        <nav class="footer-column" aria-label="Legal">
+            <h3 class="footer-column-title">Legal</h3>
+            <button type="button" class="footer-link-btn" onclick="openTermsModal()">Terms and Conditions</button>
+            <button type="button" class="footer-link-btn" onclick="openPrivacyModal()">Privacy Policy</button>
+        </nav>
+
+        <p class="footer-copy">© 2026 REC MedAssist. All rights reserved.</p>
+    </div>
+</footer>
 
 
     <!-- ======================================
@@ -1198,7 +1193,7 @@
                             title="Enhance clinical description using Gemini AI"
                         >
                             <svg aria-hidden="true" style="width: 13px; height: 13px;"><use href="#icon-sparkles"></use></svg>
-                            <span>✨ Enhance with AI</span>
+                            <span><svg aria-hidden="true"><use href="#icon-sparkles"></use></svg> Enhance with AI</span>
                         </button>
                     </div>
 
@@ -1230,7 +1225,7 @@
                 <div class="form-group" style="margin-bottom: 16px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                         <label for="requestAttachedReport" style="margin-bottom: 0; font-size: 13px; font-weight: 600;">
-                            📎 Attach Past Medical Report / Allergy Scan (Optional)
+                            <svg class="icon" aria-hidden="true"><use href="#icon-list"></use></svg> Attach Past Medical Report / Allergy Scan (Optional)
                         </label>
                         <button type="button" class="admin-btn success" onclick="openUploadPastReportModal()" style="font-size: 11px; padding: 3px 8px;">
                             + Upload New
@@ -1240,7 +1235,7 @@
                         <option value="">No past report attached</option>
                     </select>
                     <small id="requestAllergyWarningHint" style="display: none; color: var(--warning); font-size: 11.5px; margin-top: 4px;">
-                        ⚠️ You have recorded allergies in your Health Passport. Attaching past reports helps the Medical Officer avoid contraindicated medicines.
+                        You have recorded allergies in your Health Passport. Attaching past reports helps the Medical Officer avoid contraindicated medicines.
                     </small>
                 </div>
 
@@ -1330,14 +1325,14 @@
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
                         <div>
                             <span style="font-weight:700; font-size:13px; color:var(--text); display:flex; align-items:center; gap:6px;">
-                                📁 Pre-existing Medical Reports & Allergy Scans
+                                <svg aria-hidden="true"><use href="#icon-list"></use></svg> Pre-existing Medical Reports &amp; Allergy Scans
                             </span>
                             <p style="font-size:11.5px; color:var(--muted); margin:2px 0 0 0;">
                                 Upload previous prescriptions, allergy tests, or scans (PDF, JPG, PNG) so Medical Officer can suggest safe medicines.
                             </p>
                         </div>
                         <button type="button" class="admin-btn success" onclick="openUploadPastReportModal()" style="font-size:11.5px; padding:5px 10px; white-space:nowrap;">
-                            ➕ Upload Report
+                            Upload Report
                         </button>
                     </div>
                     <div id="passportUserReportsList" style="max-height: 180px; overflow-y: auto; display:flex; flex-direction:column; gap:8px;">
@@ -1348,7 +1343,7 @@
                 <!-- VERIFIED DOCTOR REPORTS LIST -->
                 <div id="passportVerifiedReportsSection" style="margin-top: 16px; border-top: 1px dashed var(--border); padding-top: 12px; display: none;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
-                        <span style="font-weight:700; font-size:13px; color:var(--primary);">🩺 Verified Doctor Clinical Reports</span>
+                        <span style="font-weight:700; font-size:13px; color:var(--primary);"><svg aria-hidden="true"><use href="#icon-stethoscope"></use></svg> Verified Doctor Clinical Reports</span>
                         <span id="passportReportsCount" style="font-size:11px; background:var(--primary-light); color:var(--primary); padding:2px 8px; border-radius:12px; font-weight:700;">0 Reports</span>
                     </div>
                     <div id="passportReportsList" style="max-height: 160px; overflow-y: auto; display:flex; flex-direction:column; gap:8px;">
@@ -1387,12 +1382,12 @@
                     <div class="form-group">
                         <label for="pastReportCategory">Category</label>
                         <select id="pastReportCategory" required>
-                            <option value="Allergy Report">⚠️ Drug / Food Allergy Report</option>
-                            <option value="Pre-existing Condition">🩺 Chronic Condition / Disease</option>
-                            <option value="Past Prescription">💊 Previous Doctor Prescription</option>
-                            <option value="Diagnostic / Lab Test">🔬 Blood / Lab / Diagnostic Test</option>
-                            <option value="X-Ray / Scan">🩻 X-Ray / CT / Ultrasound Scan</option>
-                            <option value="Other Medical Record">📄 Other Medical Record</option>
+                            <option value="Allergy Report">Drug / Food Allergy Report</option>
+                            <option value="Pre-existing Condition">Chronic Condition / Disease</option>
+                            <option value="Past Prescription">Previous Doctor Prescription</option>
+                            <option value="Diagnostic / Lab Test">Blood / Lab / Diagnostic Test</option>
+                            <option value="X-Ray / Scan">X-Ray / CT / Ultrasound Scan</option>
+                            <option value="Other Medical Record">Other Medical Record</option>
                         </select>
                     </div>
                     <div class="form-group">
@@ -1412,14 +1407,14 @@
                     <div class="file-upload-dropzone" id="reportDropzone" onclick="document.getElementById('pastReportFileInput').click()">
                         <input type="file" id="pastReportFileInput" accept=".pdf,image/png,image/jpeg,image/webp,image/jpg" style="display:none;" onchange="handlePastReportFileSelect(event)">
                         <div id="dropzoneEmpty">
-                            <div style="font-size:26px; margin-bottom:6px;">📤</div>
+                            <div style="font-size:26px; margin-bottom:6px;"></div>
                             <strong style="font-size:13px; color:var(--text);">Click or Drag to Upload Document</strong>
                             <div style="font-size:11.5px; color:var(--muted); margin-top:3px;">Supports PDF, JPG, PNG (Max 5MB)</div>
                         </div>
                         <div id="dropzonePreview" style="display:none; align-items:center; gap:12px; width:100%;">
                             <div id="dropzoneThumbContainer" style="width:50px; height:50px; border-radius:6px; overflow:hidden; background:var(--surface-hover); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
                                 <img id="dropzoneThumb" src="" alt="Preview" style="width:100%; height:100%; object-fit:cover; display:none;">
-                                <span id="dropzonePdfIcon" style="font-size:24px; display:none;">📄</span>
+                                <span id="dropzonePdfIcon" style="font-size:24px; display:none;"></span>
                             </div>
                             <div style="flex:1; min-width:0; text-align:left;">
                                 <div id="dropzoneFileName" style="font-size:12.5px; font-weight:700; color:var(--text); text-overflow:ellipsis; overflow:hidden; white-space:nowrap;"></div>
@@ -1489,7 +1484,7 @@
             </p>
 
             <button type="button" class="sos-cancel-btn" onclick="cancelSosCountdown()">
-                ✖ Cancel Emergency Alert
+                <svg class="icon" aria-hidden="true"><use href="#icon-alert"></use></svg> Cancel Emergency Alert
             </button>
 
             <div style="margin-top: 16px; display: flex; gap: 8px; justify-content: center;">
@@ -1624,7 +1619,7 @@
 
                 <div class="download-platforms-grid">
                     <div class="download-platform-card">
-                        <div class="platform-icon">📱</div>
+                        <div class="platform-icon"><svg class="icon" aria-hidden="true"><use href="#icon-phone"></use></svg></div>
                         <div class="platform-info">
                             <strong>Android (Chrome / Edge)</strong>
                             <span>Tap <strong>⋮</strong> menu at top right → select <strong>"Install app"</strong> or <strong>"Add to Home screen"</strong>.</span>
@@ -1632,15 +1627,15 @@
                     </div>
 
                     <div class="download-platform-card">
-                        <div class="platform-icon">🍎</div>
+                        <div class="platform-icon"><svg class="icon" aria-hidden="true"><use href="#icon-phone"></use></svg></div>
                         <div class="platform-info">
                             <strong>iPhone / iPad (iOS Safari)</strong>
-                            <span>Tap the <strong>Share</strong> button (⎋) at the bottom → select <strong>"Add to Home Screen"</strong> (➕).</span>
+                            <span>Tap the <strong>Share</strong> button labelled <strong>Share</strong> at the bottom → select <strong>"Add to Home Screen"</strong>.</span>
                         </div>
                     </div>
 
                     <div class="download-platform-card">
-                        <div class="platform-icon">💻</div>
+                        <div class="platform-icon"><svg class="icon" aria-hidden="true"><use href="#icon-id-card"></use></svg></div>
                         <div class="platform-info">
                             <strong>Desktop (Chrome, Edge, Brave)</strong>
                             <span>Click the <strong>Install</strong> icon (⊕) in the browser address bar for instant desktop app access.</span>
@@ -2061,12 +2056,12 @@
             </div>
             <div class="ai-chat-body" id="aiChatMessages">
                 <div class="ai-chat-welcome">
-                    <p>👋 <strong>Hello! I am your 24/7 Campus Healthcare AI Consultant.</strong></p>
+                    <p><svg class="icon" aria-hidden="true"><use href="#icon-sparkles"></use></svg> <strong>Hello! I am your 24/7 Campus Healthcare AI Consultant.</strong></p>
                     <p style="font-size: 12.5px; margin-top: 6px; color: var(--text-muted);">You can ask me about campus medical emergency protocols, first aid instructions, symptoms, or check whether specific medicines are available in the college health centre.</p>
                     <div class="ai-quick-prompts">
-                        <button type="button" class="ai-chip-prompt" onclick="sendAiQuickPrompt('What should I do if my hostel roommate has high fever and body chills?')">🤒 Roommate has high fever</button>
-                        <button type="button" class="ai-chip-prompt" onclick="sendAiQuickPrompt('Which medicine is available in dispensary for acid reflux and stomach burn?')">💊 Acidity / Heartburn medicine</button>
-                        <button type="button" class="ai-chip-prompt" onclick="sendAiQuickPrompt('How do I handle a chemical spill or acid burn in the chemistry lab?')">🧪 Lab chemical / acid burn</button>
+                        <button type="button" class="ai-chip-prompt" onclick="sendAiQuickPrompt('What should I do if my hostel roommate has high fever and body chills?')"><svg class="icon" aria-hidden="true"><use href="#icon-alert"></use></svg> Roommate has high fever</button>
+                        <button type="button" class="ai-chip-prompt" onclick="sendAiQuickPrompt('Which medicine is available in dispensary for acid reflux and stomach burn?')"><svg class="icon" aria-hidden="true"><use href="#icon-medical"></use></svg> Acidity / Heartburn medicine</button>
+                        <button type="button" class="ai-chip-prompt" onclick="sendAiQuickPrompt('How do I handle a chemical spill or acid burn in the chemistry lab?')"><svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg> Lab chemical / acid burn</button>
                     </div>
                 </div>
             </div>
@@ -2078,7 +2073,7 @@
                     </button>
                 </form>
                 <div class="ai-disclaimer-note">
-                    ⚠️ AI triage guidance only. In an emergency, dial 112 / 108 or trigger 1-Tap SOS.
+                    AI triage guidance only. In an emergency, dial 112 / 108 or trigger 1-Tap SOS.
                 </div>
             </div>
         </div>
@@ -2086,21 +2081,56 @@
 
 
     <!-- ======================================
+         STAFF INCIDENT SHIFT BRIEFING MODAL
+    ======================================= -->
+    <div id="staffShiftModal" class="modal-overlay" onclick="if(event.target===this)closeStaffShiftBriefing()">
+        <div class="modal-card" style="max-width: 720px; width: 94%;" role="dialog" aria-modal="true" aria-labelledby="staffShiftTitle">
+            <div class="modal-header">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="width: 38px; height: 38px; border-radius: 8px; background: var(--primary-light); color: var(--primary); display: flex; align-items: center; justify-content: center;">
+                        <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
+                    </div>
+                    <div>
+                        <h2 id="staffShiftTitle" style="font-size: 16px; margin: 0;">Campus Incident Shift Briefing</h2>
+                        <span class="muted" style="font-size: 11.5px;">REC MedAssist Incident Coordination Engine</span>
+                    </div>
+                </div>
+                <button type="button" class="modal-close" onclick="closeStaffShiftBriefing()" aria-label="Close">×</button>
+            </div>
+            <div class="modal-body" id="staffShiftBody" style="padding: 20px; max-height: 65vh; overflow-y: auto;">
+                <!-- Dynamic Shift Content -->
+            </div>
+            <div class="modal-footer" style="padding: 14px 20px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+                <span class="muted" style="font-size: 11px;">Updated in real time</span>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" class="secondary-btn" onclick="closeStaffShiftBriefing()">Close</button>
+                    <button type="button" class="admin-btn" onclick="openStaffShiftBriefing()">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-refresh"></use></svg> Refresh
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================
          FIREBASE + GEMINI AI + DASHBOARD JS
     ======================================= -->
 
+    <script src="assets/icons.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-
     <script src="firebase-config.js?v=email-auth-v2"></script>
-
-    <script src="gemini-service.js?v=gemini-v1"></script>
-
+    <script src="gemini-service.js?v=gemini-service-v2"></script>
     <script src="dashboard.js?v=dashboard-pro-v5"></script>
-
+    <script src="responsive-nav.js?v=nav-grid-v1"></script>
+    <script>
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker.register("./sw.js").catch(() => {});
+            });
+        }
+    </script>
 </body>
 
 </html>

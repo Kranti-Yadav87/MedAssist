@@ -17,6 +17,14 @@ const COLLEGE_DIRECTORY = [
         policeContact: "112"
     },
     {
+        id: "rec_gonda",
+        name: "Maa Pateshwari Devi Rajkiya Engineering College, Gonda",
+        shortName: "REC Gonda",
+        affiliation: "Dr. A.P.J. Abdul Kalam Technical University (AKTU)",
+        state: "Uttar Pradesh",
+        type: "Government Engineering College"
+    },
+    {
         id: "rec_sonbhadra",
         name: "Rajkiya Engineering College, Sonbhadra",
         shortName: "REC Sonbhadra",
@@ -98,12 +106,12 @@ const COLLEGE_DIRECTORY = [
     },
     {
         id: "other_college",
-        name: "Other Indian University / Institute (Pan-India)",
-        shortName: "Campus Partner",
-        affiliation: "UGC / AICTE / State University",
-        state: "Pan-India",
+        name: "Other (Enter College Name Manually)",
+        shortName: "Other College",
+        affiliation: "Other University / Institute",
+        state: "India",
         type: "Higher Education Institute"
-    }
+   }
 ];
 
 const ACADEMIC_YEARS = [
@@ -127,15 +135,43 @@ const ENGINEERING_BRANCHES = [
     { code: "OTHER", name: "Other Applied Science / Engineering Branch" }
 ];
 
-function populateCollegeDropdown(selectId, defaultId = "rec_bijnor") {
+function populateCollegeDropdown(selectId) {
     const select = document.getElementById(selectId);
     if (!select) return;
+
+    // पहले से मौजूद options हटाएँ
     select.innerHTML = "";
-    COLLEGE_DIRECTORY.forEach((col) => {
-        const opt = document.createElement("option");
-        opt.value = col.name;
-        opt.textContent = `${col.shortName} (${col.state})`;
-        if (col.id === defaultId) opt.selected = true;
-        select.appendChild(opt);
-    });
+
+    // Default placeholder: कोई कॉलेज selected नहीं होगा
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Please select your college";
+    placeholder.disabled = true;
+    placeholder.selected = true;
+
+    select.appendChild(placeholder);
+
+    // Directory से वास्तविक कॉलेज दिखाएँ
+    COLLEGE_DIRECTORY
+        .filter(col => !["aktu_other", "other_college"].includes(col.id))
+        .forEach(col => {
+            const option = document.createElement("option");
+
+            option.value = col.name;
+            option.textContent = `${col.shortName} (${col.state})`;
+
+            select.appendChild(option);
+        });
+
+    // Manual entry का सामान्य विकल्प
+    const otherOption = document.createElement("option");
+    otherOption.value = "__other__";
+    otherOption.textContent = "Other (Enter College Name Manually)";
+
+    select.appendChild(otherOption);
+
+    // Custom input की visibility update करें
+    if (typeof handleCustomCollegeChange === "function") {
+        handleCustomCollegeChange();
+    }
 }

@@ -7,26 +7,32 @@
 
 let loginRole = "Student";
 let loginSubmitting = false;
-const ADMIN_PHONE = "8787260787";
 
 // Security Parameters
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MINUTES = 10;
 const RESEND_COOLDOWN_SEC = 60;
 
-// =====================================================
-// ENVIRONMENT & DEMO GATE CONFIGURATION (Firebase Spark Demo Scope)
-// =====================================================
-// Set to false for live production launch to disable simulated test OTP logins
-// and demo profiles, enforcing real carrier SMS verification for all users.
-
-
+// Firebase Phone Authentication. Test numbers are configured only in Firebase Console.
 // Phone Auth State
 let appVerifier = null;
 let phoneConfirmationResult = null;
 let currentActivePhone = "";
-let isSimulatedOtp = false;
 let resendTimerInterval = null;
+// Firebase fictional test numbers only. Never enable this on a hosted/public domain.
+(function configureLocalFirebaseTestNumbers() {
+    try {
+        const params = new URLSearchParams(window.location.search);
+        const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+        if (isLocalHost && params.get("firebaseTestMode") === "1" && auth) {
+            auth.settings.appVerificationDisabledForTesting = true;
+            console.info("Firebase Auth test-number mode enabled for local development only.");
+        }
+    } catch (error) {
+        console.warn("Firebase test-mode setup skipped:", error);
+    }
+})();
+
 
 
 // =====================================================
@@ -83,7 +89,6 @@ function selectLoginRole(button) {
     // Clear active phone and state
     currentActivePhone = "";
     phoneConfirmationResult = null;
-    isSimulatedOtp = false;
     if (resendTimerInterval) {
         clearInterval(resendTimerInterval);
         resendTimerInterval = null;
@@ -182,36 +187,6 @@ function startResendCountdown(seconds = RESEND_COOLDOWN_SEC) {
 
 
 // =====================================================
-// QUICK DEMO LOGINS (PHONE OTP)
-// =====================================================
-
-function quickDemoPhone(role) {
-    if (!ENABLE_DEMO_OTP_MODE) {
-        showLoginMessage("Demo quick-access is disabled in production mode.", "warning");
-        return;
-    }
-    if (loginSubmitting) return;
-
-    const targetBtn = document.querySelector(`.role-btn[data-role="${role}"]`);
-    if (targetBtn) selectLoginRole(targetBtn);
-    else loginRole = role;
-
-    const phoneInput = document.getElementById("loginPhone");
-    let demoNum = "8318024748"; // Student
-    if (role === "Admin") demoNum = "8787260787";
-    else if (role === "MedicalOfficer") demoNum = "7052183114";
-    else if (role === "Staff") demoNum = "9453310413";
-
-    if (phoneInput) phoneInput.value = demoNum;
-    localStorage.setItem("medassist-is-demo", "true");
-    localStorage.setItem("medassist-demo-role", role);
-
-    showLoginMessage(`Sending OTP to Demo ${role} (+91 ${demoNum})...`, "success");
-    setTimeout(() => { sendPhoneOtp(); }, 200);
-}
-
-
-// =====================================================
 // PHONE AUTHENTICATION & RECAPTCHA
 // =====================================================
 
@@ -291,7 +266,6 @@ async function sendPhoneOtp() {
     try {
         currentActivePhone = phone;
         phoneConfirmationResult = null;
-        isSimulatedOtp = false;
 
         const fullPhoneNumber = `+91${phone}`;
         const verifier = getRecaptchaVerifier();
@@ -307,7 +281,7 @@ async function sendPhoneOtp() {
             verifier
         );
 
-        showOtpVerifySection(phone, null);
+        showOtpVerifySection(phone);
 
         showLoginMessage(
             `Verification code sent to +91 ${phone}.`,
@@ -320,7 +294,6 @@ async function sendPhoneOtp() {
         console.error("Firebase Phone Authentication Error:", error);
 
         phoneConfirmationResult = null;
-        isSimulatedOtp = false;
 
         showLoginMessage(
             error.message || "Unable to send OTP. Please try again.",
@@ -345,30 +318,19 @@ async function sendPhoneOtp() {
     }
 }
 
-function showOtpVerifySection(phone, demoCode) {
+function showOtpVerifySection(phone) {
     const inputSection = document.getElementById("phoneInputSection");
     const verifySection = document.getElementById("otpVerifySection");
     const targetText = document.getElementById("otpTargetText");
-
     if (inputSection && verifySection) {
         inputSection.style.display = "none";
         verifySection.style.display = "block";
     }
-
     if (targetText) {
         const maskedPhone = `+91 ${phone.slice(0, 2)}•••• •${phone.slice(-3)}`;
-        if (demoCode) {
-            targetText.innerHTML = `OTP sent to <strong>${maskedPhone}</strong> <span style="color:var(--primary);margin-left:6px;">(Code: <strong>${demoCode}</strong>)</span>`;
-        } else {
-            targetText.innerHTML = `OTP sent to <strong>${maskedPhone}</strong>`;
-        }
+        targetText.textContent = `Verification code sent to ${maskedPhone}`;
     }
-
-    // Focus first OTP input
-    const firstDigit = document.querySelector('.otp-digit[data-index="0"]');
-    if (firstDigit) {
-        firstDigit.focus();
-    }
+    document.querySelector('.otp-digit[data-index="0"]')?.focus();
 }
 
 function backToPhoneStep() {
@@ -451,13 +413,14 @@ function handleResendOtp() {
 // =====================================================
 
 async function verifyEnteredOtp() {
-    if (loginSubmitting) return;
+    if (loginSubmitting || !phoneConfirmationResult) return;
     if (checkLockout()) return;
 
-    const digits = Array.from(document.querySelectorAll(".otp-digit")).map(i => i.value.trim()).join("");
+    const digits = Array.from(document.querySelectorAll(".otp-digit"))
+        .map((input) => input.value.trim()).join("");
     const verifyBtn = document.getElementById("verifyOtpBtn");
 
-    if (digits.length !== 6) {
+    if (!/^\d{6}$/.test(digits)) {
         showLoginMessage("Please enter the complete 6-digit verification code.", "error");
         return;
     }
@@ -467,331 +430,131 @@ async function verifyEnteredOtp() {
         verifyBtn.disabled = true;
         verifyBtn.textContent = "Verifying Code...";
     }
-    showLoginMessage("Verifying code & authenticating account...", "info");
+    showLoginMessage("Verifying Firebase OTP...", "info");
 
     try {
-        let authUser = null;
-        const cleanPhone = currentActivePhone;
-       
-        // 1. Verify code against Firebase or Simulated mode
-        if (isSimulatedOtp) {
-            if (digits !== expectedSimulatedOtp) {
-                recordFailedAttempt();
-                shakeOtpGrid();
-                return;
-            }
-
-            // Connect demo numbers with real Firebase Auth session for Firestore security rule compliance
-            const demoAuthMap = {
-                "8787260787": { email: "admin.demo@rec.ac.in", pass: "DemoAdmin@12345" },
-                "7052183114": { email: "mo.demo@rec.ac.in", pass: "DemoDoctor@12345" },
-                "9453310413": { email: "staff.demo@rec.ac.in", pass: "DemoStaff@12345" },
-                "8318024748": { email: "student.demo@rec.ac.in", pass: "DemoUser@12345" }
-            };
-            const demoAuthCred = isActualDemoPhone ? demoAuthMap[cleanPhone] : null;
-
-            // Clear any lingering session that does not belong to this phone
-            if (auth && auth.currentUser && !demoAuthCred) {
-                try {
-                    await auth.signOut();
-                } catch (e) {}
-            }
-
-            if (demoAuthCred && auth) {
-                try {
-                    const res = await auth.signInWithEmailAndPassword(demoAuthCred.email, demoAuthCred.pass);
-                    authUser = res.user;
-                } catch (e) {
-                    if (e.code === "auth/user-not-found" || e.code === "auth/invalid-credential" || e.code === "auth/invalid-email") {
-                        try {
-                            const res = await auth.createUserWithEmailAndPassword(demoAuthCred.email, demoAuthCred.pass);
-                            authUser = res.user;
-                        } catch (signupErr) {
-                            console.warn("Demo account sign-in/up note:", signupErr);
-                        }
-                    } else {
-                        console.warn("Demo sign-in note:", e);
-                    }
-                }
-            }
-            if (!authUser && !auth.currentUser && auth) {
-                try {
-                    const anonRes = await auth.signInAnonymously();
-                    authUser = anonRes.user;
-                } catch (anonErr) {
-                    console.warn("Anonymous auth fallback note:", anonErr);
-                }
-            }
-        } else if (phoneConfirmationResult) {
-            try {
-                const credential = await phoneConfirmationResult.confirm(digits);
-                authUser = credential.user;
-            } catch (confirmErr) {
-                console.error("Confirmation error:", confirmErr);
-                // Allow configured Firebase test number fallback if confirm was interrupted
-               
-            }
+        // No simulated branch or fallback: Firebase must confirm the entered code.
+        const credential = await phoneConfirmationResult.confirm(digits);
+        const authUser = credential && credential.user;
+        if (!authUser || !authUser.uid || !authUser.phoneNumber) {
+            throw new Error("Firebase did not return a verified phone-authentication session.");
         }
 
-        // Successful OTP verification! Reset lockout counter
+        const cleanPhone = extractClean10DigitPhone(authUser.phoneNumber);
+        if (!cleanPhone || cleanPhone !== currentActivePhone) {
+            await auth.signOut();
+            throw new Error("The verified phone number does not match the number entered.");
+        }
+
         clearLockoutAndAttempts();
 
-        const uid = authUser ? authUser.uid : (auth.currentUser ? auth.currentUser.uid : `phone_${cleanPhone}`);
+        // New accounts use the Phone Auth UID. Legacy profiles can be resolved
+        // through the owner-only phone_index document created by older versions.
+        let targetDocId = authUser.uid;
+        let userDoc = await db.collection("users").doc(authUser.uid).get();
 
-        // -------------------------------------------------
-        // 2. FIRESTORE USER LOOKUP BY PHONE (Strict Isolation)
-        // -------------------------------------------------
-        let matchedUserDoc = null;
-        let userData = null;
-
-        // A. Targeted 1-to-1 phone index lookup (Primary lookup)
-        try {
-            const phoneIdxDoc = await db.collection("phone_index").doc(cleanPhone).get();
-            if (phoneIdxDoc.exists) {
-                const idxData = phoneIdxDoc.data() || {};
-                const indexedUid = idxData.uid;
-                if (indexedUid) {
-                    try {
-                        const targetUserDoc = await db.collection("users").doc(indexedUid).get();
-                        if (targetUserDoc.exists) {
-                            const tData = targetUserDoc.data();
-                            const docPhone = (tData.phone || "").replace(/\D/g, "").slice(-10);
-                            if (!docPhone || docPhone === cleanPhone) {
-                                matchedUserDoc = targetUserDoc;
-                                userData = tData;
-                            }
-                        }
-                    } catch (uErr) {
-                        console.warn("User doc lookup note:", uErr);
-                    }
-                }
-                if (!userData && (idxData.phone || idxData.role)) {
-                    userData = {
-                        uid: indexedUid || uid,
-                        phone: idxData.phone || `+91${cleanPhone}`,
-                        role: idxData.role || loginRole,
-                        name: idxData.name || `${idxData.role || loginRole} Member`,
-                        email: idxData.email || "",
-                        approvalStatus: idxData.approvalStatus || "pending"
-                    };
-                }
+        if (!userDoc.exists) {
+            let indexDoc = await db.collection("phone_index").doc(`+91${cleanPhone}`).get();
+            if (!indexDoc.exists) {
+                try { indexDoc = await db.collection("phone_index").doc(cleanPhone).get(); } catch (_) {}
             }
-        } catch (idxErr) {
-            console.warn("phone_index query notice:", idxErr);
-        }
-
-        // B. Direct phone lookup fallback in users collection
-        if (!userData) {
-            const phoneVariants = [
-                `+91${cleanPhone}`,
-                cleanPhone
-            ];
-            for (const variant of phoneVariants) {
-                try {
-                    const snap = await db.collection("users").where("phone", "==", variant).limit(1).get();
-                    if (!snap.empty) {
-                        matchedUserDoc = snap.docs[0];
-                        userData = matchedUserDoc.data();
-                        break;
-                    }
-                } catch (e) {}
+            if (indexDoc.exists && indexDoc.data().uid) {
+                const indexedUid = String(indexDoc.data().uid);
+                const legacyDoc = await db.collection("users").doc(indexedUid).get();
+                if (legacyDoc.exists && legacyDoc.data().phone === authUser.phoneNumber) {
+                    userDoc = legacyDoc;
+                    targetDocId = indexedUid;
+                }
             }
         }
 
-        // C. Direct UID lookup (ONLY if document phone strictly matches cleanPhone)
-        if (!userData && uid) {
-            try {
-                const uidDoc = await db.collection("users").doc(uid).get();
-                if (uidDoc.exists) {
-                    const candidate = uidDoc.data();
-                    const candidatePhone = (candidate.phone || "").replace(/\D/g, "").slice(-10);
-                    if (candidatePhone === cleanPhone) {
-                        matchedUserDoc = uidDoc;
-                        userData = candidate;
-                    }
-                }
-            } catch (e) {}
-        }
-
-        // D. Check local registered user cache for immediate client-side verification
-        if (!userData) {
-            try {
-                const localProfile = localStorage.getItem(`rec_registered_user_${cleanPhone}`);
-                if (localProfile) {
-                    const parsed = JSON.parse(localProfile);
-                    const parsedPhone = (parsed.phone || "").replace(/\D/g, "").slice(-10);
-                    if (parsedPhone === cleanPhone) {
-                        userData = parsed;
-                    }
-                }
-            } catch (e) {}
-        }
-
-        // -------------------------------------------------
-        // STRICT REGISTRATION ENFORCEMENT:
-        // Only registered accounts (or demo evaluation profiles) can login!
-        // -------------------------------------------------
-        if (!userData) {
+        if (!userDoc.exists) {
             await auth.signOut();
-            showLoginMessage(
-                `No registered account found with mobile number <strong>+91 ${cleanPhone}</strong> for <strong>${loginRole}</strong>.<br><br>` +
-                `Please create an account first: <a href="register.html" style="color:var(--primary);font-weight:700;text-decoration:underline;">Create an Account &rarr;</a>`,
-                "error"
-            );
+            showLoginMessage("This mobile number is verified, but no REC MedAssist account is registered. Please create an account first.", "warning");
+            const localTestSuffix = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("firebaseTestMode") === "1" ? "?firebaseTestMode=1" : "";
+            setTimeout(() => { window.location.href = `register.html${localTestSuffix}`; }, 1600);
             return;
         }
 
-        // -------------------------------------------------
-        // 3. STRICT ROLE & APPROVAL STATUS VALIDATION
-        // -------------------------------------------------
-        const registeredRole = userData.role || loginRole;
+        const userData = userDoc.data() || {};
+        const registeredRole = userData.role;
+        const validRoles = ["Student", "Staff", "MedicalOfficer", "Admin"];
 
-        // Role mismatch check
-        if (registeredRole && registeredRole !== loginRole && cleanPhone !== ADMIN_PHONE) {
+        if (!validRoles.includes(registeredRole)) {
             await auth.signOut();
-            showLoginMessage(
-                `Role Mismatch: Mobile number <strong>+91 ${cleanPhone}</strong> is registered as "<strong>${registeredRole}</strong>". ` +
-                `Please switch to the <strong>${registeredRole}</strong> tab above to sign in.`,
-                "error"
-            );
+            showLoginMessage("Your account role is not configured. Please contact the REC MedAssist administrator.", "error");
             return;
         }
 
-        // Strict Admin Approval Enforcement:
-        // 1. Pending accounts MUST NOT enter until approved by Admin
+        if (registeredRole !== loginRole) {
+            await auth.signOut();
+            showLoginMessage(`This number is registered as ${registeredRole}. Please select the ${registeredRole} login option.`, "warning");
+            return;
+        }
+
         if (userData.approvalStatus === "pending") {
             await auth.signOut();
-            showLoginMessage(
-                `Account Pending Approval: Your ${registeredRole || loginRole} account is awaiting Administrator approval. ` +
-                `You will be able to log in once your registration is approved by the administrator.`,
-                "warning"
-            );
+            showLoginMessage("Your registration is awaiting administrator approval.", "warning");
             return;
         }
-
-        // 2. Rejected accounts are permanently blocked
         if (userData.approvalStatus === "rejected") {
             await auth.signOut();
-            showLoginMessage(
-                `Account Declined: Your ${registeredRole || loginRole} registration was declined by the administrator.`,
-                "error"
-            );
+            showLoginMessage("Your registration was declined. Please contact the administrator.", "error");
             return;
         }
-
-        // 3. Must be explicitly approved
-        if (userData.approvalStatus !== "approved" && cleanPhone !== ADMIN_PHONE && cleanPhone !== "8787260787") {
+        if (userData.approvalStatus !== "approved") {
             await auth.signOut();
-            showLoginMessage("Account is inactive or pending approval.", "error");
+            showLoginMessage("Your account is inactive. Please contact the administrator.", "error");
             return;
         }
 
-        // -------------------------------------------------
-        // 4. SYNC PROFILE TO SESSION & UPDATE LAST LOGIN
-        // -------------------------------------------------
-        const targetDocId = matchedUserDoc ? matchedUserDoc.id : (userData.uid || uid);
-
-        // 1. Always create/update active session user document at users/{uid} FIRST
-        if (uid) {
-            try {
-                await db.collection("users").doc(uid).set({
-                    ...userData,
-                    uid: uid,
-                    linkedUid: targetDocId || uid,
-                    phone: `+91${cleanPhone}`,
-                    role: registeredRole || loginRole,
-                    approvalStatus: userData.approvalStatus || "approved",
-                    lastLoginAt: firebase.firestore.FieldValue.serverTimestamp(),
-                    authMethod: "phone_otp"
-                }, { merge: true });
-            } catch (uErr) {
-                console.warn("Session user doc sync notice:", uErr);
-            }
-        }
-
-        // 2. If targetDocId is distinct, update its metadata
-        if (targetDocId && targetDocId !== uid) {
-            try {
-                await db.collection("users").doc(targetDocId).set({
-                    linkedUid: uid,
+        // Only update non-privileged login metadata. Never copy localStorage data
+        // into the authoritative user profile or change role/approval here.
+        const phoneIndexRef = db.collection("phone_index").doc(authUser.phoneNumber);
+        try {
+            const phoneIndex = await phoneIndexRef.get();
+            if (phoneIndex.exists && phoneIndex.data().uid === targetDocId) {
+                await phoneIndexRef.set({
+                    sessionUid: authUser.uid,
                     lastLoginAt: firebase.firestore.FieldValue.serverTimestamp()
                 }, { merge: true });
-            } catch (tErr) {
-                console.warn("Target doc update notice:", tErr);
             }
-        }
-
-        // 3. Update phone_index with session UID
-        try {
-            await db.collection("phone_index").doc(cleanPhone).set({
-                sessionUid: uid,
-                lastLoginAt: firebase.firestore.FieldValue.serverTimestamp()
-            }, { merge: true });
-        } catch (pErr) {
-            console.warn("Phone index update notice:", pErr);
+        } catch (indexError) {
+            console.warn("Phone index login metadata was not updated:", indexError);
         }
 
         localStorage.setItem("medassist-user-id", targetDocId);
-        localStorage.setItem("medassist-session-uid", uid);
-        localStorage.setItem("medassist-user-role", registeredRole || loginRole);
+        localStorage.setItem("medassist-session-uid", authUser.uid);
+        localStorage.setItem("medassist-user-role", registeredRole);
         localStorage.setItem("medassist-user-phone", cleanPhone);
-        localStorage.setItem("medassist-user-name", userData.name || `${loginRole} Member`);
+        localStorage.setItem("medassist-user-name", userData.name || "REC MedAssist User");
         localStorage.setItem("medassist-approval-status", "approved");
-        if (userData.collegeId) {
-            localStorage.setItem("medassist-user-college-id", userData.collegeId);
-        }
-        if (userData.department) {
-            localStorage.setItem("medassist-user-department", userData.department);
-        }
-        if (userData.bloodGroup) {
-            localStorage.setItem("medassist-user-blood-group", userData.bloodGroup);
-        }
-        if (isActualDemoPhone) {
-            localStorage.setItem("medassist-is-demo", "true");
-            localStorage.setItem("medassist-demo-role", registeredRole || loginRole);
+        if (userData.collegeId) localStorage.setItem("medassist-user-college-id", userData.collegeId);
+        if (userData.department) localStorage.setItem("medassist-user-department", userData.department);
+        if (userData.bloodGroup) localStorage.setItem("medassist-user-blood-group", userData.bloodGroup);
+        ["medassist-is-demo", "medassist-demo-role", "medassist-demo-name"].forEach((key) => localStorage.removeItem(key));
+
+        if (registeredRole === "Admin" || registeredRole === "Staff") {
+            showLoginMessage("Phone verification successful. Opening the command center...", "success");
+            setTimeout(() => { window.location.href = "admin.html"; }, 500);
+        } else if (registeredRole === "MedicalOfficer") {
+            showLoginMessage("Phone verification successful. Opening the Medical Officer portal...", "success");
+            setTimeout(() => { window.location.href = "medical-officer.html"; }, 500);
         } else {
-            localStorage.removeItem("medassist-is-demo");
-            localStorage.removeItem("medassist-demo-role");
-            localStorage.removeItem("medassist-demo-name");
+            showLoginMessage("Phone verification successful. Opening your dashboard...", "success");
+            setTimeout(() => { window.location.href = "dashboard.html"; }, 500);
         }
-
-        // -------------------------------------------------
-        // 5. ROLE-BASED REDIRECTION
-        // -------------------------------------------------
-        if (loginRole === "Admin") {
-            showLoginMessage("Admin verified successfully! Redirecting to Incident Command Center...", "success");
-            setTimeout(() => {
-                window.location.href = "admin.html";
-            }, 450);
-            return;
-        }
-
-        if (loginRole === "MedicalOfficer") {
-            showLoginMessage("Medical Officer verified! Redirecting to Clinical Review Portal...", "success");
-            setTimeout(() => {
-                window.location.href = "medical-officer.html";
-            }, 450);
-            return;
-        }
-
-        if (loginRole === "Staff") {
-            showLoginMessage("Staff Coordinator verified! Redirecting to Incident Command Center...", "success");
-            setTimeout(() => {
-                window.location.href = "admin.html";
-            }, 450);
-            return;
-        }
-
-        // Student
-        showLoginMessage("OTP verified! Redirecting to Student Dashboard...", "success");
-        setTimeout(() => {
-            window.location.href = "dashboard.html";
-        }, 450);
-        return;
-
     } catch (error) {
-        console.error("verifyEnteredOtp error:", error);
-        showLoginMessage(error.message || "Failed to verify OTP. Please try again.", "error");
+        console.error("Firebase OTP verification failed:", error);
+        recordFailedAttempt();
+        shakeOtpGrid();
+        const code = error && error.code;
+        const friendly = code === "auth/invalid-verification-code"
+            ? "The verification code is incorrect. Please try again."
+            : code === "auth/code-expired"
+                ? "The verification code has expired. Please request a new code."
+                : (error.message || "OTP verification failed. Please request a new code.");
+        showLoginMessage(friendly, "error");
     } finally {
         loginSubmitting = false;
         if (verifyBtn) {
@@ -827,11 +590,7 @@ function shakeOtpGrid() {
 function showLoginMessage(message, type) {
     const element = document.getElementById("loginMessage");
     if (!element) return;
-    if (typeof message === "string" && message.includes("<")) {
-        element.innerHTML = message;
-    } else {
-        element.textContent = message;
-    }
+    element.textContent = String(message || "");
     element.className = "message " + (type || "info");
     element.style.display = message ? "block" : "none";
 }
@@ -853,10 +612,9 @@ function toggleTheme() {
 document.addEventListener("DOMContentLoaded", async () => {
     initTheme();
     checkLockout();
-    if (!ENABLE_DEMO_OTP_MODE) {
-        const demoPanel = document.getElementById("demoAccessPanel");
-        if (demoPanel) demoPanel.style.display = "none";
-    }
+    const localTestSuffix = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("firebaseTestMode") === "1" ? "?firebaseTestMode=1" : "";
+    const registerLink = document.querySelector('a[href="register.html"]');
+    if (registerLink && localTestSuffix) registerLink.href = `register.html${localTestSuffix}`;
 
     // Clean up stale or previous session data to ensure fresh, unpolluted login
     const staleKeys = [
@@ -917,7 +675,7 @@ async function triggerPwaInstall() {
         deferredInstallPrompt = null;
         closeDownloadModal();
     } else {
-        alert("To install REC MedAssist on your device:\n\n• Android: Tap ⋮ in Chrome menu and tap 'Install app' or 'Add to Home screen'.\n• iPhone/iPad: Tap the Share button (⎋) in Safari and tap 'Add to Home Screen' (➕).\n• Desktop: Click the Install icon in the browser address bar.");
+        openDownloadModal();
     }
 }
 
@@ -1040,207 +798,30 @@ function closePendingModal() {
 }
 
 // =====================================================
-// FRESHERS & CAMPUS ONBOARDING MODAL
+// PENDING APPROVAL MODAL HELPERS
 // =====================================================
 
-let currentGoogleAuthUser = null;
+function openPendingModal(profileData) {
+    const modal = document.getElementById("pendingModal");
+    const detailsBox = document.getElementById("pendingDetailsBox");
 
-function openOnboardingModal(user) {
-    currentGoogleAuthUser = user;
-    const modal = document.getElementById("onboardingModal");
-    const nameInput = document.getElementById("onboardName");
-    const emailInput = document.getElementById("onboardEmail");
-
-    if (nameInput) nameInput.value = user.displayName || "";
-    if (emailInput) emailInput.value = user.email || "";
-
-    if (typeof populateCollegeDropdown === "function") {
-        populateCollegeDropdown("onboardCollege", "rec_sonbhadra");
+    if (detailsBox && profileData) {
+        detailsBox.innerHTML = `
+            <div><strong>Name:</strong> ${escapeHTML(profileData.name || "Student")}</div>
+            <div><strong>Role:</strong> ${escapeHTML(profileData.role || "Student")}</div>
+            <div><strong>College:</strong> ${escapeHTML(profileData.collegeName || "REC")}</div>
+            <div><strong>College ID / Roll:</strong> ${escapeHTML(profileData.collegeId || profileData.admissionNumber || "Pending")}</div>
+            <div><strong>Phone:</strong> ${escapeHTML(profileData.phone || "")}</div>
+            <div style="margin-top: 8px; color: var(--warning-dark); font-weight: 600;">Status: Pending Administrator Approval</div>
+        `;
     }
 
     if (modal) modal.classList.add("active");
 }
 
-function closeOnboardingModal() {
-    const modal = document.getElementById("onboardingModal");
+function closePendingModal() {
+    const modal = document.getElementById("pendingModal");
     if (modal) modal.classList.remove("active");
-}
-
-function handleOnboardRoleChange(role) {
-    const yearGroup = document.getElementById("onboardYearGroup");
-    const admGroup = document.getElementById("onboardAdmissionGroup");
-    const rollGroup = document.getElementById("onboardRollGroup");
-
-    if (role === "Student") {
-        if (yearGroup) yearGroup.style.display = "flex";
-        if (admGroup) admGroup.style.display = "flex";
-        if (rollGroup) rollGroup.style.display = "flex";
-    } else {
-        if (yearGroup) yearGroup.style.display = "none";
-        if (admGroup) admGroup.style.display = "none";
-        if (rollGroup) rollGroup.style.display = "none";
-    }
-}
-
-function handleOnboardYearChange(year) {
-    const checkbox = document.getElementById("onboardNoRollCheckbox");
-    if (year === "1st Year (Freshers)") {
-        if (checkbox) {
-            checkbox.checked = true;
-            toggleNoRollCheckbox(true);
-        }
-    }
-}
-
-function toggleNoRollCheckbox(isChecked) {
-    const rollInput = document.getElementById("onboardRollNo");
-    if (rollInput) {
-        if (isChecked) {
-            rollInput.disabled = true;
-            rollInput.value = "";
-            rollInput.placeholder = "Not Issued Yet (Pending 1st Year)";
-            rollInput.style.background = "var(--surface)";
-        } else {
-            rollInput.disabled = false;
-            rollInput.placeholder = "e.g. 220042010001";
-            rollInput.style.background = "var(--card-bg)";
-            rollInput.focus();
-        }
-    }
-}
-
-function toggleResidenceType(type) {
-    const label = document.getElementById("onboardResidenceLabel");
-    const input = document.getElementById("onboardHostelDetails");
-    if (type === "hostel") {
-        if (label) label.textContent = "Hostel Name & Room Number *";
-        if (input) input.placeholder = "e.g. Hostel H-2 (Aryabhatta), Room 214";
-    } else {
-        if (label) label.textContent = "Day Scholar Locality / Address *";
-        if (input) input.placeholder = "e.g. Robertsganj / Local City Residence";
-    }
-}
-
-async function handleOnboardSubmit(event) {
-    event.preventDefault();
-    if (!currentGoogleAuthUser) {
-        showToast("Session Error", "Please sign in with Google first.", "error");
-        return;
-    }
-
-    const submitBtn = document.getElementById("onboardSubmitBtn");
-    const name = document.getElementById("onboardName")?.value.trim();
-    const email = currentGoogleAuthUser.email;
-    const collegeName = document.getElementById("onboardCollege")?.value;
-    const role = document.getElementById("onboardRole")?.value || "Student";
-    const year = document.getElementById("onboardYear")?.value || "1st Year (Freshers)";
-    const admissionNo = document.getElementById("onboardAdmissionNo")?.value.trim();
-    const isNoRoll = document.getElementById("onboardNoRollCheckbox")?.checked;
-    const rollNo = isNoRoll ? "PENDING_1ST_YEAR" : (document.getElementById("onboardRollNo")?.value.trim() || "PENDING_1ST_YEAR");
-    const department = document.getElementById("onboardDepartment")?.value;
-    const phone = (document.getElementById("onboardPhone")?.value || "").replace(/\D/g, "").slice(-10);
-    const residenceType = document.querySelector('input[name="onboardResidence"]:checked')?.value || "hostel";
-    const hostelDetails = document.getElementById("onboardHostelDetails")?.value.trim() || "";
-    const bloodGroup = document.getElementById("onboardBloodGroup")?.value || "";
-    const emergencyKin = (document.getElementById("onboardEmergencyKin")?.value || "").replace(/\D/g, "").slice(-10);
-
-    if (!name || name.length < 2) {
-        showToast("Invalid Name", "Please enter your full name.", "warning");
-        return;
-    }
-    if (role === "Student" && !admissionNo) {
-        showToast("Admission No. Required", "Please enter your Admission / Application Number.", "warning");
-        return;
-    }
-    if (!phone || phone.length !== 10) {
-        showToast("Invalid Mobile", "Please enter a valid 10-digit mobile number.", "warning");
-        return;
-    }
-
-    if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = "Submitting Verification...";
-    }
-
-    try {
-        const uid = currentGoogleAuthUser.uid;
-        const collegeId = isNoRoll ? `ADM-${admissionNo}` : (rollNo || `ADM-${admissionNo}`);
-
-        const profileData = {
-            uid: uid,
-            name: name,
-            email: email,
-            phone: `+91${phone}`,
-            role: role,
-            collegeName: collegeName,
-            year: year,
-            isFresher: year === "1st Year (Freshers)",
-            admissionNumber: admissionNo || "",
-            collegeId: collegeId,
-            rollNumber: rollNo,
-            department: department,
-            residenceType: residenceType,
-            hostelDetails: hostelDetails,
-            bloodGroup: bloodGroup,
-            emergencyContactPhone: emergencyKin ? `+91${emergencyKin}` : "",
-            approvalStatus: "pending",
-            authProvider: "google.com",
-            createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        };
-
-        // 1. Create user document
-        await db.collection("users").doc(uid).set(profileData, { merge: true });
-
-        // 2. Index phone for quick lookup
-        try {
-            await db.collection("phone_index").doc(phone).set({
-                uid: uid,
-                sessionUid: uid,
-                phone: `+91${phone}`,
-                role: role,
-                name: name,
-                email: email,
-                admissionNumber: admissionNo || "",
-                collegeName: collegeName,
-                approvalStatus: "pending",
-                createdAt: firebase.firestore.FieldValue.serverTimestamp()
-            }, { merge: true });
-        } catch (pe) {
-            console.warn("phone_index creation notice:", pe);
-        }
-
-        // 3. Initialize medical profile
-        try {
-            await db.collection("medical_profiles").doc(uid).set({
-                userId: uid,
-                name: name,
-                collegeId: collegeId,
-                bloodGroup: bloodGroup,
-                emergencyContactPhone: emergencyKin ? `+91${emergencyKin}` : "",
-                residenceType: residenceType,
-                hostelDetails: hostelDetails,
-                allergies: "",
-                conditions: "",
-                reports: [],
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-            }, { merge: true });
-        } catch (me) {
-            console.warn("medical_profile init notice:", me);
-        }
-
-        closeOnboardingModal();
-        openPendingModal(profileData);
-        showToast("Profile Submitted", "Your verification request has been sent to the college coordinator.", "success");
-
-    } catch (err) {
-        console.error("Onboarding submission error:", err);
-        showToast("Submission Failed", err.message || "Failed to submit profile. Please try again.", "error");
-    } finally {
-        if (submitBtn) {
-            submitBtn.disabled = false;
-            submitBtn.textContent = "Submit Verification & Create Profile";
-        }
-    }
 }
 
 // =====================================================
@@ -1248,102 +829,5 @@ async function handleOnboardSubmit(event) {
 // =====================================================
 
 async function signInWithGoogle() {
-    const googleBtn = document.getElementById("googleSignInBtn");
-    const googleBtnText = document.getElementById("googleBtnText");
-
-    if (googleBtn) googleBtn.disabled = true;
-    if (googleBtnText) googleBtnText.textContent = "Connecting to Google...";
-
-    try {
-        const provider = new firebase.auth.GoogleAuthProvider();
-        provider.setCustomParameters({ prompt: "select_account" });
-
-        const result = await auth.signInWithPopup(provider);
-        const user = result.user;
-
-        if (!user) {
-            throw new Error("Unable to authenticate with Google.");
-        }
-
-        showLoginMessage(`Google verified: ${user.email}. Checking campus registration...`, "info");
-
-        // 1. Check if user document already exists by UID
-        let userDoc = null;
-        try {
-            const uidDoc = await db.collection("users").doc(user.uid).get();
-            if (uidDoc.exists) userDoc = uidDoc;
-        } catch (e) {}
-
-        // 2. Check if user document exists by Email
-        if (!userDoc && user.email) {
-            try {
-                const snap = await db.collection("users").where("email", "==", user.email).limit(1).get();
-                if (!snap.empty) userDoc = snap.docs[0];
-            } catch (e) {}
-        }
-
-        // Case A: User profile exists
-        if (userDoc && userDoc.exists) {
-            const uData = userDoc.data();
-            const uRole = uData.role || "Student";
-            const uStatus = uData.approvalStatus || "pending";
-            const cleanPhone = (uData.phone || "").replace(/\D/g, "").slice(-10);
-
-            if (uStatus === "rejected") {
-                showToast("Account Declined", "Your registration was declined by the administrator.", "error", 6000);
-                await auth.signOut();
-                return;
-            }
-
-            if (uStatus === "pending") {
-                openPendingModal(uData);
-                return;
-            }
-
-            // Approved user! Setup session keys
-            const targetDocId = userDoc.id;
-            localStorage.setItem("medassist-user-id", targetDocId);
-            localStorage.setItem("medassist-session-uid", user.uid);
-            localStorage.setItem("medassist-user-role", uRole);
-            if (cleanPhone) localStorage.setItem("medassist-user-phone", cleanPhone);
-            localStorage.setItem("medassist-user-name", uData.name || user.displayName || `${uRole} Member`);
-            localStorage.setItem("medassist-approval-status", "approved");
-            if (uData.collegeId) localStorage.setItem("medassist-user-college-id", uData.collegeId);
-            if (uData.department) localStorage.setItem("medassist-user-department", uData.department);
-            if (uData.bloodGroup) localStorage.setItem("medassist-user-blood-group", uData.bloodGroup);
-
-            // Sync last login
-            db.collection("users").doc(user.uid).set({
-                lastLoginAt: firebase.firestore.FieldValue.serverTimestamp(),
-                authMethod: "google_signin"
-            }, { merge: true }).catch(() => {});
-
-            showLoginMessage(`Welcome back, ${uData.name || "User"}! Redirecting...`, "success");
-
-            setTimeout(() => {
-                if (uRole === "Admin") window.location.href = "admin.html";
-                else if (uRole === "MedicalOfficer") window.location.href = "medical-officer.html";
-                else if (uRole === "Staff") window.location.href = "admin.html";
-                else window.location.href = "dashboard.html";
-            }, 500);
-            return;
-        }
-
-        // Case B: Brand new user! Open Freshers & Campus Profile Modal
-        openOnboardingModal(user);
-
-    } catch (error) {
-        console.error("Google sign-in error:", error);
-        if (error.code === "auth/popup-closed-by-user" || error.code === "auth/cancelled-popup-request") {
-            showLoginMessage("Google sign-in was closed before completion.", "warning");
-        } else if (error.code === "auth/popup-blocked") {
-            showLoginMessage("Popup blocked by browser. Please allow popups or use Mobile OTP.", "error");
-        } else {
-            showLoginMessage(error.message || "Failed to sign in with Google. Please try again.", "error");
-        }
-    } finally {
-        if (googleBtn) googleBtn.disabled = false;
-        if (googleBtnText) googleBtnText.textContent = "Continue with Google";
-    }
+    showLoginMessage("REC MedAssist currently supports Firebase Phone OTP sign-in only. Please use your registered mobile number.", "warning");
 }
-

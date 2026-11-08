@@ -26,13 +26,9 @@ function initMoAudio() {
 function updateMoAudioButton() {
     const btn = document.getElementById("moAudioAlarmToggle");
     if (!btn) return;
-    if (moAudioAlarmActive) {
-        btn.classList.add("active");
-        btn.textContent = "🔔 Audio Alert: ON";
-    } else {
-        btn.classList.remove("active");
-        btn.textContent = "🔕 Audio Alert: MUTED";
-    }
+
+    btn.classList.toggle("active", moAudioAlarmActive);
+    btn.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#icon-alert"></use></svg> Audio Alert: ${moAudioAlarmActive ? "ON" : "MUTED"}`;
 }
 
 function toggleMoAudioAlarm() {
@@ -74,31 +70,8 @@ function playMoEmergencyChime() {
 }
 
 // ===============================================
-// AUTHENTICATION & DEMO SESSIONS
+// AUTHENTICATION & ROLE VERIFICATION
 // ===============================================
-
-function initDemoMedicalOfficerSession() {
-    currentMoUser = {
-        uid: "demo-mo-uid-7052183114",
-        phoneNumber: "+917052183114",
-        displayName: "Dr. S. K. Sharma"
-    };
-
-    currentMoData = {
-        name: "Dr. S. K. Sharma",
-        phone: "+917052183114",
-        role: "MedicalOfficer",
-        department: "Campus Health Centre",
-        collegeId: "MCI-UP-48201",
-        approvalStatus: "approved"
-    };
-
-    updateDoctorBadge();
-    initMoAudio();
-    showToast("Medical Officer Connected", "Dr. S. K. Sharma (CMO) session active.", "success");
-    loadMoQueue();
-    loadStudentMedicalProfiles();
-}
 
 function updateDoctorBadge() {
     const nameEl = document.getElementById("moDoctorName");
@@ -113,132 +86,47 @@ function updateDoctorBadge() {
 
 auth.onAuthStateChanged(async (user) => {
     if (!user) {
-        const storedRole = localStorage.getItem("medassist-user-role") || localStorage.getItem("medassist-demo-role");
-        const storedPhone = (localStorage.getItem("medassist-user-phone") || "").replace(/\D/g, "");
-
-        if (storedRole === "MedicalOfficer" || storedPhone === "7052183114") {
-            initDemoMedicalOfficerSession();
-            return;
-        }
-
-        window.location.href = "index.html";
+        window.location.replace("index.html");
         return;
     }
 
     try {
         currentMoUser = user;
-        const cleanPhone = (user.phoneNumber || localStorage.getItem("medassist-user-phone") || "").replace(/\D/g, "").slice(-10);
+        let profileDoc = await db.collection("users").doc(user.uid).get();
+        const storedUserId = localStorage.getItem("medassist-user-id");
+        const verifiedPhone = user.phoneNumber || "";
 
-        let userDoc = await db.collection("users").doc(user.uid).get();
-
-        if (!userDoc.exists) {
-            // Check stored target user ID
-            const storedUserId = localStorage.getItem("medassist-user-id");
-            if (storedUserId && storedUserId !== user.uid) {
-                try {
-                    const candidate = await db.collection("users").doc(storedUserId).get();
-                    if (candidate.exists) userDoc = candidate;
-                } catch (e) {}
+        if (!profileDoc.exists && storedUserId && storedUserId !== user.uid) {
+            const candidate = await db.collection("users").doc(storedUserId).get();
+            if (candidate.exists && candidate.data().phone === verifiedPhone) profileDoc = candidate;
+        }
+        if (!profileDoc.exists && verifiedPhone) {
+            const cleanPhone = verifiedPhone.replace(/\D/g, "").slice(-10);
+            let indexDoc = await db.collection("phone_index").doc(verifiedPhone).get();
+            if (!indexDoc.exists) {
+                try { indexDoc = await db.collection("phone_index").doc(cleanPhone).get(); } catch (_) {}
+            }
+            if (indexDoc.exists && indexDoc.data().uid) {
+                const candidate = await db.collection("users").doc(indexDoc.data().uid).get();
+                if (candidate.exists && candidate.data().phone === verifiedPhone) profileDoc = candidate;
             }
         }
 
-        if (!userDoc.exists && cleanPhone) {
-            // Check phone index
-            try {
-                const phoneIdx = await db.collection("phone_index").doc(cleanPhone).get();
-                if (phoneIdx.exists && phoneIdx.data().uid) {
-                    const candidate = await db.collection("users").doc(phoneIdx.data().uid).get();
-                    if (candidate.exists) userDoc = candidate;
-                }
-            } catch (e) {}
-        }
-
-        const storedRole = localStorage.getItem("medassist-user-role") || localStorage.getItem("medassist-demo-role");
-        const storedName = localStorage.getItem("medassist-user-name");
-        const isDemoMo = cleanPhone === "7052183114" || (user.email && (user.email.toLowerCase() === "mo.demo@rec.ac.in" || user.email.toLowerCase() === "cmo@rec.ac.in"));
-
-        if (!userDoc.exists && isDemoMo) {
-            const defaultMo = {
-                name: storedName || "Dr. S. K. Sharma",
-                email: user.email || "cmo@rec.ac.in",
-                phone: `+91${cleanPhone || "7052183114"}`,
-                role: "MedicalOfficer",
-                department: "Health Centre & Dispensary",
-                collegeId: "MCI-UP-48201",
-                approvalStatus: "approved",
-                uid: user.uid,
-                createdAt: firebase.firestore.FieldValue.serverTimestamp()
-            };
-            try {
-                await db.collection("users").doc(user.uid).set(defaultMo, { merge: true });
-            } catch (e) {}
-            currentMoData = defaultMo;
-        } else if (!userDoc.exists && storedRole === "MedicalOfficer" && storedName) {
-            const registeredMo = {
-                name: storedName,
-                email: user.email || "",
-                phone: `+91${cleanPhone || ""}`,
-                role: "MedicalOfficer",
-                department: localStorage.getItem("medassist-user-department") || "Health Centre & Dispensary",
-                collegeId: localStorage.getItem("medassist-user-college-id") || "MCI-REG",
-                approvalStatus: localStorage.getItem("medassist-approval-status") || "approved",
-                uid: user.uid,
-                linkedUid: storedUserId || user.uid,
-                createdAt: firebase.firestore.FieldValue.serverTimestamp()
-            };
-            try {
-                await db.collection("users").doc(user.uid).set(registeredMo, { merge: true });
-            } catch (e) {}
-            currentMoData = registeredMo;
-        } else if (userDoc.exists) {
-            currentMoData = userDoc.data();
-            if (userDoc.id !== user.uid) {
-                db.collection("users").doc(user.uid).set({
-                    ...currentMoData,
-                    uid: user.uid,
-                    linkedUid: userDoc.id,
-                    approvalStatus: currentMoData.approvalStatus
-                }, { merge: true }).catch(() => {});
-            }
-        } else {
-            if (storedRole === "MedicalOfficer") {
-                initDemoMedicalOfficerSession();
-                return;
-            }
-            showToast("Account Not Found", "No registered Medical Officer account found.", "error");
-            await auth.signOut();
-            setTimeout(() => { window.location.href = "index.html"; }, 1500);
-            return;
-        }
-
-        // Verify role authorization
-        if (currentMoData.role !== "MedicalOfficer" && currentMoData.role !== "Admin") {
-            showToast("Access Denied", "Your account is not authorized as a Medical Officer.", "error");
-            await auth.signOut();
-            setTimeout(() => {
-                window.location.href = "dashboard.html";
-            }, 1800);
-            return;
-        }
-
-        if (currentMoData.approvalStatus !== "approved") {
-            showToast("Pending Approval", "Your Medical Officer account is awaiting Admin approval.", "error");
-            await auth.signOut();
-            setTimeout(() => {
-                window.location.href = "index.html";
-            }, 1800);
-            return;
+        if (!profileDoc.exists) throw new Error("No Medical Officer profile is linked to this verified phone number.");
+        currentMoData = profileDoc.data();
+        if (!["MedicalOfficer", "Admin"].includes(currentMoData.role) || currentMoData.approvalStatus !== "approved") {
+            throw new Error("Approved Medical Officer or Administrator access is required.");
         }
 
         updateDoctorBadge();
         initMoAudio();
-        showToast("Clinical Portal Ready", `Welcome, ${currentMoData.name || "Doctor"}.`, "success");
         loadMoQueue();
         loadStudentMedicalProfiles();
-
-    } catch (err) {
-        console.error("MO Auth initialization error:", err);
-        initDemoMedicalOfficerSession();
+    } catch (error) {
+        console.error("MO authentication error:", error);
+        showToast("Access denied", error.message || "Could not verify Medical Officer permissions.", "error");
+        await auth.signOut();
+        window.location.replace("index.html");
     }
 });
 
@@ -485,10 +373,10 @@ function createMoRequestCard(req) {
     // Health badges
     const healthBadgesHTML = `
         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; margin-bottom:8px;">
-            ${req.bloodGroup ? `<span class="health-profile-badge">🩸 Blood: ${escapeHTML(req.bloodGroup)}</span>` : ""}
-            ${req.allergies ? `<span class="health-profile-badge" style="background:var(--danger-light);color:var(--danger);font-weight:700;">⚠️ Allergy: ${escapeHTML(req.allergies)}</span>` : ""}
-            ${req.conditions ? `<span class="health-profile-badge" style="background:var(--info-light);color:var(--info);">📋 Condition: ${escapeHTML(req.conditions)}</span>` : ""}
-            ${req.locationVerified ? `<span class="health-profile-badge" style="background:var(--success-light);color:var(--success);">📍 Location Verified by Staff</span>` : ""}
+            ${req.bloodGroup ? `<span class="health-profile-badge"><svg class="icon icon-danger" aria-hidden="true"><use href="#icon-droplet"></use></svg> Blood: ${escapeHTML(req.bloodGroup)}</span>` : ""}
+            ${req.allergies ? `<span class="health-profile-badge" style="background:var(--danger-light);color:var(--danger);font-weight:700;"><svg class="icon icon-danger" aria-hidden="true"><use href="#icon-alert"></use></svg> Allergy: ${escapeHTML(req.allergies)}</span>` : ""}
+            ${req.conditions ? `<span class="health-profile-badge" style="background:var(--info-light);color:var(--info);"><svg class="icon" aria-hidden="true"><use href="#icon-clipboard"></use></svg> Condition: ${escapeHTML(req.conditions)}</span>` : ""}
+            ${req.locationVerified ? `<span class="health-profile-badge" style="background:var(--success-light);color:var(--success);"><svg class="icon icon-success" aria-hidden="true"><use href="#icon-location"></use></svg> Location Verified</span>` : ""}
         </div>
     `;
 
@@ -498,7 +386,7 @@ function createMoRequestCard(req) {
         reviewDetailsHTML = `
             <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; margin-top: 10px; font-size: 13px;">
                 <div style="display:flex; justify-content:space-between; margin-bottom: 4px;">
-                    <strong style="color: var(--primary);">🩺 Clinical Decision: ${escapeHTML(formatTriageAction(req.moTriageAction))}</strong>
+                    <strong style="color: var(--primary); display:flex; align-items:center; gap:5px;"><svg class="icon" aria-hidden="true"><use href="#icon-stethoscope"></use></svg> Clinical Decision: ${escapeHTML(formatTriageAction(req.moTriageAction))}</strong>
                     <small style="color: var(--muted);">${req.moDecidedAt?.toDate ? req.moDecidedAt.toDate().toLocaleTimeString("en-IN") : ""}</small>
                 </div>
                 ${req.moPrescription ? `<p style="margin: 4px 0;"><strong>Prescription:</strong> ${escapeHTML(req.moPrescription)}</p>` : ""}
@@ -514,13 +402,13 @@ function createMoRequestCard(req) {
         attachedReportBadgeHTML = `
             <div style="margin-top: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
                 <div style="font-size: 12px; display: flex; align-items: center; gap: 6px; min-width: 0;">
-                    <span>📎</span>
+                    <svg class="icon" aria-hidden="true"><use href="#icon-paperclip"></use></svg>
                     <strong style="color: var(--text); white-space: nowrap;">Past Medical Report:</strong>
                     <span style="color: var(--text-secondary); text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">${escapeHTML(req.attachedReport.title)}</span>
                     <span class="status-badge" style="font-size: 10px; padding: 1px 5px; flex-shrink: 0;">${escapeHTML(req.attachedReport.category || 'Record')}</span>
                 </div>
                 <button type="button" class="admin-btn" style="padding: 3px 8px; font-size: 11px; flex-shrink: 0;" onclick='openMoDocumentViewer(${JSON.stringify(req.attachedReport)})'>
-                    👁️ View Scan
+                    <svg class="icon" aria-hidden="true"><use href="#icon-eye"></use></svg> View Scan
                 </button>
             </div>
         `;
@@ -536,7 +424,7 @@ function createMoRequestCard(req) {
                         ${statusLabel}
                     </span>
                 </div>
-                ${isUrgent ? `<strong class="urgent-label">🚨 URGENT TRIAGE</strong>` : ""}
+                ${isUrgent ? `<strong class="urgent-label"><svg class="icon icon-danger" aria-hidden="true"><use href="#icon-alert"></use></svg> URGENT TRIAGE</strong>` : ""}
             </div>
 
             <div class="admin-card-body">
@@ -556,10 +444,10 @@ function createMoRequestCard(req) {
                             Call Student
                         </a>
                         <a href="https://wa.me/91${cleanPhone}?text=${encodeURIComponent(`Hello ${req.userName || 'Student'}, this is Dr. S. K. Sharma (Medical Officer) regarding your medical assistance request.`)}" target="_blank" rel="noopener noreferrer" class="btn-contact-action btn-whatsapp">
-                            💬 WhatsApp
+                            <svg class="icon" aria-hidden="true"><use href="#icon-chat"></use></svg> WhatsApp
                         </a>
                         <button type="button" class="btn-contact-action" onclick="viewStudentFullProfile('${req.userId}', '${escapeHTML(req.userName || '')}')" style="background:var(--primary-light); color:var(--primary); border:1px solid var(--border);">
-                            📁 View Health Card
+                            <svg class="icon" aria-hidden="true"><use href="#icon-id-card"></use></svg> View Health Card
                         </button>
                     </div>
                 ` : ""}
@@ -567,11 +455,11 @@ function createMoRequestCard(req) {
 
             <div class="admin-actions">
                 <button onclick="openClinicalReviewModal('${req.id}')" class="admin-btn success" style="flex:1;">
-                    🩺 ${req.moDecision ? 'Update Clinical Prescription' : 'Review & Prescribe'}
+                    <svg class="icon" aria-hidden="true"><use href="#icon-stethoscope"></use></svg> ${req.moDecision ? 'Update Clinical Prescription' : 'Review & Prescribe'}
                 </button>
                 ${(status === 'mo_approved' || status === 'accepted') ? `
                     <button onclick="markCaseInfirmaryResolved('${req.id}')" class="admin-btn">
-                        ✔ Mark Case Resolved
+                        <svg class="icon icon-success" aria-hidden="true"><use href="#icon-check"></use></svg> Mark Case Resolved
                     </button>
                 ` : ""}
             </div>
@@ -618,7 +506,7 @@ function openClinicalReviewModal(requestId) {
                     Roll No: ${escapeHTML(req.collegeId || "-")} • Hostel: ${escapeHTML(req.location || "-")} ${req.room ? `(${escapeHTML(req.room)})` : ""}
                 </div>
             </div>
-            <span class="health-profile-badge" style="font-size:12px;">🩸 ${escapeHTML(req.bloodGroup || "Blood Group Unrecorded")}</span>
+            <span class="health-profile-badge" style="font-size:12px; display:inline-flex; align-items:center; gap:4px;"><svg class="icon icon-danger"><use href="#icon-droplet"></use></svg> ${escapeHTML(req.bloodGroup || "Blood Group Unrecorded")}</span>
         </div>
         <div style="margin-top:10px; font-size:13px; line-height:1.4;">
             <strong>Reported Symptoms:</strong> ${escapeHTML(req.description || "General Medical Assistance")}
@@ -628,7 +516,7 @@ function openClinicalReviewModal(requestId) {
     // Prominent Allergy Alert
     if (req.allergies && req.allergies.toLowerCase() !== "none") {
         allergyBox.style.display = "block";
-        allergyBox.innerHTML = `⚠️ <strong>CRITICAL ALLERGY ALERT:</strong> Student has documented allergy to <u>${escapeHTML(req.allergies)}</u>. Do NOT prescribe contraindicated medications.`;
+        allergyBox.innerHTML = `<svg class="icon icon-danger" style="margin-right:4px;"><use href="#icon-alert"></use></svg> <strong>CRITICAL ALLERGY ALERT:</strong> Student has documented allergy to <u>${escapeHTML(req.allergies)}</u>. Do NOT prescribe contraindicated medications.`;
     } else {
         allergyBox.style.display = "none";
     }
@@ -685,25 +573,33 @@ function renderMoReviewReportsList(docs, secEl, listEl, countEl) {
 
     listEl.innerHTML = docs.map((doc) => {
         const isPdf = (doc.fileType || "").includes("pdf") || (doc.fileData || "").startsWith("data:application/pdf");
-        const categoryIcon = doc.category === "Allergy Report" ? "⚠️" : (doc.category === "Past Prescription" ? "💊" : (doc.category === "Diagnostic / Lab Test" ? "🔬" : (doc.category === "X-Ray / Scan" ? "🩻" : "📄")));
+        const categoryIconSvg = doc.category === "Allergy Report"
+            ? '<svg class="icon icon-danger" style="margin-right:4px;"><use href="#icon-alert"></use></svg>'
+            : (doc.category === "Past Prescription"
+                ? '<svg class="icon" style="margin-right:4px;"><use href="#icon-pill"></use></svg>'
+                : (doc.category === "Diagnostic / Lab Test"
+                    ? '<svg class="icon" style="margin-right:4px;"><use href="#icon-stethoscope"></use></svg>'
+                    : (doc.category === "X-Ray / Scan"
+                        ? '<svg class="icon" style="margin-right:4px;"><use href="#icon-clipboard"></use></svg>'
+                        : '<svg class="icon" style="margin-right:4px;"><use href="#icon-file-text"></use></svg>')));
 
         return `
             <div style="background:var(--surface-hover); border:${doc.isDirectlyAttached ? '1.5px solid var(--primary)' : '1px solid var(--border)'}; border-radius:6px; padding:9px 12px; font-size:12.5px; display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
                 <div style="flex:1; min-width:0;">
                     <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                         ${doc.isDirectlyAttached ? '<span style="background:var(--primary); color:#fff; font-size:10px; font-weight:800; padding:1px 6px; border-radius:10px;">ATTACHED TO THIS REQUEST</span>' : ''}
-                        <strong style="color:var(--text); font-size:13px;">${categoryIcon} ${escapeHTML(doc.title)}</strong>
+                        <strong style="color:var(--text); font-size:13px; display:inline-flex; align-items:center;">${categoryIconSvg}${escapeHTML(doc.title)}</strong>
                         <span class="status-badge" style="font-size:10px; padding:1px 5px;">${escapeHTML(doc.category || 'Record')}</span>
                         ${isPdf ? '<span class="status-badge" style="background:#fee2e2; color:#b91c1c; font-size:10px; padding:1px 5px;">PDF</span>' : '<span class="status-badge" style="background:#e0e7ff; color:#3730a3; font-size:10px; padding:1px 5px;">PHOTO</span>'}
                     </div>
-                    ${doc.conditionTag ? `<div style="color:var(--danger); font-size:11.5px; margin-top:3px;"><strong>Allergy/Condition Tag:</strong> ⚠️ ${escapeHTML(doc.conditionTag)}</div>` : ''}
+                    ${doc.conditionTag ? `<div style="color:var(--danger); font-size:11.5px; margin-top:3px; display:inline-flex; align-items:center; gap:4px;"><svg class="icon icon-danger"><use href="#icon-alert"></use></svg> <strong>Allergy/Condition Tag:</strong> ${escapeHTML(doc.conditionTag)}</div>` : ''}
                     <div style="color:var(--text-secondary); font-size:11px; margin-top:2px;">
                         Date: ${escapeHTML(doc.reportDate || '-')} • File: ${escapeHTML(doc.fileName || 'scan')} ${doc.fileSize ? `(${escapeHTML(doc.fileSize)})` : ''}
                     </div>
                     ${doc.notes ? `<div style="color:var(--muted); font-size:11.5px; margin-top:3px; font-style:italic;">Student Notes: ${escapeHTML(doc.notes)}</div>` : ''}
                 </div>
-                <button type="button" class="admin-btn" style="padding:4px 10px; font-size:11.5px; flex-shrink:0;" onclick='openMoDocumentViewer(${JSON.stringify(doc)})'>
-                    👁️ View Document
+                <button type="button" class="admin-btn" style="padding:4px 10px; font-size:11.5px; flex-shrink:0; display:inline-flex; align-items:center; gap:4px;" onclick='openMoDocumentViewer(${JSON.stringify(doc)})'>
+                    <svg class="icon"><use href="#icon-eye"></use></svg> View Document
                 </button>
             </div>
         `;
@@ -727,7 +623,7 @@ function openMoDocumentViewer(report) {
     if (metaEl) {
         metaEl.innerHTML = `
             <span><strong>Date:</strong> ${escapeHTML(report.reportDate || '-')}</span>
-            ${report.conditionTag ? `<span style="color:var(--danger);"><strong>Allergy / Condition:</strong> ⚠️ ${escapeHTML(report.conditionTag)}</span>` : ''}
+            ${report.conditionTag ? `<span style="color:var(--danger); display:inline-flex; align-items:center; gap:4px;"><svg class="icon icon-danger"><use href="#icon-alert"></use></svg> <strong>Allergy / Condition:</strong> ${escapeHTML(report.conditionTag)}</span>` : ''}
             <span><strong>File:</strong> ${escapeHTML(report.fileName || 'scan')} ${report.fileSize ? `(${escapeHTML(report.fileSize)})` : ''}</span>
             ${report.notes ? `<div style="width:100%; color:var(--text-secondary); margin-top:3px;"><strong>Student Notes:</strong> ${escapeHTML(report.notes)}</div>` : ''}
         `;
@@ -802,7 +698,7 @@ async function submitClinicalDecision(decisionType) {
         needInfoPrompt: promptText,
         moDecidedAt: firebase.firestore.FieldValue.serverTimestamp(),
         moDoctorName: currentMoData?.name || "Dr. S. K. Sharma",
-        moDoctorId: currentMoUser?.uid || "demo-mo",
+        moDoctorId: currentMoUser?.uid || "",
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     };
 
@@ -818,21 +714,7 @@ async function submitClinicalDecision(decisionType) {
 
     } catch (err) {
         console.error("Clinical decision error:", err);
-        // Fallback for demo mode
-        const reqIdx = allMoRequests.findIndex(r => r.id === requestId);
-        if (reqIdx !== -1) {
-            allMoRequests[reqIdx] = {
-                ...allMoRequests[reqIdx],
-                ...updatePayload,
-                moDecidedAt: { toDate: () => new Date() }
-            };
-            updateMoStats();
-            renderMoQueue();
-            closeClinicalReviewModal();
-            showToast("Clinical Decision Saved", "Updated locally in demo mode.", "success");
-        } else {
-            showToast("Update Failed", "Unable to record decision. Check permissions.", "error");
-        }
+        showToast("Update Failed", "The clinical decision was not saved to Firebase. Check your connection and account permissions, then try again.", "error");
     }
 }
 
@@ -952,7 +834,7 @@ function createStudentProfileCard(student) {
                             <div style="color:var(--text-secondary); margin-top:2px;">
                                 <strong>Dx:</strong> ${escapeHTML(rep.diagnosis || '-')}
                             </div>
-                            ${rep.prescription ? `<div style="color:var(--primary); font-size:11.5px; margin-top:2px;">💊 ${escapeHTML(rep.prescription)}</div>` : ''}
+                            ${rep.prescription ? `<div style="color:var(--primary); font-size:11.5px; margin-top:2px;"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-pill"></use></svg> ${escapeHTML(rep.prescription)}</div>` : ''}
                         </div>
                     `).join('')}
                 </div>
@@ -965,18 +847,18 @@ function createStudentProfileCard(student) {
     if (student.userReports && student.userReports.length > 0) {
         userReportsHTML = `
             <div style="margin-top: 10px; border-top: 1px dashed var(--border); padding-top: 8px;">
-                <strong style="font-size: 12px; color: var(--danger);">📁 Student-Uploaded Past Reports & Allergy Scans (${student.userReports.length}):</strong>
+                <strong style="font-size: 12px; color: var(--danger);"><svg class="icon" aria-hidden="true"><use href="#icon-file-text"></use></svg> Student-Uploaded Past Reports &amp; Allergy Scans (${student.userReports.length}):</strong>
                 <div style="display:flex; flex-direction:column; gap:6px; margin-top:6px; max-height:130px; overflow-y:auto;">
                     ${student.userReports.map(rep => `
                         <div style="background:var(--surface); border:1px solid var(--border); border-radius:4px; padding:6px 8px; font-size:12px; display:flex; justify-content:space-between; align-items:center;">
                             <div style="flex:1; min-width:0;">
                                 <div style="font-weight:700; color:var(--text); text-overflow:ellipsis; overflow:hidden; white-space:nowrap;">${escapeHTML(rep.title)}</div>
                                 <div style="color:var(--text-secondary); font-size:11px;">
-                                    ${escapeHTML(rep.category || 'Record')} ${rep.conditionTag ? `• ⚠️ ${escapeHTML(rep.conditionTag)}` : ''} • ${escapeHTML(rep.reportDate || '-')}
+                                    ${escapeHTML(rep.category || 'Record')} ${rep.conditionTag ? `• <svg class="icon icon-sm icon-danger" aria-hidden="true"><use href="#icon-alert"></use></svg> ${escapeHTML(rep.conditionTag)}` : ''} • ${escapeHTML(rep.reportDate || '-')}
                                 </div>
                             </div>
                             <button type="button" class="admin-btn" style="padding:2px 8px; font-size:11px; flex-shrink:0;" onclick='openMoDocumentViewer(${JSON.stringify(rep)})'>
-                                👁️ View
+                                <svg class="icon" aria-hidden="true"><use href="#icon-eye"></use></svg> View
                             </button>
                         </div>
                     `).join('')}
@@ -994,27 +876,26 @@ function createStudentProfileCard(student) {
                         Roll No: ${escapeHTML(student.collegeId)}
                     </span>
                 </div>
-                ${student.bloodGroup ? `<span class="health-profile-badge" style="font-weight:700;">🩸 ${escapeHTML(student.bloodGroup)}</span>` : ''}
+                ${student.bloodGroup ? `<span class="health-profile-badge" style="font-weight:700;"><svg class="icon icon-danger" aria-hidden="true"><use href="#icon-droplet"></use></svg> ${escapeHTML(student.bloodGroup)}</span>` : ''}
             </div>
 
             <div class="admin-card-body">
                 <p><strong>Department:</strong> ${escapeHTML(student.department)}</p>
                 <p><strong>Mobile:</strong> ${escapeHTML(student.phone)}</p>
-                ${student.allergies ? `<p style="color:var(--danger);"><strong>Known Allergies:</strong> ⚠️ ${escapeHTML(student.allergies)}</p>` : '<p style="color:var(--muted);"><strong>Known Allergies:</strong> None reported</p>'}
+                ${student.allergies ? `<p style="color:var(--danger); display:flex; align-items:center; gap:5px;"><strong>Known Allergies:</strong> <svg class="icon icon-danger" aria-hidden="true"><use href="#icon-alert"></use></svg> ${escapeHTML(student.allergies)}</p>` : '<p style="color:var(--muted);"><strong>Known Allergies:</strong> None reported</p>'}
                 ${student.conditions ? `<p><strong>Chronic Conditions:</strong> ${escapeHTML(student.conditions)}</p>` : ''}
                 ${student.emergencyContactPhone ? `<p><strong>Emergency Contact:</strong> ${escapeHTML(student.emergencyContactName || 'Kin')} (${escapeHTML(student.emergencyContactPhone)})</p>` : ''}
-
                 ${reportsTimelineHTML}
                 ${userReportsHTML}
             </div>
 
             <div class="admin-actions">
                 <button type="button" class="admin-btn success" onclick="openAddReportModal('${student.id}', '${escapeHTML(student.name)}', '${escapeHTML(student.collegeId)}')">
-                    ➕ Add Clinical Report
+                    <svg class="icon" aria-hidden="true"><use href="#icon-file-text"></use></svg> Add Clinical Report
                 </button>
                 ${cleanPhone ? `
                     <a href="tel:+91${cleanPhone}" class="admin-btn" style="text-align:center; text-decoration:none;">
-                        📞 Call
+                        <svg class="icon" aria-hidden="true"><use href="#icon-phone"></use></svg> Call
                     </a>
                 ` : ''}
             </div>
@@ -1075,7 +956,7 @@ async function submitAppendClinicalReport() {
         prescription: prescription,
         doctorNotes: doctorNotes,
         doctorName: currentMoData?.name || "Dr. S. K. Sharma",
-        doctorId: currentMoUser?.uid || "demo-mo",
+        doctorId: currentMoUser?.uid || "",
         date: new Date().toISOString()
     };
 
@@ -1155,6 +1036,25 @@ function escapeHTML(str) {
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#039;");
+}
+
+let deferredInstallPrompt = null;
+
+window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+});
+
+async function triggerPwaInstall() {
+    if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        console.log("PWA install outcome:", outcome);
+        deferredInstallPrompt = null;
+        closeDownloadModal();
+    } else {
+        openDownloadModal();
+    }
 }
 
 function openDownloadModal() {
