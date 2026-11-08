@@ -1566,22 +1566,7 @@ auth.onAuthStateChanged(async (user) => {
                 const candidate = await db.collection("users").doc(indexDoc.data().uid).get();
                 if (candidate.exists && candidate.data().phone === verifiedPhone) userDoc = candidate;
             }
-
-        // A registered name is mandatory.
-           currentUserData.name = String(currentUserData.name || "").trim();
-
-           if (!currentUserData.name) {
-           showToast(
-           "Name Missing",
-           "Your registered name is missing from your profile.",
-           "error",
-           5000
-       );
-
-           await auth.signOut();
-           window.location.replace("index.html");
-           return;
-           }
+        }
 
         if (!userDoc) throw new Error("Your verified mobile number does not have a registered REC MedAssist profile.");
         currentUserData = { ...userDoc.data(), uid: userDoc.id };

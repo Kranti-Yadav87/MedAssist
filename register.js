@@ -75,8 +75,6 @@ function setResidenceType(type) {
             btnHostel.classList.remove("active");
             btnHostel.setAttribute("aria-checked", "false");
         }
-    } catch (error) {
-        console.warn("Firebase test-mode setup skipped:", error);
     }
 
     if (label && input) {
@@ -88,9 +86,6 @@ function setResidenceType(type) {
             input.placeholder = "e.g. Civil Lines, Near Campus Gate 2, Bijnor";
         }
     }
-    selectedRegisterRole = "Student";
-    document.querySelectorAll(".role-btn").forEach((btn) => btn.classList.toggle("active", btn === button));
-}
 
     if (icon) {
         icon.innerHTML = `<use href="#icon-${isHostel ? 'home' : 'walk'}"></use>`;
